@@ -4,7 +4,7 @@ plugins {
 	id 'io.spring.dependency-management' version '1.1.7'
 }
 
-group = 'com.example'
+group = 'store.musicpets'
 version = '0.0.1-SNAPSHOT'
 
 java {
@@ -32,7 +32,7 @@ tasks.register('baselineExisting', JavaExec) {
 	description = 'Checks existing MySQL schema against V1, then explicitly baselines when -PbaselineBackup is supplied.'
 	group = 'database'
 	classpath = sourceSets.migration.runtimeClasspath
-	mainClass = 'com.example.demo.migration.ExistingDatabaseBaseline'
+	mainClass = 'store.musicpets.migration.ExistingDatabaseBaseline'
 	if (providers.gradleProperty('baselineBackup').isPresent()) {
 		args providers.gradleProperty('baselineBackup').get()
 	}
@@ -126,7 +126,7 @@ sourceSets {
 tasks.register('loadTestJar', org.springframework.boot.gradle.tasks.bundling.BootJar) {
     group = 'verification'
     description = 'Builds the isolated local k6 fixture server, never the production image.'
-    mainClass = 'com.example.loadtest.LocalLoadTestApplication'
+    mainClass = 'store.musicpets.loadtest.LocalLoadTestApplication'
     classpath = sourceSets.loadtest.runtimeClasspath
     targetJavaVersion = JavaVersion.VERSION_21
     archiveFileName = 'loadtest.jar'

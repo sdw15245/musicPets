@@ -31,20 +31,29 @@ class GeminiClientTest {
     }
 
     @Test
-    void tasteCommentDisablesThinkingWithoutLimitingOutputOrChangingDefaultCalls() {
+    void tasteCommentDisablesThinkingWithoutLimitingOutputOrRequestingJson() {
         server.expect(requestTo("https://gemini.test/models/gemini-2.5-flash:generateContent"))
                 .andExpect(header("x-goog-api-key", "test-key"))
                 .andExpect(jsonPath("$.generationConfig.thinkingConfig.thinkingBudget").value(0))
                 .andExpect(jsonPath("$.generationConfig.maxOutputTokens").doesNotExist())
-                .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
-        server.expect(anything())
-                .andExpect(jsonPath("$.generationConfig").doesNotExist())
-                .andExpect(jsonPath("$.contents[0].parts[0].text").value("분류 프롬프트"))
+                .andExpect(jsonPath("$.generationConfig.responseMimeType").doesNotExist())
                 .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
 
         assertThat(new TasteCommentService(client).comment(Map.of("indie", 1.0), null, "sulk-cat"))
                 .isEqualTo("취향 해설");
-        assertThat(client.generate("분류 프롬프트")).isEqualTo("취향 해설");
+        server.verify();
+    }
+
+    @Test
+    void classificationAsksForJsonWithoutThinkingOnTheCorePath() {
+        server.expect(requestTo("https://gemini.test/models/gemini-2.5-flash:generateContent"))
+                .andExpect(header("x-goog-api-key", "test-key"))
+                .andExpect(jsonPath("$.generationConfig.thinkingConfig.thinkingBudget").value(0))
+                .andExpect(jsonPath("$.generationConfig.responseMimeType").value("application/json"))
+                .andExpect(jsonPath("$.contents[0].parts[0].text").value("분류 프롬프트"))
+                .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
+
+        assertThat(client.generateJson("분류 프롬프트")).isEqualTo("취향 해설");
         server.verify();
     }
 }

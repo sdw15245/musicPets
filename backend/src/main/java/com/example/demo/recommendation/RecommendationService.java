@@ -1,5 +1,7 @@
 package com.example.demo.recommendation;
 
+import com.example.demo.error.ApiException;
+import com.example.demo.error.ErrorCode;
 import com.example.demo.lastfm.LastfmService;
 
 import com.example.demo.spotify.ArtistNames;
@@ -22,6 +24,7 @@ import java.util.Set;
 @Service
 public class RecommendationService {
     private static final Logger log = LoggerFactory.getLogger(RecommendationService.class);
+    private static final int MAX_PLAYLIST_NAME = 100;
 
     private final SpotifyService spotify;
     private final LastfmService lastfm;
@@ -60,9 +63,20 @@ public class RecommendationService {
         var seeds = counts.values().stream().sorted(java.util.Comparator.comparingInt(ArtistSeed::count).reversed()).limit(5).toList();
         Map<String, ArtistCandidate> candidates = new LinkedHashMap<>();
         int similarCount = 0;
+        int failedSeeds = 0;
+        RuntimeException seedFailure = null;
         for (ArtistSeed seed : seeds) {
             checkInterrupted();
-            for (var similar : lastfm.getSimilarArtists(seed.name(), 10)) {
+            List<LastfmService.SimilarArtist> similarArtists;
+            try {
+                similarArtists = lastfm.getSimilarArtists(seed.name(), 10);
+            } catch (RuntimeException e) {
+                // 한 아티스트의 조회 실패로 추천 전체를 버리지 않는다. 모두 실패했을 때만 실패로 알려 재시도를 안내한다.
+                failedSeeds++;
+                if (seedFailure == null) seedFailure = e;
+                continue;
+            }
+            for (var similar : similarArtists) {
                 similarCount++;
                 String nameKey = ArtistNames.key(similar.name());
                 if (knownNames.contains(nameKey) || !Double.isFinite(similar.match()) || similar.match() <= 0) continue;
@@ -70,6 +84,7 @@ public class RecommendationService {
                         .evidence.merge(seed.name(), similar.match(), Math::max);
             }
         }
+        if (seedFailure != null && failedSeeds == seeds.size()) throw seedFailure;
         Map<String, ArtistCandidate> resolved = new LinkedHashMap<>();
         Map<String, SpotifyService.ArtistHit> hits = new LinkedHashMap<>();
         var ranked = candidates.values().stream().sorted(java.util.Comparator.comparingDouble(ArtistCandidate::score).reversed()).limit(15).toList();
@@ -92,8 +107,8 @@ public class RecommendationService {
                 }).toList();
         String outcome = !result.isEmpty() ? "ready" : seeds.isEmpty() ? "no_seeds"
                 : similarCount == 0 ? "no_similar_artists" : candidates.isEmpty() ? "only_known_artists" : "no_spotify_match";
-        log.info("artist_recommendation_summary seeds={} similar_artists={} candidates={} results={} outcome={}",
-                seeds.size(), similarCount, candidates.size(), result.size(), outcome);
+        log.info("artist_recommendation_summary seeds={} failed_seeds={} similar_artists={} candidates={} results={} outcome={}",
+                seeds.size(), failedSeeds, similarCount, candidates.size(), result.size(), outcome);
         return result;
     }
 
@@ -101,13 +116,21 @@ public class RecommendationService {
         if (Thread.currentThread().isInterrupted()) throw new IllegalStateException("Recommendations cancelled");
     }
 
-    /** 이전 분석에 저장된 추천곡으로 Spotify 플레이리스트를 만든다. */
+    /**
+     * 이전 분석에 저장된 추천곡으로 Spotify 플레이리스트를 만든다.
+     * 이름은 Spotify에 보내기 전에 확인한다. 그대로 보내 거절되면 사용자에게 외부 서비스 장애(502)로 보이기 때문이다.
+     */
     public String saveAsPlaylist(Long userId, String name, List<String> uris) {
         if (uris == null || uris.isEmpty() || uris.size() > 100
                 || uris.stream().anyMatch(uri -> TrackUri.parse(uri).isEmpty())) {
             throw new InvalidPlaylistException();
         }
-        PlaylistRef pl = spotify.createPlaylist(userId, name, "음악 캐릭터 매칭이 추천한 곡들");
+        String title = name.strip();
+        if (title.isEmpty() || title.codePointCount(0, title.length()) > MAX_PLAYLIST_NAME
+                || title.codePoints().anyMatch(Character::isISOControl)) {
+            throw new ApiException(ErrorCode.INVALID_REQUEST, "플레이리스트 이름은 1~100자로 입력해주세요.");
+        }
+        PlaylistRef pl = spotify.createPlaylist(userId, title, "음악 캐릭터 매칭이 추천한 곡들");
         spotify.addTracksToPlaylist(userId, pl.id(), uris);
         return pl.url();
     }

@@ -62,6 +62,38 @@ class AnalysisServiceTest {
         service.shutdown();
     }
 
+    /** 프론트와 같은 순서로 펫 매칭 → AI 해설 → 추천 아티스트를 채운 최종 결과. */
+    private AnalysisResult analyzeFully(Long userId) {
+        var core = service.start(userId);
+        service.completeProfile(userId, core.id());
+        return service.completeRecommendations(userId, core.id());
+    }
+
+    @Test
+    void aFewFailedTagLookupsStillFindThePetAndExplainTheGap() {
+        when(spotify.getTopTracks(7L, 20)).thenReturn(List.of(
+                new SpotifyService.TopTrack("Seed", "Artist"), new SpotifyService.TopTrack("Broken", "Artist")));
+        when(lastfm.getTrackTags("Artist", "Broken")).thenThrow(new IllegalStateException("offline"));
+
+        var result = service.start(7L);
+
+        assertThat(result.character().slug()).isEqualTo("pip");
+        assertThat(result.genres().trackCount()).isEqualTo(2);
+        assertThat(result.warnings()).containsExactly("2곡 중 1곡의 장르 태그를 불러오지 못해 나머지 1곡으로 펫을 찾았어요.");
+    }
+
+    @Test
+    void mostTagLookupsFailingFailsTheCoreWithoutSaving() {
+        when(spotify.getTopTracks(7L, 20)).thenReturn(List.of(new SpotifyService.TopTrack("Seed", "Artist"),
+                new SpotifyService.TopTrack("Broken", "Artist"), new SpotifyService.TopTrack("Lost", "Artist")));
+        var failure = new IllegalStateException("offline");
+        when(lastfm.getTrackTags("Artist", "Broken")).thenThrow(failure);
+        when(lastfm.getTrackTags("Artist", "Lost")).thenThrow(new IllegalStateException("offline"));
+
+        assertThatThrownBy(() -> service.start(7L)).isSameAs(failure);
+        verify(storage, never()).save(anyLong(), any());
+    }
+
     @Test
     void profileExplainsThePetAlreadySavedByTheMatchingStep() {
         var core = service.start(7L);
@@ -116,7 +148,7 @@ class AnalysisServiceTest {
 
     @Test
     void onePipelineFeedsEveryResultAndExplicitRequestsStartFresh() {
-        AnalysisResult result = service.analyze(7L);
+        AnalysisResult result = analyzeFully(7L);
         assertThat(result.genres().vector()).containsEntry("electronic", 1.0).hasSize(GenreDictionary.MAIN_GENRES.size());
         assertThat(result.character().slug()).isEqualTo("pip");
         assertThat(result.profile().mainstream()).isEqualTo(60.0);
@@ -125,7 +157,7 @@ class AnalysisServiceTest {
         verify(spotify, times(1)).getTopTracks(7L, 20);
         verify(lastfm, times(1)).getTrackTags("Artist", "Seed");
         verify(normalization, times(1)).normalizeAll(anyList());
-        assertThat(service.analyze(7L).id()).isNotEqualTo(result.id());
+        assertThat(analyzeFully(7L).id()).isNotEqualTo(result.id());
         verify(spotify, times(2)).getTopTracks(7L, 20);
     }
 
@@ -133,7 +165,7 @@ class AnalysisServiceTest {
     void missingListenerCountsExplainTheCoverageWithoutChangingGenresOrTreatingMissingAsZero() {
         when(spotify.getTopTracks(7L, 20)).thenReturn(List.of(
                 new SpotifyService.TopTrack("Seed", "Artist"), new SpotifyService.TopTrack("Missing", "Artist")));
-        AnalysisResult result = service.analyze(7L);
+        AnalysisResult result = analyzeFully(7L);
         assertThat(result.profile().mainstream()).isEqualTo(60.0);
         assertThat(result.genres().trackCount()).isEqualTo(2);
         assertThat(result.warnings()).contains("분석한 2곡 중 1곡의 Last.fm 청취자 수를 확인했어요. 대중성은 이 1곡으로 계산했어요.");
@@ -142,17 +174,17 @@ class AnalysisServiceTest {
     @Test
     void unavailableListenersDoNotPretendToMeasureMainstreamness() {
         when(lastfm.getTrackListeners("Artist", "Seed")).thenReturn(0L);
-        AnalysisResult result = service.analyze(7L);
+        AnalysisResult result = analyzeFully(7L);
         assertThat(result.profile().mainstream()).isNull();
         assertThat(result.warnings()).contains("분석한 1곡 모두 Last.fm 청취자 수를 확인하지 못해 대중성을 계산하지 않았어요.");
     }
 
     @Test
     void stageTimingsShareAnAnalysisIdWithoutLoggingMusicOrAccountData(CapturedOutput output) {
-        AnalysisResult result = service.analyze(7L);
+        AnalysisResult result = analyzeFully(7L);
 
         for (String stage : List.of("spotify_top_tracks", "lastfm_tags", "genre_normalization",
-                "character_match", "lastfm_listeners", "taste_comment", "profile", "recommendations", "total")) {
+                "character_match", "lastfm_listeners", "taste_comment", "profile", "recommendations", "core")) {
             assertThat(output.getOut()).containsPattern("analysis_timing run_id=" + result.id()
                     + " stage=" + stage + " outcome=completed elapsed_ms=\\d+");
         }
@@ -163,9 +195,9 @@ class AnalysisServiceTest {
     void failedStageAndTotalAreTimedWithoutLoggingExceptionDetails(CapturedOutput output) {
         when(spotify.getTopTracks(7L, 20)).thenThrow(new IllegalStateException("sensitive-token-and-url"));
 
-        assertThatThrownBy(() -> service.analyze(7L)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.start(7L)).isInstanceOf(IllegalStateException.class);
         assertThat(output.getOut()).contains("stage=spotify_top_tracks outcome=failed elapsed_ms=",
-                        "stage=total outcome=failed elapsed_ms=")
+                        "stage=core outcome=failed elapsed_ms=")
                 .doesNotContain("sensitive-token-and-url", "stage=lastfm_tags");
     }
 
@@ -173,15 +205,15 @@ class AnalysisServiceTest {
     void coreFailureIsNotCachedAndCanBeRetried() {
         when(lastfm.getTrackTags("Artist", "Seed")).thenThrow(new IllegalStateException("offline"))
                 .thenReturn(List.of(new LastfmTag("electronic", 100)));
-        assertThatThrownBy(() -> service.analyze(7L)).isInstanceOf(IllegalStateException.class);
-        assertThat(service.analyze(7L).character().slug()).isEqualTo("pip");
+        assertThatThrownBy(() -> service.start(7L)).isInstanceOf(IllegalStateException.class);
+        assertThat(service.start(7L).character().slug()).isEqualTo("pip");
     }
 
     @Test
     void recommendationRetryKeepsAnalysisAndEnforcesOwnership() {
         when(lastfm.getSimilarArtists("Artist", 10)).thenThrow(new IllegalStateException("offline"))
                 .thenReturn(List.of(new LastfmService.SimilarArtist("Other", 0.8)));
-        AnalysisResult result = service.analyze(7L);
+        AnalysisResult result = analyzeFully(7L);
         assertThat(result.character().slug()).isEqualTo("pip");
         assertThat(result.recommendationsAvailable()).isFalse();
         assertThatThrownBy(() -> service.retryRecommendations(8L, result.id())).isInstanceOf(AnalysisExpiredException.class);
@@ -198,7 +230,7 @@ class AnalysisServiceTest {
         when(spotify.getTopTracks(7L, 20)).thenReturn(List.of());
         when(spotify.getTopTracks(7L, 20, "medium_term")).thenReturn(List.of());
         when(normalization.normalizeAll(List.of())).thenReturn(Map.of());
-        AnalysisResult result = service.analyze(7L);
+        AnalysisResult result = analyzeFully(7L);
         assertThat(result.character()).isNull();
         assertThat(result.profile().mainstream()).isNull();
         assertThat(result.profile().obscurity()).isNull();
@@ -261,13 +293,13 @@ class AnalysisServiceTest {
     @Test
     void spotifyReauthorizationDuringRecommendationsIsNotHiddenAsAnOptionalFailure() {
         when(spotify.searchArtist(7L, "Other")).thenThrow(new SpotifyReauthorizationRequiredException());
-        assertThatThrownBy(() -> service.analyze(7L))
+        assertThatThrownBy(() -> analyzeFully(7L))
                 .isInstanceOf(SpotifyReauthorizationRequiredException.class);
     }
 
     @Test
     void recommendationRetryPreservesSpotifyReauthorizationError() {
-        AnalysisResult result = service.analyze(7L);
+        AnalysisResult result = analyzeFully(7L);
         when(spotify.searchArtist(7L, "Other")).thenThrow(new SpotifyReauthorizationRequiredException());
         assertThatThrownBy(() -> service.retryRecommendations(7L, result.id()))
                 .isInstanceOf(SpotifyReauthorizationRequiredException.class);
@@ -283,13 +315,13 @@ class AnalysisServiceTest {
             return List.of(new SpotifyService.TopTrack("Seed", "Artist"));
         });
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            var first = executor.submit(() -> service.analyze(7L));
+            var first = executor.submit(() -> service.start(7L));
             assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
             // 동시 POST는 진행 중인 분석을 공유한다.
             var secondThread = new java.util.concurrent.atomic.AtomicReference<Thread>();
             var second = executor.submit(() -> {
                 secondThread.set(Thread.currentThread());
-                return service.analyze(7L);
+                return service.start(7L);
             });
             org.awaitility.Awaitility.await().atMost(5, TimeUnit.SECONDS).until(() ->
                     secondThread.get() != null && secondThread.get().getState() == Thread.State.WAITING);
@@ -305,7 +337,7 @@ class AnalysisServiceTest {
     void quotaDuringRecommendationsPreservesCoreAndRetryReportsLimit() {
         var limit = new SpotifyLimitException.Limit("SPOTIFY_QUOTA_EXCEEDED", "Limit", 120, Instant.now().plusSeconds(120));
         when(spotify.searchArtist(7L, "Other")).thenThrow(new SpotifyLimitException(limit));
-        AnalysisResult result = service.analyze(7L);
+        AnalysisResult result = analyzeFully(7L);
         assertThat(result.character().slug()).isEqualTo("pip");
         assertThat(result.recommendationsAvailable()).isFalse();
         // Inspect the serialized contract so dropping a limit during async fallback is observable.
@@ -332,14 +364,14 @@ class AnalysisServiceTest {
             return List.of();
         });
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            AnalysisResult result = executor.submit(() -> service.analyze(7L)).get(2, TimeUnit.SECONDS);
+            AnalysisResult result = executor.submit(() -> analyzeFully(7L)).get(2, TimeUnit.SECONDS);
             assertThat(result.character().slug()).isEqualTo("pip");
             assertThat(result.genres().vector()).containsEntry("electronic", 1.0);
             assertThat(result.profile().comment()).isNotBlank();
             assertThat(result.recommendationsAvailable()).isFalse();
             assertThat(output.getOut()).contains("analysis_timeout run_id=" + result.id()
-                            + " stage=profile shared_budget_ms=50",
-                    "run_id=" + result.id() + " stage=total outcome=completed elapsed_ms=");
+                            + " stage=profile budget_ms=50",
+                    "run_id=" + result.id() + " stage=core outcome=completed elapsed_ms=");
         } finally {
             release.countDown();
         }

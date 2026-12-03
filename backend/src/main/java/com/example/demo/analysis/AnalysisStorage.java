@@ -12,6 +12,8 @@ import java.util.function.UnaryOperator;
 
 @Service
 public class AnalysisStorage {
+    /** 사용자별로 남기는 분석 기록 수. 넘치면 오래된 것부터 지운다. */
+    private static final int HISTORY_LIMIT = 10;
     private final LatestAnalysisRepository results;
     private final UserRepository users;
     private final StoredAnalysisJson format;
@@ -37,8 +39,8 @@ public class AnalysisStorage {
         row.replace(result.id(), encode(result));
         results.save(row);
         saveSnapshot(user, result.id(), row.getResultJson());
-        var records = history.findByUserIdOrderByIdDesc(userId);
-        if (records.size() > 10) history.deleteAll(records.subList(10, records.size()));
+        var ids = history.findIdsNewestFirst(userId);
+        if (ids.size() > HISTORY_LIMIT) history.deleteAllByIdInBatch(ids.subList(HISTORY_LIMIT, ids.size()));
         user.recordAnalysis(result.character() == null ? null : result.character().slug());
     }
 

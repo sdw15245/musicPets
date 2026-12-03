@@ -10,7 +10,9 @@ import java.util.Set;
 public interface PostLikeRepository extends JpaRepository<PostLike, Long> {
     boolean existsByPostIdAndUserId(Long postId, Long userId);
     long countByPostId(Long postId);
-    void deleteByPostIdAndUserId(Long postId, Long userId);
+    @Modifying
+    @Query("delete from PostLike l where l.post.id = :postId and l.user.id = :userId")
+    void deleteByPostIdAndUserId(@Param("postId") Long postId, @Param("userId") Long userId);
 
     @Query("select l.post.id from PostLike l where l.user.id = :userId and l.post.id in :postIds")
     Set<Long> findLikedPostIds(@Param("userId") Long userId, @Param("postIds") List<Long> postIds);

@@ -60,6 +60,8 @@ Docker Personal은 비공개 저장소 1개 또는 공개 저장소를 사용할
 
 토큰은 채팅이나 저장소에 기록하지 않습니다. 계정 비밀번호 대신 토큰을 사용합니다.
 PR은 검사만 하고, main push 또는 main에서 수동 실행할 때 모든 검사가 통과하면 이미지를 업로드합니다.
+image 작업은 같은 커밋의 backend 작업이 이미 `test migrationTest`를 통과했으므로 Dockerfile을 `RUN_TESTS=false`로 빌드해 테스트를 반복하지 않습니다.
+로컬 이미지 빌드(`compose.build.yaml`)는 기본값 `RUN_TESTS=true`로 테스트를 통과해야 완성됩니다.
 이미지 태그는 `sha-<40자리 커밋 SHA>`입니다. latest 태그를 덮어쓰지 않습니다.
 EC2의 `musicpets-deploy.timer`가 5분 간격으로 main의 성공한 CI와 image 작업을 확인해 해당 SHA 이미지를 적용합니다. CI에서 EC2로 SSH 접속하지 않습니다.
 이미지는 linux/amd64로 빌드하므로 첫 EC2는 x86_64를 선택합니다. ARM 인스턴스는 빌드 대상 변경이 필요합니다.
@@ -150,6 +152,9 @@ sudo certbot renew --cert-name api.musicpets.store --dry-run --run-deploy-hooks 
 - 실패하면 이전 태그로 되돌려 같은 명령을 실행합니다.
 - DB 스키마 변경을 포함한 릴리스는 이전 앱과의 호환성을 먼저 확인합니다.
   이미지 되돌리기만으로 DB 마이그레이션이 취소되지는 않습니다.
+- Spotify 토큰은 `JWT_SECRET`에서 파생한 키로 암호화해 저장하며, 새 이미지가 시작할 때 남은 평문 토큰을 암호화합니다.
+  토큰 암호화 이전 이미지로 되돌리면 저장된 토큰을 읽지 못하므로 사용자가 Spotify로 다시 로그인해야 합니다.
+  운영 `JWT_SECRET`을 바꿔도 같은 이유로 모든 사용자가 다시 로그인합니다. 별도의 환경변수는 추가하지 않습니다.
 - 배포마다 Compose 전체를 down하지 않습니다. 단일 백엔드 교체에는 짧은 중단이 있습니다.
 - 운영 전 DB 백업·복구 및 인증서 자동 갱신을 검증합니다. Docker 볼륨 자체는 백업이 아닙니다.
 

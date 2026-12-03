@@ -21,7 +21,11 @@ class SpotifyRequestGuard {
         if (clock.instant().isBefore(blockedUntil)) throw currentLimit();
     }
 
-    synchronized void reject(ClientHttpResponse response) {
+    /**
+     * 429 응답을 읽고 대기를 기록한다. 본문 읽기(네트워크 I/O)는 잠금 밖에서 한다.
+     * Java 21에서는 synchronized 안에서 I/O를 기다리면 가상 스레드가 실행 스레드를 붙잡는다.
+     */
+    void reject(ClientHttpResponse response) {
         boolean quota = false;
         try {
             var body = mapper.readTree(response.getBody());
@@ -29,18 +33,22 @@ class SpotifyRequestGuard {
         } catch (IOException ignored) {
             // 빈 응답/잘못된 JSON이어도 429의 대기 처리는 유지한다.
         }
+        throw block(quota, response.getHeaders().getFirst("Retry-After"));
+    }
+
+    private synchronized SpotifyLimitException block(boolean quota, String retryAfter) {
         // Retry-After가 없거나 잘못된 경우의 자체 backoff. quota 리셋 시간이 아니다.
         long seconds = quota ? 60 : 30;
         Instant now = clock.instant();
         Instant until = now.plusSeconds(seconds);
         try {
-            long supplied = Long.parseLong(response.getHeaders().getFirst("Retry-After"));
+            long supplied = Long.parseLong(retryAfter);
             if (supplied >= 0) until = now.plusSeconds(Math.max(1, supplied));
         } catch (NumberFormatException | java.time.DateTimeException | ArithmeticException ignored) { }
         if (!now.isBefore(blockedUntil)) quotaExceeded = quota;
         else quotaExceeded |= quota;
         if (until.isAfter(blockedUntil)) blockedUntil = until;
-        throw currentLimit();
+        return currentLimit();
     }
 
     private SpotifyLimitException currentLimit() {

@@ -73,9 +73,17 @@ def smoke(users):
         status, _, body = request(path, users[0])
         if status != 200:
             raise RuntimeError(f'Smoke failed: {path} returned {status}: {body}')
-    status, _, data = request('/api/analysis', users[0], 'POST')
-    if status != 200 or not data.get('character') or len(data.get('recommendedArtists', [])) != 3 or not data['profile']['comment']:
-        raise RuntimeError(f'Mocked full analysis smoke failed: {status}')
+    # Same flow as the app: core result first, then the comment and the recommendations.
+    status, _, core = request('/api/analysis', users[0], 'POST')
+    if status != 200 or not core.get('character') or not core.get('id'):
+        raise RuntimeError(f'Mocked core analysis smoke failed: {status}')
+    prefix = '/api/analysis/' + core['id']
+    status, _, profile = request(prefix + '/profile', users[0], 'POST')
+    if status != 200 or not (profile.get('profile') or {}).get('comment'):
+        raise RuntimeError(f'Mocked analysis profile smoke failed: {status}')
+    status, _, picks = request(prefix + '/recommendations/initial', users[0], 'POST')
+    if status != 200 or len(picks.get('recommendedArtists', [])) != 3:
+        raise RuntimeError(f'Mocked analysis recommendations smoke failed: {status}')
     print('SMOKE_PASS: non-empty read endpoints and full analysis with 3 artist recommendations', flush=True)
 
 

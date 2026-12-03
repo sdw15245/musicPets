@@ -20,14 +20,19 @@ public class GeminiClient {
         this.restClient = builder.baseUrl(props.getBaseUrl()).build();
     }
 
-    /** 기본 생성 설정을 사용한다. HTTP 오류는 호출자에게 전달한다. */
-    public String generate(String prompt) {
-        return generate(prompt, Map.of());
+    private static final Map<String, Object> NO_THINKING = Map.of("thinkingBudget", 0);
+
+    /** 계산된 취향의 해설처럼 별도 추론이 필요하지 않은 호출에 사용한다. HTTP 오류는 호출자에게 전달한다. */
+    public String generateWithoutThinking(String prompt) {
+        return generate(prompt, Map.of("thinkingConfig", NO_THINKING));
     }
 
-    /** 계산된 취향의 해설처럼 별도 추론이 필요하지 않은 호출에 사용한다. */
-    public String generateWithoutThinking(String prompt) {
-        return generate(prompt, Map.of("thinkingConfig", Map.of("thinkingBudget", 0)));
+    /**
+     * 태그 분류처럼 정해진 JSON만 받으면 되는 호출. 분석 핵심 경로에서 실행되므로 추론 없이 빠르게 받는다.
+     * HTTP 오류는 호출자에게 전달한다.
+     */
+    public String generateJson(String prompt) {
+        return generate(prompt, Map.of("thinkingConfig", NO_THINKING, "responseMimeType", "application/json"));
     }
 
     private String generate(String prompt, Map<String, Object> generationConfig) {

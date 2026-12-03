@@ -20,14 +20,15 @@ class AnalysisControllerErrorTest {
             .setControllerAdvice(new ApiExceptionHandler())
             .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
 
-    @Test void progressiveHeaderReturnsTheCoreWithoutInvokingTheFullPipeline() throws Exception {
+    @Test void analysisReturnsTheCoreWithOrWithoutTheLegacyProgressiveHeader() throws Exception {
         mvc.perform(post("/api/analysis").header("X-Analysis-Mode", "progressive")).andExpect(status().isOk());
-        verify(analysis).start(any());
+        mvc.perform(post("/api/analysis")).andExpect(status().isOk());
+        verify(analysis, times(2)).start(any());
         verifyNoMoreInteractions(analysis);
     }
 
     @Test void externalFailureAndProgrammingErrorHaveDifferentContracts() throws Exception {
-        when(analysis.analyze(any())).thenThrow(new RestClientException("secret upstream URL"))
+        when(analysis.start(any())).thenThrow(new RestClientException("secret upstream URL"))
                 .thenThrow(new IllegalArgumentException("internal bug"));
         mvc.perform(post("/api/analysis")).andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.error").value("EXTERNAL_SERVICE_FAILED"));

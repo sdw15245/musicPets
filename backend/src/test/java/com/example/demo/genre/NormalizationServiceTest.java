@@ -50,7 +50,7 @@ class NormalizationServiceTest {
             "{\"dreamy electronic\":[\"electronic\"]}"
     })
     void invalidOrMissingAnswerIsNotCachedAndNextAnalysisCanClassifyIt(String response) {
-        when(gemini.generate(anyString())).thenReturn(response)
+        when(gemini.generateJson(anyString())).thenReturn(response)
                 .thenReturn("{\"dreamy electronic\":\"electronic\"}");
 
         assertThat(service.normalizeAll(List.of("dreamy electronic")))
@@ -60,23 +60,23 @@ class NormalizationServiceTest {
         assertThat(service.normalizeAll(List.of("dreamy electronic")))
                 .containsEntry("dreamy electronic", Optional.of("electronic"));
         assertThat(stored.get("dreamy electronic").getMainGenre()).isEqualTo("electronic");
-        verify(gemini, times(2)).generate(anyString());
+        verify(gemini, times(2)).generateJson(anyString());
     }
 
     @Test
     void explicitNoneIsCachedAndDoesNotCallGeminiAgain() {
-        when(gemini.generate(anyString())).thenReturn("{\"favorites\":\"none\"}");
+        when(gemini.generateJson(anyString())).thenReturn("{\"favorites\":\"none\"}");
 
         assertThat(service.normalizeAll(List.of("favorites"))).containsEntry("favorites", Optional.empty());
         assertThat(stored).containsKey("favorites");
         assertThat(stored.get("favorites").getMainGenre()).isNull();
         assertThat(service.normalizeAll(List.of("favorites"))).containsEntry("favorites", Optional.empty());
-        verify(gemini, times(1)).generate(anyString());
+        verify(gemini, times(1)).generateJson(anyString());
     }
 
     @Test
     void partialBatchCachesOnlyConfirmedAnswersAndRetriesMissingTag() {
-        when(gemini.generate(anyString())).thenReturn("""
+        when(gemini.generateJson(anyString())).thenReturn("""
                 ```json
                 {" DREAMY ELECTRONIC ": " Electronic ", "favorites": " NONE "}
                 ```
@@ -95,15 +95,32 @@ class NormalizationServiceTest {
     }
 
     @Test
-    void externalApiFailureDoesNotWriteCacheAndCanBeRetried() {
-        when(gemini.generate(anyString())).thenThrow(new IllegalStateException("offline"))
+    void externalApiFailureKeepsKnownGenresWithoutCachingAndCanBeRetried() {
+        when(gemini.generateJson(anyString())).thenThrow(new IllegalStateException("offline"))
                 .thenReturn("{\"dreamy electronic\":\"electronic\"}");
 
-        assertThatThrownBy(() -> service.normalizeAll(List.of("dreamy electronic")))
-                .isInstanceOf(IllegalStateException.class);
+        // Gemini 장애가 분석 실패로 번지지 않는다. 사전에 있는 태그는 그대로 분류된다.
+        assertThat(service.normalizeAll(List.of("dreamy electronic", "rock")))
+                .containsEntry("dreamy electronic", Optional.empty())
+                .containsEntry("rock", Optional.of("rock"));
         assertThat(stored).isEmpty();
         assertThat(service.normalizeAll(List.of("dreamy electronic")))
                 .containsEntry("dreamy electronic", Optional.of("electronic"));
+    }
+
+    @Test
+    void largeTagSetsAreAskedInBatchesAndAFailureSkipsTheRemainingBatches() {
+        List<String> tags = java.util.stream.IntStream.range(0, LlmGenreClassifier.BATCH_SIZE * 2 + 1)
+                .mapToObj(i -> "mystery " + i).toList();
+        when(gemini.generateJson(anyString())).thenReturn("{\"mystery 0\":\"indie\"}")
+                .thenThrow(new IllegalStateException("offline"));
+
+        var result = service.normalizeAll(tags);
+
+        assertThat(result).hasSize(tags.size()).containsEntry("mystery 0", Optional.of("indie"));
+        assertThat(stored).containsOnlyKeys("mystery 0");
+        // 두 번째 묶음에서 실패하면 세 번째 묶음은 요청하지 않는다.
+        verify(gemini, times(2)).generateJson(anyString());
     }
 
     @Test
@@ -119,7 +136,7 @@ class NormalizationServiceTest {
         interceptor.setTransactionManager(manager);
         interceptor.setTransactionAttributeSource(new org.springframework.transaction.annotation.AnnotationTransactionAttributeSource());
         proxy.addAdvice(interceptor);
-        when(gemini.generate(anyString())).thenAnswer(invocation -> {
+        when(gemini.generateJson(anyString())).thenAnswer(invocation -> {
             assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
             return "{\"dreamy electronic\":\"electronic\"}";
         });

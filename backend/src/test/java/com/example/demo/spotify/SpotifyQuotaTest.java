@@ -66,7 +66,7 @@ class SpotifyQuotaTest {
                 .contentType(MediaType.APPLICATION_JSON).header("Retry-After", "120")
                 .body("{\"error\":{\"status\":429,\"message\":\"Too many requests\",\"reason\":\"" + reason + "\"}}"));
         AnalysisService analysis = mock(AnalysisService.class);
-        when(analysis.analyze(any())).thenAnswer(invocation -> {
+        when(analysis.start(any())).thenAnswer(invocation -> {
             spotify.getTopTracks(7L, 10);
             throw new AssertionError("Expected limit");
         });

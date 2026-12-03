@@ -50,14 +50,12 @@ public class AnalysisController {
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * 펫 매칭 결과를 먼저 돌려준다. 이어서 /{id}/profile, /{id}/recommendations/initial을 호출해 나머지를 채운다.
+     * 예전 프론트가 보내는 X-Analysis-Mode: progressive 헤더는 받아도 되지만 동작에 영향이 없다.
+     */
     @RateLimited(Operation.ANALYSIS)
     @PostMapping
-    public AnalysisResult analyze(@AuthenticationPrincipal Long userId) {
-        return analysis.analyze(userId);
-    }
-
-    @RateLimited(Operation.ANALYSIS)
-    @PostMapping(headers = "X-Analysis-Mode=progressive")
     public AnalysisResult start(@AuthenticationPrincipal Long userId) {
         return analysis.start(userId);
     }

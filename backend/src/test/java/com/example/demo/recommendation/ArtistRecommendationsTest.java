@@ -29,6 +29,23 @@ class ArtistRecommendationsTest {
         assertThat(result.getFirst().basedOn()).containsExactly("Seed A", "Seed B");
     }
 
+    @Test void oneSeedLookupFailureKeepsRecommendationsFromTheOtherSeeds() {
+        when(lastfm.getSimilarArtists("Seed A", 10)).thenThrow(new IllegalStateException("offline"));
+        when(lastfm.getSimilarArtists("Seed B", 10)).thenReturn(List.of(new SimilarArtist("Solo", .9)));
+        when(spotify.searchArtist(7L, "Solo")).thenReturn(hit("solo", "Solo"));
+        var result = service.recommendArtists(7L, List.of(new TopTrack("One", "Seed A"), new TopTrack("Two", "Seed B")));
+        assertThat(result).extracting(RecommendationService.RecommendedArtist::name).containsExactly("Solo");
+    }
+
+    @Test void everySeedLookupFailingIsReportedAsAFailureNotAsNoRecommendations() {
+        var failure = new IllegalStateException("offline");
+        when(lastfm.getSimilarArtists(anyString(), eq(10))).thenThrow(failure);
+        assertThatThrownBy(() -> service.recommendArtists(7L,
+                List.of(new TopTrack("One", "Seed A"), new TopTrack("Two", "Seed B")))).isSameAs(failure);
+        verify(lastfm, times(2)).getSimilarArtists(anyString(), eq(10));
+        verifyNoInteractions(spotify);
+    }
+
     @Test void selectsFiveMostFrequentArtistsAndExcludesEveryKnownArtistByNameOrSpotifyId() {
         var tracks = new ArrayList<TopTrack>();
         IntStream.range(0, 7).forEach(i -> tracks.add(new TopTrack("Song" + i, "Seed " + i)));

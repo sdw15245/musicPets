@@ -98,7 +98,9 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(Arrays.asList(allowedOrigins.split(",")));
+        // "a, b"처럼 쉼표 뒤에 공백을 넣어도 두 번째 주소가 맞도록 다듬는다.
+        config.setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
+                .map(String::strip).filter(origin -> !origin.isEmpty()).toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setExposedHeaders(List.of("Retry-After"));

@@ -38,8 +38,8 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 
 /**
- * 분석 흐름 조율: 펫 매칭(핵심) → AI 해설·추천 아티스트(선택).
- * 선택 단계는 공유 시간 예산 안에서만 기다리고, 실패해도 핵심 결과는 저장한다.
+ * 분석 흐름 조율: 펫 매칭(핵심, start) → AI 해설·추천 아티스트(선택, completeProfile·completeRecommendations).
+ * 핵심 결과를 먼저 저장해 돌려주고, 선택 단계는 각 요청에서 시간 예산 안에서만 기다린다. 실패해도 핵심 결과는 남는다.
  */
 @Service
 public class AnalysisService {
@@ -76,28 +76,13 @@ public class AnalysisService {
         this.storage = storage;
     }
 
-    /** 기본 요청은 기존처럼 완성된 결과를 반환한다. */
-    public AnalysisResult analyze(Long userId) {
-        return run(userId, false);
-    }
-
+    /** 펫 매칭까지 끝낸 결과를 저장해 돌려준다. AI 해설과 추천 아티스트는 대기 상태로 남는다. */
     public AnalysisResult start(Long userId) {
-        return run(userId, true);
-    }
-
-    private AnalysisResult run(Long userId, boolean progressive) {
-        return runs.run(new Work(userId, "", progressive ? "start" : "full"), () -> {
+        return runs.run(new Work(userId, "", "start"), () -> {
             String id = UUID.randomUUID().toString();
-            return timed(id, progressive ? "core" : "total", () -> {
+            return timed(id, "core", () -> {
                 Matched matched = matchPet(userId, id);
                 AnalysisResult result = matched.result();
-                if (!progressive) {
-                    long deadline = deadline();
-                    var profile = startProfile(result, matched.tracks());
-                    var artists = startRecommendations(userId, id, matched.tracks());
-                    result = finishProfile(id, profile, deadline).applyTo(result);
-                    result = finishRecommendations(result, artists, deadline);
-                }
                 storage.save(userId, result);
                 recentTracks.put(userId, id, result.analyzedAt(), matched.tracks());
                 return result;
@@ -114,9 +99,15 @@ public class AnalysisService {
                     () -> List.copyOf(spotify.getTopTracks(userId, 20, "medium_term")))
                 : recentTracks;
         String timeRange = useSixMonths ? "medium_term" : SpotifyService.TOP_TRACK_TIME_RANGE;
-        List<String> warnings = useSixMonths && !tracks.isEmpty()
-                ? List.of("최근 4주 청취곡이 없어 최근 6개월 기록으로 분석했어요.") : List.of();
-        List<List<LastfmTag>> tags = timed(id, "lastfm_tags", () -> trackTags(tracks));
+        List<String> warnings = new ArrayList<>();
+        if (useSixMonths && !tracks.isEmpty()) warnings.add("최근 4주 청취곡이 없어 최근 6개월 기록으로 분석했어요.");
+        TrackTags lookup = timed(id, "lastfm_tags", () -> trackTags(tracks));
+        List<List<LastfmTag>> tags = lookup.tags();
+        if (lookup.failed() > 0) {
+            log.info("analysis_partial_tags run_id={} failed_tracks={} tracks={}", id, lookup.failed(), tracks.size());
+            warnings.add("%d곡 중 %d곡의 장르 태그를 불러오지 못해 나머지 %d곡으로 펫을 찾았어요."
+                    .formatted(tracks.size(), lookup.failed(), tags.size()));
+        }
         UserVectorService.Result vector = timed(id, "genre_normalization", () -> vectors.build(tags));
         var match = timed(id, "character_match", () -> matches.findTop1(vector.vector()));
         var character = match == null ? null : new AnalysisResult.MatchedCharacter(
@@ -124,19 +115,35 @@ public class AnalysisService {
                 match.character().imageUrl(), match.score());
         var genres = new AnalysisResult.Genres(vector.vector(), vector.unmappedTags(),
                 tags.stream().mapToInt(List::size).sum(), tracks.size(), timeRange);
-        return new Matched(AnalysisResult.pending(id, Instant.now(), genres, character, warnings), tracks);
+        return new Matched(AnalysisResult.pending(id, Instant.now(), genres, character, List.copyOf(warnings)), tracks);
     }
 
-    /** 곡 순서대로 태그를 돌려준다. 하나라도 실패하면 남은 조회를 취소하고 그 예외를 그대로 던진다. */
-    private List<List<LastfmTag>> trackTags(List<TopTrack> tracks) {
+    /** 태그를 확인한 곡들의 태그(곡 순서)와 조회에 실패한 곡 수. */
+    private record TrackTags(List<List<LastfmTag>> tags, int failed) {}
+
+    /**
+     * 곡 순서대로 태그를 돌려준다. 일부 곡의 조회가 실패하면 그 곡만 빼고 진행한다.
+     * 절반이 넘는 곡이 실패하면 남은 곡으로는 취향을 대표할 수 없으므로 남은 조회를 취소하고 첫 실패를 그대로 던진다.
+     */
+    private TrackTags trackTags(List<TopTrack> tracks) {
         Semaphore slots = new Semaphore(TAG_LOOKUP_CONCURRENCY);
         List<Future<List<LastfmTag>>> lookups = tracks.stream()
                 .map(track -> executor.submit(limited(slots, () -> lastfm.getTrackTags(track.artist(), track.name()))))
                 .toList();
         try {
             List<List<LastfmTag>> tags = new ArrayList<>(lookups.size());
-            for (var lookup : lookups) tags.add(join(lookup));
-            return tags;
+            RuntimeException firstFailure = null;
+            int failed = 0;
+            for (var lookup : lookups) {
+                try {
+                    tags.add(join(lookup));
+                } catch (RuntimeException e) {
+                    if (Thread.currentThread().isInterrupted()) throw e;
+                    if (firstFailure == null) firstFailure = e;
+                    if (++failed * 2 > tracks.size()) throw firstFailure;
+                }
+            }
+            return new TrackTags(tags, failed);
         } finally {
             lookups.forEach(lookup -> lookup.cancel(true));
         }
@@ -286,11 +293,11 @@ public class AnalysisService {
 
     private void logOptionalTimeout(String runId, String stage, RuntimeException error) {
         if (error.getCause() instanceof TimeoutException) {
-            log.info("analysis_timeout run_id={} stage={} shared_budget_ms={}", runId, stage, optionalTimeoutMs);
+            log.info("analysis_timeout run_id={} stage={} budget_ms={}", runId, stage, optionalTimeoutMs);
         }
     }
 
-    /** 공유 시간 예산 안에서 기다린다. 시간이 지나면 작업을 취소하고 외부 서비스 실패로 알린다. */
+    /** 단계별 시간 예산 안에서 기다린다. 시간이 지나면 작업을 취소하고 외부 서비스 실패로 알린다. */
     private static <T> T await(Future<T> task, long deadline) {
         try {
             return task.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);

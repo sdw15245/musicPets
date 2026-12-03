@@ -92,9 +92,8 @@ public class LastfmService {
             Map<?, ?> response = request(q -> q.queryParam("method", "artist.getsimilar")
                     .queryParam("artist", artist).queryParam("autocorrect", 1).queryParam("limit", limit));
             if ("6".equals(String.valueOf(response.get("error")))) return List.of();
-            if (!(response.get("similarartists") instanceof Map<?, ?> root)
-                    || !(root.get("artist") instanceof List<?> artists))
-                throw new RestClientException("Last.fm similar artists: invalid response");
+            List<?> artists = response.get("similarartists") instanceof Map<?, ?> root ? items(root.get("artist")) : null;
+            if (artists == null) throw new RestClientException("Last.fm similar artists: invalid response");
             List<SimilarArtist> results = new ArrayList<>();
             for (Object item : artists) {
                 if (!(item instanceof Map<?, ?> entry) || !(entry.get("name") instanceof String name) || name.isBlank()) continue;
@@ -126,18 +125,26 @@ public class LastfmService {
         Map<?, ?> response = request(queryCustomizer);
         if (!(response.get("toptags") instanceof Map<?, ?> topTags)) return Collections.emptyList();
 
-        if (!(topTags.get("tag") instanceof List<?> tags)) return Collections.emptyList();
+        List<?> tags = items(topTags.get("tag"));
+        if (tags == null) return Collections.emptyList();
 
-        return tags.stream()
-                .map(tag -> {
-                    Map<?, ?> tagData = (Map<?, ?>) tag;
-                    String name = (String) tagData.get("name");
-                    Object countRaw = tagData.get("count");
-                    int count = parseCount(countRaw);
-                    return name == null || name.isBlank() ? null : new LastfmTag(name, count);
-                })
-                .filter(t -> t != null)
-                .toList();
+        List<LastfmTag> result = new ArrayList<>();
+        for (Object tag : tags) {
+            // 깨진 항목은 건너뛰지 않고 응답 오류로 본다(태그 일부만 반영된 결과를 정상처럼 캐시하지 않게).
+            if (!(tag instanceof Map<?, ?> tagData)) throw new RestClientException("Last.fm tags: invalid entry");
+            Object name = tagData.get("name");
+            if (name != null && !(name instanceof String)) throw new RestClientException("Last.fm tags: invalid entry");
+            if (name == null || ((String) name).isBlank()) continue;
+            result.add(new LastfmTag((String) name, parseCount(tagData.get("count"))));
+        }
+        return List.copyOf(result);
+    }
+
+    /** Last.fm은 항목이 하나면 목록 대신 객체 하나를 준다. 둘 다 목록으로 읽고, 그 밖의 형태는 null. */
+    private static List<?> items(Object value) {
+        if (value instanceof List<?> list) return list;
+        if (value instanceof Map<?, ?> single) return List.of(single);
+        return null;
     }
 
     private static int parseCount(Object value) {

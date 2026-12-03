@@ -68,9 +68,12 @@ public class User {
         this.displayName = displayName;
     }
 
-    /** 다른 사용자에게 보이는 이름: 별명 → Spotify 표시 이름 → Spotify ID 순. */
+    /** 이름이 없는 사용자를 다른 사용자에게 보여줄 때의 이름. Spotify ID(계정 이름일 수 있음)는 노출하지 않는다. */
+    public static final String UNNAMED = "MusicPets 사용자";
+
+    /** 다른 사용자에게 보이는 이름: 별명 → Spotify 표시 이름 → UNNAMED 순. */
     public String publicName() {
         String name = nickname != null ? nickname : displayName;
-        return name == null || name.isBlank() ? spotifyId : name;
+        return name == null || name.isBlank() ? UNNAMED : name;
     }
 }

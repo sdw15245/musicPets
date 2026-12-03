@@ -41,7 +41,7 @@ class RequestLimitIntegrationTest {
                 .andExpect(jsonPath("$.retryAt").isString()).andExpect(header().exists("Retry-After"))
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(header().string("Access-Control-Expose-Headers", "Retry-After"));
-        verify(analysis, times(1)).analyze(91001L);
+        verify(analysis, times(1)).start(91001L);
     }
 
     @Test void publicReadsShareSocketAddressBudgetAndIgnoreSpoofedForwardedHeaders() throws Exception {
@@ -62,13 +62,13 @@ class RequestLimitIntegrationTest {
     }
 
     @Test void failedControllerReleasesConcurrencyPermit() throws Exception {
-        when(analysis.analyze(91002L)).thenThrow(new IllegalStateException("test-failure"));
+        when(analysis.start(91002L)).thenThrow(new IllegalStateException("test-failure"));
         String ip = ip();
         mvc.perform(post("/api/analysis").header("Authorization", auth(91002)).with(r -> { r.setRemoteAddr(ip); return r; }))
                 .andExpect(status().isInternalServerError());
         mvc.perform(post("/api/analysis").header("Authorization", auth(91003)).with(r -> { r.setRemoteAddr(ip); return r; }))
                 .andExpect(status().isOk());
-        verify(analysis).analyze(91003L);
+        verify(analysis).start(91003L);
     }
 
     @Autowired @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping handlers;

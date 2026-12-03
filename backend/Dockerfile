@@ -6,8 +6,12 @@ COPY backend/gradle ./gradle
 RUN sed -i 's/\r$//' gradlew && chmod +x gradlew
 COPY shared /workspace/shared
 COPY backend/src ./src
-# The image build must pass tests, even before CI is connected.
-RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon test bootJar
+# Local image builds run the tests by default. CI passes RUN_TESTS=false because
+# its backend job has already run test and migrationTest on the same commit.
+ARG RUN_TESTS=true
+RUN --mount=type=cache,target=/root/.gradle \
+    if [ "$RUN_TESTS" = "true" ]; then ./gradlew --no-daemon test bootJar; \
+    else ./gradlew --no-daemon bootJar; fi
 
 FROM eclipse-temurin:21-jre-jammy
 RUN apt-get update && apt-get install -y --no-install-recommends curl \

@@ -171,12 +171,26 @@ class LastfmServiceTest {
         server.verify();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"toptags\":{\"tag\":[1]}}", "{\"toptags\":{\"tag\":[null]}}",
+            "{\"toptags\":{\"tag\":[{\"name\":7,\"count\":100}]}}"})
+    void malformedTagEntriesRemainFailuresRatherThanBeingSilentlySkipped(String response) {
+        server.expect(anything()).andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
+        // 프로그램 오류(500)가 아니라 외부 응답 오류(502)로 분류되는 예외다.
+        assertThatThrownBy(() -> service.getTrackTags("Artist", "Song")).isInstanceOf(RestClientException.class);
+        server.verify();
+    }
+
     @Test
-    void malformedTagEntriesRemainFailuresRatherThanBeingSilentlySkipped() {
-        server.expect(anything()).andRespond(withSuccess("{\"toptags\":{\"tag\":[1]}}", MediaType.APPLICATION_JSON));
-        server.expect(anything()).andRespond(withSuccess("{\"toptags\":{\"tag\":[null]}}", MediaType.APPLICATION_JSON));
-        assertThatThrownBy(() -> service.getTrackTags("Artist", "Song")).isInstanceOf(ClassCastException.class);
-        assertThatThrownBy(() -> service.getTrackTags("Artist", "Song")).isInstanceOf(NullPointerException.class);
+    void singleTagOrSimilarArtistObjectsAreReadAsOneItemLists() {
+        server.expect(queryParam("method", "track.gettoptags")).andRespond(withSuccess(
+                "{\"toptags\":{\"tag\":{\"name\":\"shoegaze\",\"count\":\"90\"}}}", MediaType.APPLICATION_JSON));
+        server.expect(queryParam("method", "artist.gettoptags")).andRespond(withSuccess(
+                "{\"toptags\":{\"tag\":[]}}", MediaType.APPLICATION_JSON));
+        server.expect(queryParam("method", "artist.getsimilar")).andRespond(withSuccess(
+                "{\"similarartists\":{\"artist\":{\"name\":\"Redoor\",\"match\":\"0.7\"}}}", MediaType.APPLICATION_JSON));
+        assertThat(service.getTrackTags("Artist", "Song")).containsExactly(new LastfmTag("shoegaze", 90));
+        assertThat(service.getSimilarArtists("Artist", 10)).containsExactly(new LastfmService.SimilarArtist("Redoor", .7));
         server.verify();
     }
 }

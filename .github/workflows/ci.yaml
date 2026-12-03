@@ -78,6 +78,8 @@ jobs:
         with:
           context: .
           file: backend/Dockerfile
+          # The backend job above already ran test and migrationTest for this commit.
+          build-args: RUN_TESTS=false
           platforms: linux/amd64
           push: true
           tags: sdw0501/musicpets:sha-${{ github.sha }}

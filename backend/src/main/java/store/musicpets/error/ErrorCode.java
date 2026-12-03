@@ -15,11 +15,11 @@ public enum ErrorCode {
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없어요."),
     CSRF_INVALID(HttpStatus.FORBIDDEN, "요청을 확인하지 못했어요. 다시 시도해주세요."),
     // 401은 우리 JWT 갱신용이므로 Spotify 재인증은 별도 코드의 403으로 전달한다.
-    SPOTIFY_REAUTH_REQUIRED(HttpStatus.FORBIDDEN, "Spotify 연결이 만료되었거나 해제됐어요. Spotify에 다시 연결해주세요."),
+    SPOTIFY_REAUTH_REQUIRED(HttpStatus.FORBIDDEN, "Spotify 연결이 끊겼어요. Spotify에 다시 연결해주세요."),
     NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 정보를 찾을 수 없어요."),
     ANALYSIS_EXPIRED(HttpStatus.CONFLICT, "분석 보관 시간이 지났어요. 다시 분석해주세요."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "요청을 처리하지 못했어요. 잠시 후 다시 시도해주세요."),
-    ANALYSIS_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "분석 처리 중 오류가 발생했어요. 잠시 후 다시 시도해주세요."),
+    ANALYSIS_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "음악 취향을 분석하지 못했어요. 잠시 후 다시 시도해주세요."),
     EXTERNAL_SERVICE_FAILED(HttpStatus.BAD_GATEWAY, "음악 데이터를 불러오지 못했어요. 잠시 후 다시 시도해주세요."),
     AUTH_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "로그인 정보를 확인하지 못했어요. 잠시 후 다시 시도해주세요.");
 

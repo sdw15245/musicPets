@@ -46,9 +46,9 @@ function RecommendationsContent({ data, retry, save, limit, onRestart }: Props) 
   if (!data.recommendationsAvailable || data.recommendations.length === 0) return <div className="reco-empty">
     {!limit && <p className="reco-empty-title">{data.recommendationsAvailable ? '이번 분석에서는 추천할 곡을 찾지 못했어요.' : '추천곡을 가져오지 못했어요.'}</p>}
     <Button variant="neutralWeak" size="medium" loading={retry.isPending} disabled={retry.isPending || limit?.blocked} onClick={() => retry.mutate(data.id)}>
-      {retry.isPending ? '추천곡을 찾는 중…' : '추천곡 다시 시도'}
+      {retry.isPending ? '추천곡을 찾는 중…' : '추천곡 다시 찾기'}
     </Button>
-    {retry.isError && !limit && <ErrorNotice>추천곡을 가져오지 못했어요. 연결 상태를 확인하고 잠시 후 다시 시도해주세요.</ErrorNotice>}
+    {retry.isError && !limit && <ErrorNotice>추천곡을 가져오지 못했어요. 잠시 후 다시 시도해주세요.</ErrorNotice>}
   </div>
 
   return <>
@@ -76,7 +76,7 @@ function RecommendationsContent({ data, retry, save, limit, onRestart }: Props) 
           {save.isPending ? '저장 중…' : 'Spotify에 저장'}
         </Button>
       )}
-      {save.isError && !limit && <ErrorNotice>저장하지 못했어요. 다시 시도하거나 Spotify에 다시 연결해 플레이리스트 권한을 확인해주세요.</ErrorNotice>}
+      {save.isError && !limit && <ErrorNotice>플레이리스트를 저장하지 못했어요. 잠시 후 다시 시도해주세요.</ErrorNotice>}
     </div>
   </>
 }

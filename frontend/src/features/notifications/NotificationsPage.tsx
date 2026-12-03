@@ -17,14 +17,14 @@ export default function NotificationsPage() {
   const read = useReadNotification()
   const items = feed.data?.pages.flatMap(page => page.items) ?? []
   const count = feed.data?.pages[0]?.unreadCount
-  return <PersonalLayout title="알림" description="내 글과 이야기에 남겨진 반응을 확인해요.">
+  return <PersonalLayout title="알림" description="내 글과 댓글에 달린 반응을 모아 봐요.">
     <div className="notification-toolbar">
       <p>{count === undefined ? '알림을 확인하고 있어요.' : '읽지 않은 알림 ' + count + '개'}</p>
       <Button size="small" variant="ghost" disabled={!count || read.isPending} loading={read.isPending && read.variables === null} onClick={() => read.mutate(null)}>모두 읽음</Button>
     </div>
     {feed.isPending && <MusicListSkeleton label="알림을 불러오고 있어요." />}
     {feed.isError && <RequestErrorNotice error={feed.error} action={blocked => <Button disabled={blocked} loading={feed.isFetching} onClick={() => void feed.refetch()}>다시 불러오기</Button>}>알림을 불러오지 못했어요.</RequestErrorNotice>}
-    {read.isError && <RequestErrorNotice error={read.error}>읽음 상태를 변경하지 못했어요. 다시 시도해주세요.</RequestErrorNotice>}
+    {read.isError && <RequestErrorNotice error={read.error}>읽음으로 표시하지 못했어요. 다시 시도해주세요.</RequestErrorNotice>}
     {!feed.isPending && !feed.isError && !items.length && <ResultSection size="medium" title="새로운 알림이 없어요" description="내 글의 댓글과 공감, 내 댓글의 답글이 여기에 모여요." actions={<Button asChild><Link to="/community">커뮤니티 둘러보기</Link></Button>} />}
     {/* Unread rows are tinted and dotted; opening one marks it read, so rows need no per-item buttons. */}
     <ul className="notification-list">{items.map(item => {

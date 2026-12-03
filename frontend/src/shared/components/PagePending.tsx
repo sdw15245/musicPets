@@ -13,10 +13,10 @@ export default function PagePending({ label = '화면을 불러오고 있어요.
   const { pathname, search } = useLocation()
   const content = children ?? <MusicListSkeleton compact label={label} quiet />
   if (pathname === '/result') return <ResultLayout pending>{children ?? <ResultSkeleton label={label} />}</ResultLayout>
-  if (pathname === '/history') return <PersonalLayout pending taste title="분석 기록" description="최근 10회의 음악 취향을 보관해요. 새 기록이 쌓이면 가장 오래된 기록부터 정리돼요.">{content}</PersonalLayout>
+  if (pathname === '/history') return <PersonalLayout pending taste title="분석 기록" description="최근 10번의 분석까지 보관해요.">{content}</PersonalLayout>
   if (pathname.startsWith('/history/')) return <PersonalLayout pending taste title="지난 분석 결과" description="그날의 음악 취향을 다시 만나보세요.">{content}</PersonalLayout>
   if (pathname === '/pets') return <PersonalLayout pending taste title="만난 펫" description="음악 취향을 분석하며 만난 펫들이에요.">{content}</PersonalLayout>
-  if (pathname === '/notifications') return <PersonalLayout pending title="알림" description="내 글과 이야기에 남겨진 반응을 확인해요.">{content}</PersonalLayout>
+  if (pathname === '/notifications') return <PersonalLayout pending title="알림" description="내 글과 댓글에 달린 반응을 모아 봐요.">{content}</PersonalLayout>
   if (pathname === '/library') return <PersonalLayout pending title="음악 저장 안내" description="음악 보관함은 더 이상 제공하지 않아요.">{content}</PersonalLayout>
   if (pathname === '/mypage') return <div className="mypage"><AppHeader pending /><main className="mypage-overview">
     <h1>내 프로필</h1><p>커뮤니티에서 사용하는 이름과 내가 쓴 글을 관리해요.</p>

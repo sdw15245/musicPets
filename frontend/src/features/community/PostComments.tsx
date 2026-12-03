@@ -20,7 +20,7 @@ function errorMessage(error: unknown, fallback: string) {
   if (error instanceof ApiError) {
     if (error.status === 401) return '다시 로그인한 뒤 시도해주세요.'
     if (error.status === 403) return '본인 댓글만 변경할 수 있어요.'
-    if (error.status === 404) return '글이나 댓글이 삭제되었어요. 목록을 다시 불러와주세요.'
+    if (error.status === 404) return '글이나 댓글이 삭제됐어요. 목록을 다시 불러와주세요.'
     if (error.status === 400) return '댓글 내용이나 답글을 달 원댓글의 상태를 확인해주세요.'
   }
   return fallback
@@ -145,7 +145,7 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
       <Avatar.Fallback>{name.slice(0, 1)}</Avatar.Fallback>
     </Avatar.Root>
     return <li id={`comment-${postId}-${comment.id}`} tabIndex={-1} key={comment.id} className="post-comment" ref={confirmation?.id === comment.id ? confirmedCommentRef : undefined}>
-      {comment.deleted ? <p className="comment-deleted">삭제된 댓글입니다.</p> : <div className="comment-row">
+      {comment.deleted ? <p className="comment-deleted">삭제된 댓글이에요.</p> : <div className="comment-row">
         {(confirmation?.id === comment.id || focusCommentId === comment.id) && <span key={confirmation?.revision ?? 'notification'} className="comment-confirmation" aria-hidden="true" />}
         {own ? <Link to="/mypage" className="community-avatar-link" aria-label="내 프로필 사진 — 내 프로필">{authorAvatar}</Link> : authorAvatar}
         <div className="comment-content">
@@ -182,7 +182,7 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
   }
   return <section id={id} className="post-comments" aria-label="댓글">
     <DeleteConfirmDialog open={deleting !== null} onOpenChange={open => { if (!open) setDeleting(null) }}
-      title="댓글을 삭제할까요?" description="삭제한 내용은 되돌릴 수 없어요. 다른 사람이 남긴 답글은 유지돼요."
+      title="댓글을 삭제할까요?" description="삭제하면 되돌릴 수 없어요. 다른 사람이 남긴 답글은 그대로 남아요."
       busy={remove.isPending} error={deleteError} cause={deleteCause} onConfirm={() => { if (deleting) void deleteComment(deleting) }} />
     {feed.isPending && <LoadingStatus>댓글을 불러오고 있어요.</LoadingStatus>}
     {missingTarget && <p role="status">알림의 댓글을 찾을 수 없어요. 삭제된 댓글일 수 있어요.</p>}

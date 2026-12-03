@@ -87,7 +87,7 @@ function ShareComposer({ open, initialTrack, initialPost, authorName, pet, onClo
             <form id="share-form" className="seed-share-form" onSubmit={async (event) => {
               event.preventDefault()
               if (submitting || limit?.blocked) return
-              if (tagInput.trim()) { setTagError('입력한 태그를 추가 버튼이나 Enter로 추가하거나 지워주세요.'); tagInputRef.current?.focus(); return }
+              if (tagInput.trim()) { setTagError('입력 중인 태그를 추가하거나 지워주세요.'); tagInputRef.current?.focus(); return }
               if (!track || !spotifyTrackId(track.uri) || !caption.trim()) return
               setSubmitting(true); setSubmitError(null)
               try { await onPublish(track, caption.trim(), tags) }
@@ -101,7 +101,7 @@ function ShareComposer({ open, initialTrack, initialPost, authorName, pet, onClo
                   <div><strong>{track.name}</strong><span>{track.artist}</span>
                     {track.uri && <a href={spotifyUrl(track)} target="_blank" rel="noreferrer" aria-label={`${track.name} Spotify에서 열기`}><SpotifyLogo /></a>}
                   </div>
-                  <Button type="button" size="small" variant="ghost" onClick={() => setTrack(undefined)}>곡 변경</Button>
+                  <Button type="button" size="small" variant="ghost" onClick={() => setTrack(undefined)}>다른 곡 고르기</Button>
                 </div> : <TrackSearch onSelect={setTrack} />}
               </section>
               <section className="seed-share-section" aria-label="음악 이야기" inert={submitting}>
@@ -110,7 +110,7 @@ function ShareComposer({ open, initialTrack, initialPost, authorName, pet, onClo
                   <TextField.Root value={caption} onValueChange={setCaption}>
                     <TextField.Textarea maxLength={280} placeholder="어떤 순간에 듣고 싶은 곡인가요?" style={{ height: 160, minHeight: 128, maxHeight: 240, overflowY: 'auto' }} autoresize={false} />
                   </TextField.Root>
-                  <Field.Footer><Field.Description>곡 선택과 이야기를 작성하면 공유할 수 있어요.</Field.Description><Field.CharacterCount current={caption.length} max={280} /></Field.Footer>
+                  <Field.Footer><Field.Description>곡을 고르고 이야기를 쓰면 공유할 수 있어요.</Field.Description><Field.CharacterCount current={caption.length} max={280} /></Field.Footer>
                 </Field.Root>
                 <Field.Root invalid={!!tagError}>
                   <Field.Header><Field.Label>태그</Field.Label></Field.Header>
@@ -127,7 +127,7 @@ function ShareComposer({ open, initialTrack, initialPost, authorName, pet, onClo
                     onClick={() => { addTag(); tagInputRef.current?.focus() }}>추가</Button>
                   </div>
                   <Field.Footer>
-                    {tagError ? <Field.ErrorMessage>{tagError}</Field.ErrorMessage> : <Field.Description>선택 사항 · {tags.length}/5개 · 각 30자 · 추가 버튼이나 Enter로 추가해요.</Field.Description>}
+                    {tagError ? <Field.ErrorMessage>{tagError}</Field.ErrorMessage> : <Field.Description>선택 · {tags.length}/5개</Field.Description>}
                   </Field.Footer>
                   <div ref={tagListRef} className="share-tags" aria-label="추가한 태그">
                     {tags.map(value => <Chip.Button key={value} type="button" size="small" variant="outlineWeak" aria-label={`#${value} 삭제`} onClick={() => { setTags(tags.filter(tag => tag !== value)); setTagError('') }}>
@@ -149,7 +149,7 @@ function ShareComposer({ open, initialTrack, initialPost, authorName, pet, onClo
                 </span>
               </div>
               <ResponsivePair gap="x2" className="seed-dialog-actions">
-                <ResponsiveDialog.Action asChild><Button type="button" disabled={submitting}>취소</Button></ResponsiveDialog.Action>
+                <ResponsiveDialog.Action asChild><Button type="button" disabled={submitting}>닫기</Button></ResponsiveDialog.Action>
                 <Button form="share-form" type="submit" variant="brandSolid" loading={submitting} disabled={!track || !spotifyTrackId(track.uri) || !caption.trim() || submitting || limit?.blocked}>{initialPost ? '수정 완료' : '공유하기'}</Button>
               </ResponsivePair>
             </div>
@@ -164,12 +164,12 @@ function ShareComposer({ open, initialTrack, initialPost, authorName, pet, onClo
         <AlertDialog.Content>
           <AlertDialog.Header>
             <AlertDialog.Title>작성 중인 글을 삭제할까요?</AlertDialog.Title>
-            <AlertDialog.Description>선택한 음악과 이야기가 사라져요. 계속 작성할 수 있어요.</AlertDialog.Description>
+            <AlertDialog.Description>선택한 음악과 이야기가 사라져요.</AlertDialog.Description>
           </AlertDialog.Header>
           <AlertDialog.Footer>
             <ResponsivePair gap="x2">
-              <AlertDialog.Action asChild><Button>계속 작성하기</Button></AlertDialog.Action>
-              <AlertDialog.Action asChild><Button variant="criticalSolid" onClick={onClose}>작성 취소하기</Button></AlertDialog.Action>
+              <AlertDialog.Action asChild><Button>닫기</Button></AlertDialog.Action>
+              <AlertDialog.Action asChild><Button variant="criticalSolid" onClick={onClose}>삭제하기</Button></AlertDialog.Action>
             </ResponsivePair>
           </AlertDialog.Footer>
         </AlertDialog.Content>

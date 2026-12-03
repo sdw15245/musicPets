@@ -18,11 +18,11 @@ test('PC windows keep the feed, keyboard focus and dialog actions accessible', a
     const dialog = page.getByRole('dialog', { name: '오늘의 한 곡', exact: true })
     await expect(dialog).toHaveClass(/seed-dialog__content/)
     await expect(dialog).toBeFocused()
-    const cancel = dialog.getByRole('button', { name: '취소', exact: true })
+    const cancel = dialog.getByRole('button', { name: '닫기', exact: true })
     const share = dialog.getByRole('button', { name: '공유하기', exact: true })
     await expect(cancel).toBeInViewport()
     await expect(share).toBeInViewport()
-    const actionTops = await dialog.getByRole('button', { name: /^(취소|공유하기)$/ }).evaluateAll(
+    const actionTops = await dialog.getByRole('button', { name: /^(닫기|공유하기)$/ }).evaluateAll(
       buttons => buttons.map(button => button.getBoundingClientRect().top),
     )
     expect(Math.abs(actionTops[0] - actionTops[1])).toBeLessThan(2)

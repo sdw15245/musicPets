@@ -65,7 +65,7 @@ export default function TasteComparison({ records }: { records: AnalysisResult[]
         <time dateTime={latest.analyzedAt}>{analysisDate(latest.analyzedAt)}</time>
       </div>
     </div>
-    {analysisPeriod(previous) !== analysisPeriod(latest) && <p className="comparison-note">두 기록의 분석 기간이 달라요. 기간 차이도 결과에 영향을 줄 수 있어요.</p>}
+    {analysisPeriod(previous) !== analysisPeriod(latest) && <p className="comparison-note">두 기록의 분석 기간이 달라요.</p>}
     {largest ? <>
       <div key={previous.id} className="comparison-highlight">
         <p>{largest.difference === 0 ? '두 기록의 장르 비중이 같아요.' : steady ? '장르 비중이 거의 그대로예요.' : `${largest.name} 비중이 가장 크게 ${largest.difference > 0 ? '늘었어요.' : '줄었어요.'}`}</p>
@@ -84,7 +84,6 @@ export default function TasteComparison({ records }: { records: AnalysisResult[]
         </li>)}
       </ol>
       {changes.length > 2 && <Button className="comparison-expand" variant="ghost" size="small" aria-expanded={expanded} aria-controls={listId} onClick={() => setExpanded(value => !value)}>{expanded ? '주요 변화만 보기' : '장르 비교 더 보기'}</Button>}
-      <p className="comparison-note">분석한 곡의 장르 비중을 비교해요. 재생 횟수의 변화는 아니에요.</p>
-    </> : <p className="comparison-note">비교할 장르 정보가 충분하지 않아요. 기록별 결과에서 분석 내용을 확인해주세요.</p>}
+    </> : <p className="comparison-note">비교할 장르 정보가 부족해요.</p>}
   </section>
 }

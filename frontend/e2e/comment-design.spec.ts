@@ -31,7 +31,7 @@ for (const width of [1440, 390]) {
     await expect(more).toBeFocused()
     await more.click()
     await page.getByRole('menuitem', { name: '댓글 삭제', exact: true }).click()
-    await page.getByRole('alertdialog').getByRole('button', { name: '취소', exact: true }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: '닫기', exact: true }).click()
     await expect(more).toBeFocused()
     await root.getByRole('button', { name: '답글', exact: true }).click()
     const replyInput = root.getByRole('textbox', { name: /에게 답글$/ })

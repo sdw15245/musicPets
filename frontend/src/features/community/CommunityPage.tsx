@@ -177,7 +177,7 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
           {filter !== 'all' && filterPet && <p className="community-filterhint">{filter === 'same' ? `${filterPet.name}와 같은 펫을 가진 사람들의 음악이에요.` : `${filterPet.name}와 다른 펫의 음악을 만나보세요.`}</p>}
           {feed.isPending && <MusicListSkeleton label="음악을 불러오고 있어요." />}
           {feed.isError && <RequestErrorNotice error={feed.error} action={blocked => <Button loading={feed.isFetching} disabled={feed.isFetching || blocked} onClick={() => void feed.refetch()}>다시 불러오기</Button>}>글 목록을 불러오지 못했어요.</RequestErrorNotice>}
-          {like.isError && <RequestErrorNotice error={like.error}>공감을 변경하지 못했어요. 잠시 후 공감 버튼을 다시 눌러주세요.</RequestErrorNotice>}
+          {like.isError && <RequestErrorNotice error={like.error}>공감을 반영하지 못했어요. 잠시 후 다시 눌러주세요.</RequestErrorNotice>}
           <div className="community-posts">
             {posts.map((post) => <PostCard key={post.id} post={post} linkCaption={mobileFeed} liked={signedIn && post.liked}
               onRequireLogin={() => setLoginOpen(true)}
@@ -211,7 +211,7 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
       {composer && <ShareComposer key={composer.key} open={composer.open} initialPost={composer.post} initialTrack={composer.track} authorName={profile.name} pet={getPet(profile.avatarSlug)} onClose={closeComposer} onPublish={publish} onExitComplete={restoreComposerFocus} />}
       <AlertDialog.Root open={loginOpen} onOpenChange={setLoginOpen}>
         <Portal><AlertDialog.Positioner><AlertDialog.Backdrop /><AlertDialog.Content>
-          <AlertDialog.Header><AlertDialog.Title>로그인하고 함께해요</AlertDialog.Title><AlertDialog.Description>음악은 누구나 들을 수 있어요. 글·댓글 작성과 공감은 로그인 후 이용할 수 있어요.</AlertDialog.Description></AlertDialog.Header>
+          <AlertDialog.Header><AlertDialog.Title>로그인하고 함께해요</AlertDialog.Title><AlertDialog.Description>로그인하면 글과 댓글을 쓰고 공감할 수 있어요.</AlertDialog.Description></AlertDialog.Header>
           <AlertDialog.Footer>
             <AlertDialog.Action asChild><Button>계속 둘러보기</Button></AlertDialog.Action>
             <Button asChild variant="brandSolid"><Link to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}>Spotify 연결하기</Link></Button>

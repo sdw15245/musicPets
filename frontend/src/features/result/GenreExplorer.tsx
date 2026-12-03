@@ -28,7 +28,7 @@ export default function GenreExplorer({ vector, trackCount, animate = true, prev
   const { sectionRef, revealed } = useRevealOnView(animate)
   const genres = Object.entries(vector).filter(([, value]) => value > 0).sort((a, b) => b[1] - a[1]).slice(0, 5)
   return <section ref={sectionRef} className="genre-explorer" data-animate={animate} data-revealed={revealed} aria-label="청취 기록의 장르 분석">
-    <h2>어떤 음악을 들었을까요?</h2><p className="wf-sub">분석한 {trackCount}곡에서 발견한 장르 비중이에요. 곡 수나 재생 횟수의 비율과는 달라요.</p>
+    <h2>어떤 음악을 들었을까요?</h2><p className="wf-sub">분석한 {trackCount}곡에서 발견한 장르 비중이에요.</p>
     {previous && <p className="genre-comparison-date"><Link to={`/history/${encodeURIComponent(previous.id)}`}>이전 분석 · {analysisDate(previous.analyzedAt)}</Link> 대비</p>}
     {differentPeriod && <p className="genre-comparison-date">이전 기록과 분석 기간이 달라 비교를 생략했어요.</p>}
     {!genres.length ? <p>장르 정보가 충분하지 않아요.</p> : <ol className="genre-breakdown">{genres.map(([genre, ratio], index) => <li key={genre}>

@@ -32,7 +32,7 @@ test('mypage reads the latest own posts, shows three previews and supports cance
   const recentBounds = await recent.boundingBox()
   expect(recentBounds!.x).toBeGreaterThan(profileBounds!.x + profileBounds!.width)
   await page.screenshot({ path: info.outputPath('mypage-desktop.png'), fullPage: true })
-  const trigger = page.getByRole('button', { name: '이름 수정', exact: true })
+  const trigger = page.getByRole('button', { name: '이름 바꾸기', exact: true })
   await trigger.click()
   const name = page.getByRole('textbox', { name: '이름', exact: true })
   await expect(name).toBeFocused()

@@ -48,7 +48,7 @@ export default function AnalysisOverview({ data, historical = false, reveal = fa
         {catalog?.description && <p className="analysis-pet-description">{catalog.description}</p>}
         <div className="analysis-metric-label analysis-match">
           <MatchScore value={Math.round(pet.score * 100)} animate={reveal} />
-          <AnalysisMetricHelp title="매칭 점수 안내" description="분석한 장르 비중이 펫의 기준 장르 분포와 얼마나 비슷한지 나타내요. 성격을 평가하는 점수는 아니에요." />
+          <AnalysisMetricHelp title="매칭 점수 안내" description="내 장르 비중이 펫이 좋아하는 장르와 얼마나 비슷한지 나타내요." />
         </div>
       </> : <><h2>아직 음악 펫을 찾지 못했어요</h2><p>청취 기록이나 장르 정보가 부족해요. 음악을 더 듣고 다시 분석해주세요.</p></>}
       </div>

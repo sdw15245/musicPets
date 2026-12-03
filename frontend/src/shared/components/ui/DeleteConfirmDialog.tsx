@@ -26,8 +26,8 @@ export default function DeleteConfirmDialog({ open, title, description, busy, er
       {limit ? <RequestLimitNotice limit={limit} /> : error && <ErrorNotice>{error}</ErrorNotice>}
       <AlertDialog.Footer>
         <ResponsivePair gap="x2">
-          <AlertDialog.Action asChild><Button disabled={busy}>취소</Button></AlertDialog.Action>
-          <Button variant="criticalSolid" loading={busy} disabled={busy || limit?.blocked} onClick={onConfirm}>삭제 확인</Button>
+          <AlertDialog.Action asChild><Button disabled={busy}>닫기</Button></AlertDialog.Action>
+          <Button variant="criticalSolid" loading={busy} disabled={busy || limit?.blocked} onClick={onConfirm}>삭제하기</Button>
         </ResponsivePair>
       </AlertDialog.Footer>
     </AlertDialog.Content></AlertDialog.Positioner></Portal>

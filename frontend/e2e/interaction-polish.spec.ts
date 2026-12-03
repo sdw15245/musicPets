@@ -96,7 +96,7 @@ test('like confirmation appears after the server succeeds and does not replay fr
   const post = page.getByRole('article', { name: '초록밤의 음악 공유' })
   const like = post.getByRole('button', { name: '공감 24', exact: true })
   await like.click()
-  await expect(page.getByRole('alert')).toContainText('공감을 변경하지 못했어요')
+  await expect(page.getByRole('alert')).toContainText('공감을 반영하지 못했어요')
   expect(await page.evaluate(() => window.musicPetsMotionEvents)).not.toContain('reaction-confirm')
   fail = false
   await like.click()

@@ -36,7 +36,7 @@ export default function HistoryPage() {
   const records = history.data ?? []
   // Oldest to newest, so the strip reads as the path your taste took.
   const journey = records.slice(0, 5).reverse()
-  return <PersonalLayout taste title="분석 기록" description="최근 10회의 음악 취향을 보관해요. 새 기록이 쌓이면 가장 오래된 기록부터 정리돼요.">
+  return <PersonalLayout taste title="분석 기록" description="최근 10번의 분석까지 보관해요.">
     {history.isPending && <MusicListSkeleton label="분석 기록을 불러오고 있어요." />}
     {history.isError && <RequestErrorNotice error={history.error} action={blocked => <Button disabled={blocked} loading={history.isFetching} onClick={() => void history.refetch()}>다시 불러오기</Button>}>분석 기록을 불러오지 못했어요.</RequestErrorNotice>}
     {!history.isPending && !history.isError && !records.length && <ResultSection size="medium" title="아직 분석 기록이 없어요" description="음악 취향을 분석하고 나의 변화를 기록해보세요." actions={<Button asChild variant="brandSolid"><Link to="/analyze">음악 취향 분석하기</Link></Button>} />}
@@ -69,7 +69,7 @@ export default function HistoryPage() {
       </li>
     })}</ul>
     <DeleteConfirmDialog open={deleting !== null} onOpenChange={open => { if (!open) setDeleting(null) }} title="분석 기록을 삭제할까요?"
-      description="이 기록은 다시 볼 수 없어요. 최신 결과를 삭제하면 최근 결과도 비워져요. 수집한 펫은 유지돼요."
+      description="삭제한 기록은 다시 볼 수 없어요. 만난 펫은 그대로 남아요."
       busy={remove.isPending} error={remove.isError ? '삭제하지 못했어요. 다시 시도해주세요.' : undefined} cause={remove.error}
       onConfirm={() => { if (deleting) remove.mutate(deleting, { onSuccess: () => setDeleting(null) }) }} />
   </PersonalLayout>

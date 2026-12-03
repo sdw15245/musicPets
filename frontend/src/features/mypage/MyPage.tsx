@@ -47,12 +47,12 @@ function ProfileSummary({ profile }: { profile: ReturnType<typeof useProfile> })
     </div>
     <div className="mypage-profile-body">
       <Button ref={editTrigger} size="small" variant="neutralOutline" aria-expanded={editing} aria-controls={editing ? editorId : undefined} disabled={profile.saving}
-        onClick={() => setEditing(!editing)}>이름 수정</Button>
+        onClick={() => setEditing(!editing)}>이름 바꾸기</Button>
       {editing && <div id={editorId}><ProfileEditor profile={profile} onClose={closeEditor} /></div>}
       <div className="mypage-connected-account">
         {/* The Spotify ID is a long machine string: one line, full value on hover. */}
         <div><span>연결된 Spotify 계정</span><strong title={profile.spotifyId}>{profile.spotifyId}</strong></div>
-        <Button asChild variant="ghost" size="small"><Link to="/login?switchAccount=true">계정 변경</Link></Button>
+        <Button asChild variant="ghost" size="small"><Link to="/login?switchAccount=true">계정 바꾸기</Link></Button>
       </div>
     </div>
   </>

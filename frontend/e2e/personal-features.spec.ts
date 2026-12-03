@@ -33,11 +33,11 @@ test('history compares snapshots, opens saved details and confirms deletion', as
   // Deleting is a secondary action behind each record's menu, not a red button on every row.
   await page.getByRole('button', { name: '분석 기록 더보기' }).last().click()
   await page.getByRole('menuitem', { name: '분석 기록 삭제' }).click()
-  await page.getByRole('button', { name: '취소', exact: true }).click()
+  await page.getByRole('button', { name: '닫기', exact: true }).click()
   expect(rows).toHaveLength(2)
   await page.getByRole('button', { name: '분석 기록 더보기' }).last().click()
   await page.getByRole('menuitem', { name: '분석 기록 삭제' }).click()
-  await page.getByRole('button', { name: '삭제 확인', exact: true }).click()
+  await page.getByRole('button', { name: '삭제하기', exact: true }).click()
   await expect(page.getByRole('link', { name: /기록 자세히 보기/ })).toHaveCount(1)
   await page.setViewportSize({ width: 360, height: 850 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

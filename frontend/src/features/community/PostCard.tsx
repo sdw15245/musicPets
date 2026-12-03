@@ -63,7 +63,7 @@ function PostCard({ post, linkCaption, liked, onLike, onDelete, onEdit, onRequir
         )}
       </header>
       {post.own && <DeleteConfirmDialog open={confirmDelete} onOpenChange={setConfirmDelete}
-        title="게시글을 삭제할까요?" description="이 글과 댓글이 함께 삭제돼요. 삭제한 내용은 되돌릴 수 없어요."
+        title="게시글을 삭제할까요?" description="댓글도 함께 삭제되고, 되돌릴 수 없어요."
         busy={deleting} error={deleteError} cause={deleteCause} onConfirm={async () => {
           if (deleting) return
           setDeleteError('')

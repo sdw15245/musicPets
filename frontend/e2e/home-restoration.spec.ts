@@ -72,7 +72,7 @@ test('a confirmed guest or member without a result can still start analysis', as
   await mockAuth(page, null)
   await page.goto('/')
   await expect(page.locator('.music-hero').getByRole('link', { name: '내 음악 취향 분석하기' })).toBeVisible()
-  await expect(page.locator('.hero-footnote')).toContainText('계정 연결이 필요해요')
+  await expect(page.locator('.hero-footnote')).toContainText('Spotify를 연결하면 시작할 수 있어요')
   await mockAuth(page, access)
   await page.route('**/api/analysis/latest', route => route.fulfill({ status: 204 }))
   await page.reload()
@@ -119,7 +119,7 @@ for (const member of [false, true]) {
 test('guest reload keeps its copy, action, footnote and examples while auth is pending', async ({ page }) => {
   await mockAuth(page, null)
   await page.goto('/')
-  await expect(page.locator('.hero-footnote')).toHaveText('Spotify 계정 연결이 필요해요.')
+  await expect(page.locator('.hero-footnote')).toHaveText('Spotify를 연결하면 시작할 수 있어요.')
   const copy = await page.locator('.music-hero-copy').innerText()
   let receive!: (route: Route) => void
   const auth = new Promise<Route>(resolve => { receive = resolve })
@@ -148,7 +148,7 @@ test('the tab remembers only generic view selection and clears it on logout away
   await expect(page.getByRole('banner').getByRole('link', { name: '로그인', exact: true })).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('musicpets-home-view-v1')!))).toMatchObject({ kind: 'guest', userId: null })
   await page.goto('/')
-  await expect(page.locator('.hero-footnote')).toHaveText('Spotify 계정 연결이 필요해요.')
+  await expect(page.locator('.hero-footnote')).toHaveText('Spotify를 연결하면 시작할 수 있어요.')
   await expect(page.getByText(result.profile.comment, { exact: true })).toHaveCount(0)
 })
 
@@ -184,7 +184,7 @@ for (const saved of ['expired', 'malformed', 'future']) {
     await expect(page.locator('.music-hero-actions').getByRole('link', { name: '내 취향 확인하기' })).toBeVisible()
     await expect(page.getByText(result.profile.comment, { exact: true })).toHaveCount(0)
     await request.fulfill({ status: 401 })
-    await expect(page.locator('.hero-footnote')).toHaveText('Spotify 계정 연결이 필요해요.')
+    await expect(page.locator('.hero-footnote')).toHaveText('Spotify를 연결하면 시작할 수 있어요.')
   })
 }
 

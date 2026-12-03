@@ -42,6 +42,37 @@ test('sharing code loads only on demand and the dialog can close while it loads'
   } finally { release() }
 })
 
+test('the dialog holds still while the card is being prepared', async ({ page }) => {
+  // Hold the card in its loading state: the skeleton once overflowed the body by a few pixels, and SEED's
+  // [data-overflow] padding then toggled every frame, shaking the dialog up and down.
+  let release!: () => void
+  const loading = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/*resultShareImage*', async route => { await loading; await route.continue() })
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/result')
+    await page.getByRole('button', { name: '결과 공유하기', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: '음악 취향 공유 카드', exact: true })
+    await expect(dialog.getByRole('status', { name: '공유 이미지를 만들고 있어요.' })).toBeVisible()
+    await expect.poll(() => dialog.evaluate(element => getComputedStyle(element).transform)).toBe('none')
+    const frames = await dialog.evaluate(async element => {
+      const body = element.querySelector('.result-share-body')!
+      const samples: { top: number; height: number; overflowPx: number; overflow: boolean }[] = []
+      for (let i = 0; i < 20; i++) {
+        await new Promise(resolve => requestAnimationFrame(resolve))
+        const box = element.getBoundingClientRect()
+        samples.push({ top: box.top, height: box.height, overflowPx: body.scrollHeight - body.clientHeight, overflow: body.hasAttribute('data-overflow') })
+      }
+      return samples
+    })
+    // The root cause: nothing inside the fixed-size frame may poke out of the body, even by a descender gap.
+    expect(Math.max(...frames.map(frame => frame.overflowPx))).toBeLessThanOrEqual(0)
+    expect(new Set(frames.map(frame => frame.top)).size).toBe(1)
+    expect(new Set(frames.map(frame => frame.height)).size).toBe(1)
+    expect(frames.some(frame => frame.overflow)).toBe(false)
+  } finally { release() }
+})
+
 test('a sharing code download failure stays inside the closable dialog', async ({ page }) => {
   await page.route('**/*resultShareImage*', route => route.abort())
   await page.goto('/result')

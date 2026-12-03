@@ -41,12 +41,12 @@ for (const action of ['initial-recommendations', 'recommendations', 'save'] as c
     await page.goto('/analyze')
     await expect(page).toHaveURL(/\/result$/)
     if (action !== 'initial-recommendations') {
-      await page.getByRole('button', { name: action === 'save' ? 'Spotify에 저장' : '추천곡 다시 시도' }).click()
+      await page.getByRole('button', { name: action === 'save' ? 'Spotify에 저장' : '추천곡 다시 찾기' }).click()
     }
     await expect(page.getByRole('heading', { name: 'Spotify 사용량 한도에 도달했어요' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '루바', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: '다시 분석하기' })).toBeDisabled()
-    await expect(page.getByRole('button', { name: action === 'save' ? 'Spotify에 저장' : '추천곡 다시 시도' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: action === 'save' ? 'Spotify에 저장' : '추천곡 다시 찾기' })).toBeDisabled()
     await page.clock.fastForward(121_000)
     await expect(page.getByRole('button', { name: '다시 분석하기' })).toBeEnabled()
     expect(calls).toBe(action === 'initial-recommendations' ? 0 : 1)
@@ -201,7 +201,7 @@ for (const action of ['recommendations', 'save'] as const) {
     })
     await page.goto('/analyze')
     await expect(page).toHaveURL(/\/result$/)
-    const button = page.getByRole('button', { name: action === 'save' ? /(Spotify에 저장|저장 중…)$/ : /(추천곡 다시 시도|추천곡을 찾는 중…)$/ })
+    const button = page.getByRole('button', { name: action === 'save' ? /(Spotify에 저장|저장 중…)$/ : /(추천곡 다시 찾기|추천곡을 찾는 중…)$/ })
     await button.click()
     await expect(button).toBeDisabled()
     await expect(button).toHaveAttribute('data-loading')
@@ -332,7 +332,7 @@ test('recommendation retry and playlist save do not rerun analysis', async ({ pa
   })
   await page.goto('/analyze')
   await expect(page).toHaveURL(/\/result$/)
-  await page.getByRole('button', { name: '추천곡 다시 시도' }).click()
+  await page.getByRole('button', { name: '추천곡 다시 찾기' }).click()
   await expect(page.getByText('추천 노래')).toBeVisible()
   await page.getByRole('button', { name: 'Spotify에 저장' }).click()
   await expect(page.getByRole('alert')).toContainText('저장')
@@ -402,7 +402,7 @@ for (const action of ['recommendations', 'save'] as const) {
     })
     await page.goto('/analyze')
     await expect(page).toHaveURL(/\/result$/)
-    const buttonName = action === 'recommendations' ? '추천곡 다시 시도' : 'Spotify에 저장'
+    const buttonName = action === 'recommendations' ? '추천곡 다시 찾기' : 'Spotify에 저장'
     await page.getByRole('button', { name: buttonName }).click()
     await expect(page.getByRole('link', { name: 'Spotify 다시 연결' })).toBeVisible()
     await expect(page.getByRole('button', { name: buttonName })).toHaveCount(0)

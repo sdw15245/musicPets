@@ -16,7 +16,7 @@ function CtaSection({ presentation }: { presentation: LandingPresentation }) {
           </h2>
           <p className="wf-sub">
             {failed ? '저장된 결과를 불러오지 못했어요. 내 취향에서 다시 확인해주세요.' : personal
-              ? '저장된 취향 요약과 펫 캐릭터를 한 화면에서 다시 확인할 수 있어요.'
+              ? '저장된 취향과 펫을 다시 볼 수 있어요.'
               : 'Spotify를 연결하면 내 취향과 닮은 펫, 추천 아티스트를 함께 볼 수 있어요.'}
           </p>
         </div>

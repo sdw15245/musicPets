@@ -73,7 +73,7 @@ test('desktop composer keeps actions accessible and closing restores focus', asy
   await trigger.click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('composer-desktop.png') })
-  await page.getByRole('button', { name: '취소', exact: true }).click()
+  await page.getByRole('button', { name: '닫기', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(trigger).toBeFocused()
 })

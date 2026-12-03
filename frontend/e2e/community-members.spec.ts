@@ -64,8 +64,8 @@ test('comments and one level replies persist, editing works, deleting a parent p
   await post.screenshot({ path: info.outputPath('comments-layout-desktop.png') })
   await post.getByRole('button', { name: '댓글 더보기', exact: true }).first().click()
   await page.getByRole('menuitem', { name: '댓글 삭제', exact: true }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: '삭제 확인', exact: true }).click()
-  await expect(post).toContainText('삭제된 댓글입니다.')
+  await page.getByRole('alertdialog').getByRole('button', { name: '삭제하기', exact: true }).click()
+  await expect(post).toContainText('삭제된 댓글이에요.')
   await expect(post.getByRole('button', { name: '댓글 1개', exact: true })).toBeVisible()
   await expect(post).toContainText('내일도 같이 들어요')
   await page.screenshot({ path: info.outputPath('comments-desktop.png') })
@@ -75,7 +75,7 @@ test('comments and one level replies persist, editing works, deleting a parent p
 
 test('profile name persists without unlocking analysis filters and account changes remove owner controls', async ({ page }, info) => {
   await page.goto('/mypage')
-  await page.getByRole('button', { name: '이름 수정', exact: true }).click()
+  await page.getByRole('button', { name: '이름 바꾸기', exact: true }).click()
   await expect(page.getByRole('textbox', { name: '이름', exact: true })).toHaveValue('음악 친구')
   await page.getByRole('textbox', { name: '이름', exact: true }).fill('초록친구')
   await expect(page.locator('.profile-editor').getByRole('radio')).toHaveCount(0)
@@ -84,7 +84,7 @@ test('profile name persists without unlocking analysis filters and account chang
   await page.getByRole('button', { name: '프로필 저장' }).click()
   expect((await request).postDataJSON()).toEqual({ name: '초록친구' })
   await page.reload()
-  await page.getByRole('button', { name: '이름 수정', exact: true }).click()
+  await page.getByRole('button', { name: '이름 바꾸기', exact: true }).click()
   await expect(page.getByRole('textbox', { name: '이름', exact: true })).toHaveValue('초록친구')
   await expect(page.locator('.profile-editor').getByRole('radio')).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('profile-desktop.png') })

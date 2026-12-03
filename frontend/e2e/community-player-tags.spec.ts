@@ -29,7 +29,7 @@ test('Enter creates removable tags without submitting, and tags and player persi
   await page.getByRole('button', { name: '#a 삭제' }).click()
   await input.fill('휴식')
   await page.getByRole('button', { name: '공유하기', exact: true }).click()
-  await expect(page.getByText('입력한 태그를 추가 버튼이나 Enter로 추가하거나 지워주세요.', { exact: true })).toBeVisible()
+  await expect(page.getByText('입력 중인 태그를 추가하거나 지워주세요.', { exact: true })).toBeVisible()
   await expect(input).toBeFocused()
   await expect(page.getByRole('dialog', { name: '오늘의 한 곡', exact: true })).toBeVisible()
   await input.press('Enter')

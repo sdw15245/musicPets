@@ -31,7 +31,7 @@ function OAuthCallback() {
     <main className="auth-page">
       <section className="state-card" aria-live="polite">
         <div className="section-kicker">Login</div>
-        <h1 className="wf-h3" style={{ marginBottom: 14 }}>Spotify 연결을 확인하고 있습니다</h1>
+        <h1 className="wf-h3" style={{ marginBottom: 14 }}>Spotify 연결을 확인하고 있어요</h1>
         <ProgressCircle.Root aria-label="Spotify 연결 확인 중">
           <ProgressCircle.Track /><ProgressCircle.Range />
         </ProgressCircle.Root>

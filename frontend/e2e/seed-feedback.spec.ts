@@ -15,7 +15,7 @@ test('profile save shows pending feedback, preserves errors, and dismisses succe
     return route.fallback()
   })
   await page.goto('/mypage')
-  const editTrigger = page.getByRole('button', { name: '이름 수정', exact: true })
+  const editTrigger = page.getByRole('button', { name: '이름 바꾸기', exact: true })
   await editTrigger.click()
   const input = page.getByRole('textbox', { name: '이름', exact: true })
   await input.fill('음악 산책')

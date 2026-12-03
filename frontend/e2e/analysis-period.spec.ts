@@ -39,7 +39,7 @@ test('older results retain six months and mixed-period comparison explains the d
   await expect(page.getByText('최근 6개월 · 10곡 분석', { exact: true })).toBeVisible()
   await page.goto('/history')
   await page.getByRole('button', { name: '취향 비교하기' }).click()
-  await expect(page.getByText('두 기록의 분석 기간이 달라요. 기간 차이도 결과에 영향을 줄 수 있어요.')).toBeVisible()
+  await expect(page.getByText('두 기록의 분석 기간이 달라요.')).toBeVisible()
 })
 
 test('six-month fallback retains its period in current, historical and shared results', async ({ page }) => {

@@ -47,7 +47,7 @@ test('selecting a song and sharing persists through the API and the author can d
   const post = page.getByRole('article').filter({ hasText: '비 오는 날 함께 듣고 싶은 노래예요.' })
   await expect(post).toBeVisible()
   await post.getByRole('button', { name: '내 글 삭제' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: '삭제 확인' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '삭제하기' }).click()
   await expect(post).toHaveCount(0)
 })
 

@@ -8,7 +8,7 @@ import PagePending from './PagePending'
 function RouteError() {
   return <PagePending>
     <ErrorNotice action={<Button onClick={() => window.location.reload()}>새로고침</Button>}>
-      화면을 불러오지 못했어요. 연결을 확인한 후 새로고침해 주세요.
+      화면을 불러오지 못했어요. 연결을 확인하고 새로고침해주세요.
     </ErrorNotice>
   </PagePending>
 }

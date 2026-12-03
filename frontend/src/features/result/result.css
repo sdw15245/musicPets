@@ -149,7 +149,12 @@
 .result-share-preview { width: min(100%, 300px); height: auto; border-radius: var(--seed-radius-r3); }
 .result-share-frame { width: min(100%, 300px); aspect-ratio: 4 / 5; flex-shrink: 0; position: relative; }
 .result-share-frame .result-share-preview { display: block; width: 100%; height: 100%; object-fit: contain; }
-.result-share-placeholder { position: absolute; inset: 0; }
+/*
+ * Flex turns SEED's inline-block skeleton into a block. As an inline box it sat on a text line whose descender
+ * space overflowed the frame by ~5px; the dialog body then toggled [data-overflow] (+48px padding) every frame,
+ * shaking the dialog up and down until the image replaced the skeleton.
+ */
+.result-share-placeholder { position: absolute; inset: 0; display: flex; }
 @media (prefers-reduced-motion: no-preference) {
   /*
    * A new result is a studio coming on: the lights come up on the stage with the pet standing there, then

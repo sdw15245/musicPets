@@ -33,7 +33,7 @@ export default function AccountSwitch({ destination, oauthFailed }: { destinatio
   }
 
   return <section className="login-copy account-switch">
-    <header className="login-heading"><h1>Spotify 계정 변경</h1></header>
+    <header className="login-heading"><h1>Spotify 계정 바꾸기</h1></header>
     {oauthFailed && <Callout.Root tone="critical" role="alert"><Callout.Content>
       <Callout.Title>Spotify 연결을 완료하지 못했어요. 다시 연결해주세요.</Callout.Title>
     </Callout.Content></Callout.Root>}

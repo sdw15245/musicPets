@@ -24,7 +24,7 @@ test('likes wait for the API, preserve the count on failure, persist after reloa
   const button = post.getByRole('button', { name: '공감 24', exact: true })
   await expect(button).toHaveAttribute('aria-pressed', 'false')
   await button.click()
-  await expect(page.getByRole('alert')).toContainText('공감을 변경하지 못했어요')
+  await expect(page.getByRole('alert')).toContainText('공감을 반영하지 못했어요')
   await expect(button).toHaveAttribute('aria-pressed', 'false')
   fail = false
   await button.click()

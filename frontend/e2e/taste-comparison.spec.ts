@@ -69,7 +69,7 @@ test('empty recommendations can retry without a new analysis and expired seeds e
   await page.goto('/result')
   await expect(page.getByText('확인할 수 있는 곡의 Last.fm 청취자 수만 대중성 계산에 사용했어요.')).toBeVisible()
   await expect(page.locator('.analysis-notices')).toHaveCount(0)
-  await page.getByRole('button', { name: '추천곡 다시 시도' }).click()
+  await page.getByRole('button', { name: '추천곡 다시 찾기' }).click()
   await expect(page.getByText('이 분석의 추천곡을 다시 찾을 수 있는 시간이 지났어요.')).toBeVisible()
   expect(retries).toBe(1)
   expect(analyses).toBe(0)

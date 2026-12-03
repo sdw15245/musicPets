@@ -48,7 +48,7 @@ export default function PostDetailPage() {
       {missing ? <ResultSection size="medium" title="글을 찾을 수 없어요" description="삭제된 글일 수 있어요. 다른 음악 이야기를 둘러보세요." actions={<Button asChild><Link to="/community">커뮤니티로 가기</Link></Button>} /> :
         query.isPending ? <MusicListSkeleton label="글을 불러오고 있어요." /> :
         query.isError && <RequestErrorNotice error={query.error} action={blocked => <Button disabled={blocked} onClick={() => void query.refetch()}>다시 불러오기</Button>}>글을 불러오지 못했어요.</RequestErrorNotice>}
-      {mutations.like.isError && <RequestErrorNotice error={mutations.like.error}>공감을 변경하지 못했어요.</RequestErrorNotice>}
+      {mutations.like.isError && <RequestErrorNotice error={mutations.like.error}>공감을 반영하지 못했어요.</RequestErrorNotice>}
       {post && <PostCard key={`${post.id}:${focusCommentId ?? ''}`} post={post} liked={post.liked} copyLink initialCommentsOpen focusCommentId={focusCommentId}
         onRequireLogin={login} onLike={() => { if (!profile.signedIn) { login(); return } return mutations.likePost({ id, liked: !post.liked }) }}
         liking={mutations.pendingLikeIds.has(id) || query.isPlaceholderData} onEdit={() => { editTrigger.current = document.activeElement as HTMLElement; setEditing({ open: true }) }} deleting={mutations.remove.isPending}

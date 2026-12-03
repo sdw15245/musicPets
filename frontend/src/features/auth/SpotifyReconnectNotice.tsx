@@ -8,7 +8,7 @@ export default function SpotifyReconnectNotice() {
   const next = loginDestination(location.pathname + location.search)
   return (
     <ErrorNotice title="Spotify에 다시 연결해주세요" action={<Button asChild variant="brandSolid"><Link to={`/login?next=${encodeURIComponent(next)}`}>Spotify 다시 연결</Link></Button>}>
-      Spotify 연결이 만료되었거나 해제됐어요. 다시 로그인하면 계속 이용할 수 있어요.
+      Spotify 연결이 끊겼어요. 다시 연결하면 이어서 이용할 수 있어요.
     </ErrorNotice>
   )
 }

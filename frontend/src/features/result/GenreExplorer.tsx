@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { genreLabel } from '../analysis/genreLabels'
 import { Link } from 'react-router-dom'
-import { useChartReveal } from './useChartReveal'
+import { useRevealOnView } from '../../shared/useRevealOnView'
 import { genreDifference } from '../analysis/genreComparison'
 import type { AnalysisResult } from '../analysis/schemas'
 import { analysisDate } from '../history/historyFormat'
@@ -25,7 +25,7 @@ const genreInfo: Record<string, [string, string]> = {
 export default function GenreExplorer({ vector, trackCount, animate = true, previous, differentPeriod = false }: {
   vector: Record<string, number>; trackCount: number; animate?: boolean; previous?: AnalysisResult; differentPeriod?: boolean
 }) {
-  const { sectionRef, revealed } = useChartReveal(animate)
+  const { sectionRef, revealed } = useRevealOnView(animate)
   const genres = Object.entries(vector).filter(([, value]) => value > 0).sort((a, b) => b[1] - a[1]).slice(0, 5)
   return <section ref={sectionRef} className="genre-explorer" data-animate={animate} data-revealed={revealed} aria-label="청취 기록의 장르 분석">
     <h2>어떤 음악을 들었을까요?</h2><p className="wf-sub">분석한 {trackCount}곡에서 발견한 장르 비중이에요. 곡 수나 재생 횟수의 비율과는 달라요.</p>

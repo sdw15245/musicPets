@@ -37,6 +37,24 @@ test('the landing flow shows three connected steps and readable examples at PC a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
+test('the landing steps wait off screen, then enter one after another in order', async ({ page }) => {
+  // At this size the step titles already peek above the fold; they must still wait for the scroll.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const flow = page.getByRole('list', { name: '음악 펫을 만나는 과정' })
+  const steps = flow.locator(':scope > li')
+  await page.waitForTimeout(500)
+  await expect(flow).toHaveAttribute('data-revealed', 'false')
+  await expect(steps.first()).toHaveCSS('opacity', '0')
+  await flow.scrollIntoViewIfNeeded()
+  await expect(flow).toHaveAttribute('data-revealed', 'true')
+  const delays = await steps.evaluateAll(elements => elements.map(element => parseFloat(getComputedStyle(element).animationDelay)))
+  expect(delays[0]).toBeLessThan(delays[1])
+  expect(delays[1]).toBeLessThan(delays[2])
+  for (const step of await steps.all()) await expect(step).toHaveCSS('opacity', '1')
+  expect((await page.evaluate(() => window.musicPetsMotionEvents)).filter(name => name === 'how-step-in')).toHaveLength(3)
+})
+
 test('result entry reveals the real values, and reduced motion keeps everything visible without animation', async ({ page }, info) => {
   await signedInPreview(page)
   await page.route('**/api/analysis/latest', route => route.fulfill({ json: {

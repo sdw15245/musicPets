@@ -1,11 +1,11 @@
 import type { AnalysisResult } from '../analysis/schemas'
-import { useChartReveal } from './useChartReveal'
+import { useRevealOnView } from '../../shared/useRevealOnView'
 import AnalysisMetricHelp from './AnalysisMetricHelp'
 import { isPopularityNotice, popularityNoticeText } from './analysisNotices'
 
 export default function PopularitySummary({ data }: { data: AnalysisResult }) {
   const obscurity = data.profile?.obscurity
-  const { sectionRef, revealed } = useChartReveal(!data.profilePending && obscurity != null)
+  const { sectionRef, revealed } = useRevealOnView(!data.profilePending && obscurity != null)
   if (data.profilePending) return null
   return <section ref={sectionRef} data-animate="true" data-revealed={revealed} className="popularity-summary" aria-label="음악 대중성">
     <h3>대중적인 곡과 숨은 곡 사이</h3>

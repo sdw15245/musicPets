@@ -1,6 +1,8 @@
+import type { CSSProperties } from 'react'
 import { characters } from '../../shared/characters'
 import { IconBarchartSquareLine, IconHeadphoneLine, IconPawprintLine } from '@karrotmarket/react-monochrome-icon'
 import SpotifyLogo from '../../shared/components/SpotifyLogo'
+import { useRevealOnView } from '../../shared/useRevealOnView'
 import { genreLabel } from '../analysis/genreLabels'
 import './how-it-works.css'
 
@@ -13,6 +15,9 @@ const example = characters[0]
 const exampleGenres = Object.entries(example.vector).sort((a, b) => b[1] - a[1]).slice(0, 3)
 
 function HowItWorksSection() {
+  // The steps enter one after another once the flow's top passes 80% of the screen, not while it only peeks
+  // above the fold (how-it-works.css).
+  const { sectionRef: flowRef, revealed } = useRevealOnView<HTMLOListElement>(true, 0, '0px 0px -20% 0px')
   return (
     <section className="steps-section section-pad">
       <div className="section-shell">
@@ -22,10 +27,10 @@ function HowItWorksSection() {
           </div>
         </div>
 
-        <ol className="how-flow" data-pet={example.slug} aria-label="음악 펫을 만나는 과정">
+        <ol ref={flowRef} className="how-flow" data-pet={example.slug} data-revealed={revealed} aria-label="음악 펫을 만나는 과정">
           {steps.map((s) => {
             const StepIcon = s.icon
-            return <li key={s.n} className="how-step">
+            return <li key={s.n} className="how-step" style={{ '--step-index': s.n - 1 } as CSSProperties}>
               <div className="how-step-icon" aria-hidden="true"><StepIcon size={28} /></div>
               <h3>{s.t}</h3>
               <p className="how-step-description">{s.d}</p>

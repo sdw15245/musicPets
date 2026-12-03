@@ -826,6 +826,8 @@
     right: calc(var(--seed-dimension-x4) + env(safe-area-inset-right));
     bottom: calc(var(--seed-dimension-x4) + env(safe-area-inset-bottom));
   }
+  /* While typing a comment or search, the keyboard lifts the button onto the field being edited. */
+  .community-page:has(:is(textarea, input[type="text"], input:not([type])):focus) .community-compose-fab { display: none; }
 
   .community-post { padding: var(--seed-dimension-x4); }
   .post-caption-link { display: block; color: inherit; min-height: 44px; }
@@ -833,7 +835,6 @@
   .comment-replies { margin-left: var(--seed-dimension-x6); }
   .comment-reply-form { margin-left: var(--seed-dimension-x6); }
   .comment-form-footer { flex-wrap: wrap; gap: var(--seed-dimension-x2); }
-  .comment-form-footer > .comment-actions { margin-left: auto; }
 
   /* SEED's design guideline caps sheets at 90%; the primitive alone does not. */
   .seed-share-dialog { max-height: 90dvh; }
@@ -888,5 +889,3 @@
   100% { opacity: 0; }
 }
 
-/* Manual search is a fallback to typing; keep it compact beside the field's end. */
-.seed-share-section > .track-search-submit { justify-self: end; }

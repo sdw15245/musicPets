@@ -56,17 +56,19 @@ export default function TrackSearch({ onSelect }: { onSelect: (track: CommunityT
   return <>
     <Field.Root>
       <Field.Header><Field.Label>곡 검색</Field.Label></Field.Header>
-      <TextField.Root value={input} onValueChange={value => { setInput(value); if (!value.trim()) setQuery('') }}>
-        <TextField.PrefixIcon svg={<CommunityIcon name="search" />} />
-        <TextField.Input placeholder="곡명 또는 아티스트" autoComplete="off" maxLength={100}
-          onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)} onKeyDown={event => {
-          if (event.key !== 'Enter') return
-          event.preventDefault()
-          if (!event.nativeEvent.isComposing && event.keyCode !== 229) submit()
-        }} />
-      </TextField.Root>
+      <div className="share-tag-entry">
+        <TextField.Root value={input} onValueChange={value => { setInput(value); if (!value.trim()) setQuery('') }}>
+          <TextField.PrefixIcon svg={<CommunityIcon name="search" />} />
+          <TextField.Input placeholder="곡명 또는 아티스트" autoComplete="off" maxLength={100}
+            onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)} onKeyDown={event => {
+            if (event.key !== 'Enter') return
+            event.preventDefault()
+            if (!event.nativeEvent.isComposing && event.keyCode !== 229) submit()
+          }} />
+        </TextField.Root>
+        <Button type="button" loading={current && search.isFetching} disabled={!trimmed || composing || (current && search.isFetching) || limit?.blocked || reconnect} onClick={submit}>검색</Button>
+      </div>
     </Field.Root>
-    <Button className="track-search-submit" type="button" size="small" loading={current && search.isFetching} disabled={!trimmed || composing || (current && search.isFetching) || limit?.blocked || reconnect} onClick={submit}>검색</Button>
     {limit ? <RequestLimitNotice limit={limit} /> : reconnect
       ? <SpotifyReconnectNotice /> : current && search.isError && <ErrorNotice>곡을 검색하지 못했어요. 다시 검색해주세요.</ErrorNotice>}
     <div className="share-options" aria-busy={waiting || (current && search.isFetching)}>

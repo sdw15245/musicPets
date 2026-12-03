@@ -20,6 +20,14 @@
   }
 }
 
+/*
+ * SEED dialogs, alerts and sheets stack at z-index 2, below the sticky app header (50), which then stayed bright
+ * and tappable over the backdrop. Lift every modal layer above it; feature layers set a higher --layer-index to nest.
+ */
+.seed-dialog__positioner, .seed-alert-dialog__positioner, .seed-bottom-sheet__positioner { --layer-index: 100; }
+/* SEED breaks dialog and sheet text anywhere (break-all), which splits Korean words such as "장 / 에" on phones. */
+:root :is(.seed-dialog__content, .seed-alert-dialog__content, .seed-bottom-sheet__content, .seed-menu-sheet__content) { word-break: keep-all; overflow-wrap: break-word; }
+
 :root {
   color: var(--ink);
   background: var(--paper);
@@ -43,6 +51,11 @@ body {
   background: var(--paper);
   font: var(--mp-type-body);
   letter-spacing: normal;
+  /* Korean wraps between words, not syllables; a single overlong token still breaks instead of overflowing. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  /* Avoids a lone word on the last line of short centred copy, e.g. empty-state descriptions on phones. */
+  text-wrap: pretty;
 }
 
 button {

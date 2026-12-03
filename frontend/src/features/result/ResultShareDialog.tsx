@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Dialog, Icon, Portal, Skeleton } from '@seed-design/react'
 import { IconAndroidshareLine, IconXmarkLine } from '@karrotmarket/react-monochrome-icon'
 import type { AnalysisResult } from '../analysis/schemas'
@@ -11,13 +11,19 @@ function SharePreview({ data }: { data: AnalysisResult }) {
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [sharing, setSharing] = useState(false)
+  const bodyRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let disposed = false
     let url: string | undefined
-    import('./resultShareImage').then(({ createResultShareImage }) => {
-      if (disposed) return
-      return createResultShareImage(data)
+    // Building the card loads a large font and paints a full-size canvas. Doing that while the dialog scales in
+    // stalls its frames (the card visibly jolts), so it waits until the dialog has settled.
+    const content = bodyRef.current?.closest('.result-share-dialog')
+    const settled = new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      .then(() => Promise.allSettled(content?.getAnimations().map(animation => animation.finished) ?? []))
+    settled.then(() => disposed ? undefined : import('./resultShareImage')).then(module => {
+      if (disposed || !module) return
+      return module.createResultShareImage(data)
     }).then(file => {
       if (disposed || !file) return
       url = URL.createObjectURL(file)
@@ -49,13 +55,13 @@ function SharePreview({ data }: { data: AnalysisResult }) {
   }
 
   return <>
-    <Dialog.Body className="result-share-body">
+    <Dialog.Body ref={bodyRef} className="result-share-body">
       {(image || !error) && <div className="result-share-frame" aria-busy={!image}>
         {!image && <div className="result-share-placeholder" role="status" aria-label="공유 이미지를 만들고 있어요.">
           <Skeleton width="full" height="full" radius="8" aria-hidden="true" />
           <span className="sr-only">공유 이미지를 만들고 있어요.</span>
         </div>}
-        {image && <img className="result-share-preview" src={image.url} alt={`${analysisPeriodLabel(data)}, ${data.character?.name} 펫과 취향 해설이 담긴 음악 취향 공유 이미지`} width={1080} height={1350} />}
+        {image && <img className="result-share-preview" src={image.url} alt={`${analysisPeriodLabel(data)}, ${data.character?.name} 펫과 취향 해설이 담긴 음악 취향 공유 이미지`} width={1080} height={1350} decoding="async" />}
       </div>}
       {error && <ErrorNotice action={!image && <Button size="small" onClick={() => { setError(''); setAttempt(value => value + 1) }}>이미지 다시 만들기</Button>}>{error}</ErrorNotice>}
     </Dialog.Body>

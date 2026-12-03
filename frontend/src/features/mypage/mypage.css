@@ -9,7 +9,8 @@
 .mypage-connected-account > a { flex-shrink: 0; }
 .mypage-layout { display: grid; grid-template-columns: minmax(280px, 320px) minmax(0, 1fr); align-items: start; gap: var(--seed-dimension-x10); }
 .mypage-profile-card, .mypage-recent { min-width: 0; }
-.mypage-recent { max-width: var(--mp-reading-width); }
+/* The heading spans the column, so "전체 보기" lines up with the page edge; only the posts keep a reading width. */
+.mypage-recent-posts { max-width: var(--mp-reading-width); }
 .mypage-profile-card { padding: var(--seed-dimension-x5); background: var(--seed-color-bg-neutral-weak); border-radius: var(--seed-radius-r4); }
 .mypage-profile-identity { display: flex; align-items: center; gap: var(--seed-dimension-x4); }
 .mypage-profile-identity > div:last-child { min-width: 0; }

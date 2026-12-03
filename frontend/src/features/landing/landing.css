@@ -59,8 +59,8 @@
 
 /*
  * Genre chips scattered in the gap between the copy and the card; the card's own genres light up in the
- * pet's colour and lean toward it, while the rest drift slightly out of focus and back, like a shallow depth
- * of field. Only wide screens have that gap, so narrower layouts drop the chips.
+ * pet's colour and lean toward it, while the rest fade a little in and out. Two-column layouts only: the
+ * stacked phone layout has no gap to fill.
  */
 .hero-genre-chips { display: none; }
 .hero-genre-chip { position: absolute; left: var(--chip-x); top: var(--chip-y); }
@@ -93,34 +93,42 @@
   66% { transform: translate(-4px, -14px); }
   100% { transform: translate(2px, -5px); }
 }
-/* Sharp for a while, then a soft blur and fade, then back. */
-@keyframes hero-genre-chip-haze {
-  0%, 30% { filter: blur(0); opacity: .8; }
-  100% { filter: blur(2px); opacity: .4; }
+/* A slow breath in opacity only: no blur, so nothing on the page is repainted through a filter. */
+@keyframes hero-genre-chip-breathe {
+  0%, 30% { opacity: .8; }
+  100% { opacity: .45; }
 }
-@media (min-width: 1280px) {
+/*
+ * The strip hangs off the card's left edge and is as wide as the gap allows: the gap is the viewport less
+ * the copy column (~387px, its widest line) and the card (460px, or 420px up to 1100px, where the lead
+ * paragraph is the widest line), keeping ~24px clear of the copy and overlapping the card by 36px.
+ */
+@media (min-width: 1024px) {
   .hero-genre-chips {
     position: absolute;
     z-index: 1;
     inset-block: 0;
     right: calc(100% - var(--seed-dimension-x9));
     display: block;
-    width: clamp(300px, 26vw, 380px);
+    width: clamp(200px, calc(100vw - 824px), 380px);
     pointer-events: none;
   }
 }
+@media (min-width: 1101px) {
+  .hero-genre-chips { width: clamp(200px, calc(100vw - 867px), 380px); }
+}
 @media (prefers-reduced-motion: no-preference) {
   .music-hero-surface { transition: --pet-accent var(--seed-duration-d6) var(--seed-timing-function-easing); }
-  /* Out of step on purpose: each chip drifts and hazes on its own periods and phases. */
+  /* Out of step on purpose: each chip drifts and breathes on its own periods and phases. */
   .hero-genre-chip {
     animation: hero-genre-chip-drift calc(7.5s + var(--chip-slot) * .35s) ease-in-out calc(var(--chip-slot) * -2.3s) infinite alternate;
     transition: translate var(--seed-duration-d6) var(--seed-timing-function-easing);
   }
   .hero-genre-chip:not([data-on]) > .hero-genre-chip-face {
-    animation: hero-genre-chip-haze calc(5s + var(--chip-slot) * .35s) ease-in-out calc(var(--chip-slot) * -2.1s) infinite alternate;
+    animation: hero-genre-chip-breathe calc(5s + var(--chip-slot) * .35s) ease-in-out calc(var(--chip-slot) * -2.1s) infinite alternate;
   }
   .hero-genre-chip-face {
-    transition-property: color, background-color, opacity, filter;
+    transition-property: color, background-color, opacity;
     transition-duration: var(--seed-duration-d6);
     transition-timing-function: var(--seed-timing-function-easing);
   }

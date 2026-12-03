@@ -69,5 +69,6 @@ test('failed own-post loading offers retry and only shows the empty state after 
   await expect(page.getByText('아직 공유한 음악이 없어요', { exact: true })).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect(reads).toBe(2)
-  await expect(page.getByRole('link', { name: '내 글 전체 보기', exact: true })).toHaveAttribute('href', '/community?view=mine')
+  // With no posts there is nothing more to see, so the link to the full list stays hidden.
+  await expect(page.getByRole('link', { name: '내 글 전체 보기', exact: true })).toHaveCount(0)
 })

@@ -13,6 +13,7 @@ import { isSpotifyReauthorizationRequired } from '../../shared/api/error'
 import RequestLimitNotice from '../../shared/components/ui/RequestLimitNotice'
 import { useRequestLimit } from '../../shared/api/useRequestLimit'
 import { loadResultPage } from '../../routeModules'
+import AppHeader from '../../shared/components/AppHeader'
 
 function AnalysisFailure({ error, retry }: { error: unknown; retry: () => void }) {
   const limit = useRequestLimit([error])
@@ -34,7 +35,7 @@ function AnalysisFailure({ error, retry }: { error: unknown; retry: () => void }
     <section className="state-card" role="alert">
       <ResultSection headingLevel={1} title="음악 취향을 분석하지 못했어요"
         description="음악 데이터를 가져오는 중 문제가 생겼어요. 잠시 후 다시 시도해주세요."
-        actions={<><Button onClick={retry}>다시 분석하기</Button><Button asChild variant="ghost"><Link to="/">홈으로</Link></Button></>} />
+        actions={<><Button variant="brandSolid" onClick={retry}>다시 분석하기</Button><Button asChild variant="ghost"><Link to="/">홈으로</Link></Button></>} />
     </section>
   )
 }
@@ -55,15 +56,14 @@ function AnalysisReady() {
 function AnalyzePage() {
   // An analysis takes seconds; fetch the result screen meanwhile so the reveal never waits on a download.
   useEffect(() => { void loadResultPage() }, [])
+  // The waiting splash fills the screen on its own; a failure gets the site header back, so the way out is familiar.
   return (
-    <main className="auth-page">
-      <AsyncBoundary
-        loadingFallback={<MatchSplash />}
-        errorFallback={({ error, resetErrorBoundary }) => <AnalysisFailure error={error} retry={resetErrorBoundary} />}
-      >
-        <AnalysisReady />
-      </AsyncBoundary>
-    </main>
+    <AsyncBoundary
+      loadingFallback={<main className="auth-page"><MatchSplash /></main>}
+      errorFallback={({ error, resetErrorBoundary }) => <div className="state-page"><AppHeader /><main className="auth-page"><AnalysisFailure error={error} retry={resetErrorBoundary} /></main></div>}
+    >
+      <main className="auth-page"><AnalysisReady /></main>
+    </AsyncBoundary>
   )
 }
 

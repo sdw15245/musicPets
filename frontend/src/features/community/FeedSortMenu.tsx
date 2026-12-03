@@ -27,7 +27,7 @@ export default function FeedSortMenu({ value, onChange }: SortProps) {
   const label = options.find(option => option.value === value)!.label
   return <Menu.Root size="responsive" placement="bottom-end" gutter={8} open={open} onOpenChange={onOpenChange}>
     <Menu.Trigger asChild ref={triggerRef}>
-      <Button className="community-sort" size="small" variant="ghost" aria-label={`정렬: ${label}`}>
+      <Button className="community-sort" size="medium" variant="neutralWeak" aria-label={`정렬: ${label}`}>
         {label}<IconChevronDownLine size={16} aria-hidden="true" />
       </Button>
     </Menu.Trigger>

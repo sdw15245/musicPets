@@ -16,7 +16,8 @@ export default function PetsPage() {
       <RequestErrorNotice error={me.error} action={blocked => <Button disabled={blocked} onClick={() => void me.refetch()}>다시 불러오기</Button>}>만난 펫을 불러오지 못했어요.</RequestErrorNotice> : <>
       <div className="pets-overview">
         <p className="pets-count">{met.length ? <><strong>{met.length}마리</strong>와 만났어요.</> : '첫 음악 펫을 만나보세요.'}</p>
-        <Button asChild variant={met.length ? 'neutralWeak' : 'brandSolid'}><Link to="/analyze">{met.length ? '다시 분석하기' : '음악 취향 분석하기'}</Link></Button>
+        {/* Same quiet outline as the result toolbar's re-analyze; the first analysis stays the primary action. */}
+        <Button asChild variant={met.length ? 'neutralOutline' : 'brandSolid'} size={met.length ? 'small' : 'medium'}><Link to="/analyze">{met.length ? '다시 분석하기' : '음악 취향 분석하기'}</Link></Button>
       </div>
       <ul className="pets-collection">{characters.map(pet => {
         const discovered = met.includes(pet)

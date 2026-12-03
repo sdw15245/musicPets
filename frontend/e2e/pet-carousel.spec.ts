@@ -33,7 +33,7 @@ test('home examples rotate every five seconds and wrap without analysis or pet u
   await page.screenshot({ path: testInfo.outputPath('home-carousel-mobile.png'), fullPage: true, animations: 'disabled' })
 })
 
-test('mouse interactions resume naturally, keyboard navigation waits for a restart, and the playback icon works on its first click', async ({ page }) => {
+test('hovering pauses and resumes, a pet picked by hand stays until play, keyboard navigation waits for a restart', async ({ page }) => {
   await page.goto('/')
   const preview = page.getByRole('region', { name: '음악 펫 결과 예시' })
   const mochi = preview.getByRole('img', { name: '멜로', exact: true })
@@ -44,10 +44,27 @@ test('mouse interactions resume naturally, keyboard navigation waits for a resta
   await page.clock.runFor(5000)
   await expect(preview.getByRole('img', { name: '루바', exact: true })).toBeVisible()
 
+  // Picking a pet by hand (arrow or thumbnail) pauses autoplay, so the chosen pet stays on screen.
   await preview.getByRole('button', { name: '다음 펫 보기' }).click()
   await expect(preview.getByRole('img', { name: '코다', exact: true })).toBeVisible()
-  await expect(preview.getByRole('button', { name: '자동 전환 멈추기' })).toHaveText('')
+  await expect(preview.getByRole('button', { name: '자동 전환 시작하기' })).toHaveText('')
   await page.mouse.move(0, 0)
+  await page.clock.runFor(10000)
+  await expect(preview.getByRole('img', { name: '코다', exact: true })).toBeVisible()
+  await preview.getByRole('button', { name: '자동 전환 시작하기' }).click()
+  await page.mouse.move(0, 0)
+  await page.clock.runFor(5000)
+  await expect(preview.getByRole('img', { name: '리프', exact: true })).toBeVisible()
+  await preview.locator('.preview-pager-item[data-pet="mochi"]').click()
+  await expect(preview.getByRole('img', { name: '멜로', exact: true })).toBeVisible()
+  await page.mouse.move(0, 0)
+  await page.clock.runFor(10000)
+  await expect(preview.getByRole('img', { name: '멜로', exact: true })).toBeVisible()
+  await preview.getByRole('button', { name: '자동 전환 시작하기' }).click()
+  await page.mouse.move(0, 0)
+  await page.clock.runFor(5000)
+  await expect(preview.getByRole('img', { name: '루바', exact: true })).toBeVisible()
+  await page.clock.runFor(5000)
   await page.clock.runFor(5000)
   await expect(preview.getByRole('img', { name: '리프', exact: true })).toBeVisible()
 

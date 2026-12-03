@@ -65,8 +65,14 @@ export default function TastePreview({ analysis, onShow }: TastePreviewProps) {
     return () => window.clearTimeout(timer)
   }, [rotating, selectedIndex])
 
+  // A pet picked by hand stays on screen: autoplay stops until the play button starts it again.
+  function showExample(slug: string) {
+    setSelected(slug)
+    setPlaying(false)
+  }
+
   function moveExample(direction: number) {
-    setSelected(characters[(selectedIndex + direction + characters.length) % characters.length].slug)
+    showExample(characters[(selectedIndex + direction + characters.length) % characters.length].slug)
   }
 
   return <section className="taste-preview pet-stage-animated" data-pet={pet?.slug} aria-label={analysis ? '나의 음악 취향 요약' : '음악 펫 결과 예시'}
@@ -114,13 +120,13 @@ export default function TastePreview({ analysis, onShow }: TastePreviewProps) {
       <p>청취 기록이나 장르 정보가 부족해요. 결과에서 자세한 내용을 확인해주세요.</p>
     </div>}
     {pet && genres.length > 0 && <ul className="preview-genres" aria-label={analysis ? '주요 장르' : '대표 장르'}>{genres.map(([genre, value]) => <li key={genre}>
-      <span>{genreLabel(genre)}</span><span className="preview-genre-track" aria-hidden="true"><span style={{ width: value / genres[0][1] * 100 + '%' }} /></span><span>{Math.round(value * 100)}%</span>
+      <span>{genreLabel(genre)}</span><span className="preview-genre-track" aria-hidden="true"><span style={{ width: Math.min(value * 100, 100) + '%' }} /></span><span>{Math.round(value * 100)}%</span>
     </li>)}</ul>}
     {analysis?.profile?.comment && <p className="preview-summary">{analysis.profile.comment}</p>}
     </div>
     {/* Every pet at a glance; the arrows stay the keyboard path, so these are pointer shortcuts. */}
     {showCarousel && <div className="preview-pager" aria-hidden="true">{characters.map(item => <button type="button" key={item.slug} tabIndex={-1}
-      className="preview-pager-item" data-pet={item.slug} data-current={item.slug === selected || undefined} onClick={() => setSelected(item.slug)}>
+      className="preview-pager-item" data-pet={item.slug} data-current={item.slug === selected || undefined} onClick={() => showExample(item.slug)}>
       <img src={item.thumbUrl} alt="" width={40} height={40} />
     </button>)}</div>}
   </section>

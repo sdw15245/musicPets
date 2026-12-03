@@ -64,8 +64,8 @@ function RecentPosts() {
   return <section className="mypage-recent" aria-labelledby="recent-posts-title">
     <div className="mypage-recent-heading">
       <h2 id="recent-posts-title">최근 내 글</h2>
-      {/* Navigation reads as a quiet link with a chevron, not as an action button. */}
-      <Link className="mypage-more-link" to="/community?view=mine" aria-label="내 글 전체 보기">전체 보기<IconChevronRightLine size={16} aria-hidden="true" /></Link>
+      {/* Navigation reads as a quiet link with a chevron, not as an action button. With no posts it would open an empty list. */}
+      {posts.length > 0 && <Link className="mypage-more-link" to="/community?view=mine" aria-label="내 글 전체 보기">전체 보기<IconChevronRightLine size={16} aria-hidden="true" /></Link>}
     </div>
     {feed.isPending && <MusicListSkeleton compact label="내 글을 불러오고 있어요." />}
     {feed.isError && <RequestErrorNotice error={feed.error} action={blocked => <Button size="small" disabled={blocked} loading={feed.isFetching} onClick={() => void feed.refetch()}>내 글 다시 불러오기</Button>}>내 글을 불러오지 못했어요.</RequestErrorNotice>}

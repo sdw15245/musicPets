@@ -47,7 +47,7 @@ test('result compares with the closest older record, not response order or a new
     await page.setViewportSize({ width, height: 900 })
     await chart.scrollIntoViewIfNeeded()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await page.locator('.result-listening-details').screenshot({ path: info.outputPath(`result-${width}.png`) })
+    await page.locator('.result-details-grid').screenshot({ path: info.outputPath(`result-${width}.png`) })
   }
 })
 

@@ -184,7 +184,7 @@
   grid-template-columns: minmax(0, 1fr) 200px auto;
   grid-template-areas: "filters search sort";
   align-items: center;
-  gap: var(--seed-dimension-x3);
+  gap: var(--seed-dimension-x3) var(--seed-dimension-x2);
   padding-bottom: var(--seed-dimension-x3);
 }
 
@@ -197,14 +197,15 @@
   gap: var(--seed-dimension-x2);
 }
 
-/* The ghost trigger's inner padding leaves its chevron short of the button above; shift it (paint only, so the grid track keeps its full width). */
+/*
+ * Search and sort read as one toolbar: the same filled pill, height and corner, side by side, with the sort's
+ * edge on the same line as the "한 곡 올리기" button above.
+ */
 .community-sort {
   grid-area: sort;
   justify-self: end;
-  translate: var(--seed-dimension-x3_5) 0;
-  color: var(--seed-color-fg-neutral-muted);
-  font-size: var(--seed-font-size-t3);
-  line-height: var(--seed-line-height-t3);
+  gap: var(--seed-dimension-x1);
+  border-radius: var(--seed-radius-r3);
   white-space: nowrap;
 }
 
@@ -264,7 +265,7 @@
 
 @container (max-width: 620px) {
   .community-filterbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "filters filters" "sort search"; }
-  .community-sort { justify-self: start; translate: calc(-1 * var(--seed-dimension-x3_5)) 0; }
+  .community-sort { justify-self: start; }
   .community-search-toggle { display: inline-flex; }
   .community-search-control:not(.is-expanded) .community-search { display: none; }
   .community-search-control.has-value .community-search-toggle { display: none; }
@@ -486,7 +487,6 @@
   flex-wrap: wrap;
   gap: var(--seed-dimension-x2);
   padding-top: var(--seed-dimension-x4);
-  border-top: 1px solid var(--community-border);
 }
 
 /* Share stays at the trailing edge, away from the reaction controls. */
@@ -808,7 +808,13 @@
   .community-feedheading h1 { font: var(--mp-type-section-title); }
 
   .community-sort-segments { grid-area: sort; justify-self: start; }
-  .community-sort-segments label { min-height: 44px; }
+  /*
+   * Sorting is secondary to the pet filters above it, so the control is slimmer and its labels smaller.
+   * The whole control stays 44px tall: a thin rim and 40px segments keep each tap target large.
+   */
+  .community-sort-segments { padding: 2px; }
+  .community-sort-segments label { min-width: 0; min-height: 40px; padding-inline: var(--seed-dimension-x4); font-size: var(--seed-font-size-t4); }
+  .community-sort-segments .seed-segmented-control__indicator { inset-block: 2px; left: 2px; width: calc((100% - 4px) / var(--segment-count)); }
   .community-filterbar:has(.community-search-control.is-expanded) {
     grid-template-areas: "filters filters" "sort sort" "search search";
   }

@@ -20,6 +20,12 @@
 /* Sized so the overview leaves room on the first screen for the listening cards below it. */
 .analysis-overview:has(.analysis-pet) { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); }
 .analysis-pet { min-height: 340px; }
+/*
+ * When the reading beside it is taller than the column is wide (tablet widths), the stage grows taller than
+ * the photo. Letting the image keep its square (both sides auto, clamped to the stage) keeps the feathered top
+ * edge on the photo, so it fades into the wall colour instead of leaving a seam where the photo starts.
+ */
+.analysis-pet > .pet-photo { width: auto; height: auto; max-width: 100%; max-height: 100%; }
 .analysis-story { display: flex; flex-direction: column; min-width: 0; padding: var(--seed-dimension-x7) var(--seed-dimension-x8) var(--seed-dimension-x6); }
 .analysis-overview h2, .genre-explorer h2, .result-recommendations h2 { font: var(--mp-type-section-title); letter-spacing: var(--mp-tracking-title); margin: 0 0 var(--seed-dimension-x4); }
 .analysis-period { margin: 0 0 var(--seed-dimension-x5); color: var(--seed-color-fg-neutral-muted); font: var(--mp-type-caption); }
@@ -55,16 +61,13 @@
   .analysis-match { max-width: none; }
 }
 /*
- * The pet's story opens in a second row under the reading. The stage stays in the first row, so opening
- * the story never stretches it (the photo stands on the stage floor and would drop with it); the
- * overview's ::after carries that floor down beside the story instead.
+ * The pet's story is the card's footer: a full-width row under both the stage and the reading. The stage
+ * keeps its own row, so opening the story never stretches it (the photo stands on the stage floor and would
+ * drop with it), and no filler has to fake the floor below a photo whose bottom edge differs per pet.
  */
-.analysis-story:has(+ .pet-story) { padding-bottom: var(--seed-dimension-x5); }
-.analysis-overview > .pet-story { grid-column: -2; margin: 0; padding: 0 var(--seed-dimension-x8) var(--seed-dimension-x5); }
-.analysis-overview > .pet-story summary { border-top: 1px solid var(--mp-hairline); padding-top: var(--seed-dimension-x3); width: 100%; }
-@media (min-width: 768px) {
-  .analysis-overview:has(> .analysis-pet):has(> .pet-story)::after { content: ''; grid-column: 1; grid-row: 2; background: var(--pet-stage-floor); }
-}
+.analysis-overview > .pet-story { grid-column: 1 / -1; margin: 0; padding: 0 var(--seed-dimension-x8); border-top: 1px solid var(--mp-hairline); }
+.analysis-overview > .pet-story summary { width: 100%; padding-block: var(--seed-dimension-x4); }
+.analysis-overview > .pet-story p { margin: 0 0 var(--seed-dimension-x5); }
 
 /* Bento below the overview: equal cards, so each topic reads on its own. */
 .result-details-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--seed-dimension-x5); margin-top: var(--seed-dimension-x5); align-items: start; }
@@ -81,7 +84,8 @@
 .genre-explorer > .wf-sub { font: var(--mp-type-caption); color: var(--seed-color-fg-neutral-muted); }
 .popularity-summary h3 { margin: 0 0 var(--seed-dimension-x4); font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); }
 .popularity-coverage { max-width: 480px; margin: var(--seed-dimension-x3) 0 0; color: var(--seed-color-fg-neutral-muted); font: var(--mp-type-caption); }
-.profile-meter { max-width: 480px; }
+/* The meter spans its card, wherever the card sits in the grid. */
+.profile-meter { max-width: none; }
 .profile-meter .genre-track { position: relative; height: 6px; margin-block: var(--seed-dimension-x3); overflow: visible; background: linear-gradient(90deg, var(--mp-canvas-strong), color-mix(in srgb, var(--pet-accent) 35%, var(--mp-canvas-strong))); }
 .profile-meter .genre-fill { position: relative; background: transparent; }
 .profile-meter .genre-fill::after { content: ""; position: absolute; top: 50%; right: -9px; width: 18px; height: 18px; border: 3px solid var(--seed-color-bg-layer-default); border-radius: var(--seed-radius-full); background: var(--pet-accent); box-shadow: var(--seed-shadow-s1); transform: translateY(-50%); }
@@ -151,7 +155,7 @@
    * A new result is a studio coming on: the lights come up on the stage with the pet standing there, then
    * the reading arrives line by line and ends on the score and the comment. About 1.1s, SEED tokens only.
    */
-  .is-new-result .analysis-pet, .is-new-result.analysis-overview::after {
+  .is-new-result .analysis-pet {
     animation: pet-stage-lights 700ms var(--seed-timing-function-enter-expressive) both;
   }
   .is-new-result .analysis-pet::after {
@@ -256,6 +260,19 @@
 .result-recommendations:has(.reco-empty) h2 { font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); margin-bottom: var(--seed-dimension-x2); }
 .result-recommendations .reco-empty { padding-block: var(--seed-dimension-x2); }
 .result-details-grid:has(.reco-empty) .result-listening-details { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+/*
+ * Side by side, the short recommendations card would leave a hole under it beside the long genre chart.
+ * The popularity card fills that hole: recommendations and popularity stack on the left, genres on the right.
+ * The second row takes any spare height, so popularity stays right under the recommendations.
+ */
+@media (min-width: 1024px) {
+  .result-details-grid { grid-template-areas: "reco genre" "pop genre"; grid-template-rows: auto 1fr; }
+  .result-details-grid > .result-listening-details { display: contents; }
+  .result-details-grid > :first-child { grid-area: reco; }
+  .result-details-grid .genre-explorer { grid-area: genre; }
+  .result-details-grid .popularity-summary { grid-area: pop; }
+  .result-details-grid:has(.reco-empty) { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-areas: "reco reco" "genre pop"; grid-template-rows: auto; }
+}
 @media (max-width: 1023px) {
   .analysis-overview:has(.analysis-pet) { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
   .analysis-story { padding: var(--seed-dimension-x6); }
@@ -270,7 +287,7 @@
   .analysis-overview, .analysis-overview:has(.analysis-pet) { grid-template-columns: minmax(0, 1fr); border-radius: var(--mp-radius-card); }
   .analysis-pet { min-height: 0; aspect-ratio: 4 / 3; }
   .analysis-story { padding: var(--seed-dimension-x5) var(--seed-dimension-x5) var(--seed-dimension-x6); }
-  .analysis-overview > .pet-story { padding: 0 var(--seed-dimension-x5) var(--seed-dimension-x6); }
+  .analysis-overview > .pet-story { padding-inline: var(--seed-dimension-x5); }
   .analysis-period { margin-bottom: var(--seed-dimension-x3); }
   .analysis-notices { padding: var(--seed-dimension-x2) var(--seed-dimension-x3); }
   .analysis-match { margin-top: var(--seed-dimension-x4); max-width: none; }

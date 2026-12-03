@@ -131,6 +131,18 @@ a {
   padding: 48px 24px;
 }
 
+/* A state screen under the site header: the header keeps its height and the card centres in what is left. */
+.state-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.state-page > .auth-page {
+  flex: 1;
+  min-height: 0;
+}
+
 .state-card {
   width: min(100%, 720px);
   border: 1px solid var(--line);
@@ -140,6 +152,8 @@ a {
   backdrop-filter: blur(12px);
   padding: 28px;
   text-align: center;
+  /* Korean wraps between words, so a short title never leaves one syllable on its own line. */
+  word-break: keep-all;
 }
 
 @media (max-width: 880px) {
@@ -341,6 +355,11 @@ button:disabled {
   }
 }
 .pet-story { margin-top: var(--seed-dimension-x4); font: var(--mp-type-caption); }
-.pet-story summary { width: fit-content; cursor: pointer; color: var(--seed-color-fg-neutral-muted); padding-block: var(--seed-dimension-x2); }
+.pet-story summary { display: flex; align-items: center; gap: var(--seed-dimension-x1_5, 6px); width: fit-content; cursor: pointer; color: var(--seed-color-fg-neutral-muted); padding-block: var(--seed-dimension-x2); list-style: none; }
+/* A drawn chevron instead of the browser's triangle, so the toggle matches the rest of the icon set. */
+.pet-story summary::-webkit-details-marker { display: none; }
+.pet-story summary::after { content: ''; flex-shrink: 0; width: 6px; height: 6px; margin-top: -3px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: 45deg; transition: rotate var(--seed-duration-d3) var(--seed-timing-function-easing), margin-top var(--seed-duration-d3) var(--seed-timing-function-easing); }
+.pet-story[open] summary::after { rotate: -135deg; margin-top: 3px; }
+.pet-story summary:hover { color: var(--seed-color-fg-neutral); }
 .pet-story summary:focus-visible { outline: 2px solid var(--seed-color-stroke-focus-ring); outline-offset: 2px; }
 .pet-story p { max-width: 64ch; margin: var(--seed-dimension-x2) 0; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }

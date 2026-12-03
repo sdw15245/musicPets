@@ -83,14 +83,6 @@ Spotify에서 최근 4주 동안 즐겨 들은 곡으로 음악 취향을 분석
 | **만난 펫** | **알림** |
 | <img src=".github/assets/desktop-pets.png" alt="만난 펫 도감"> | <img src=".github/assets/desktop-notifications.png" alt="알림"> |
 
-### 모바일
-
-| 첫 화면 | 분석 결과 | 공유 카드 | 취향 비교 |
-| --- | --- | --- | --- |
-| <img src=".github/assets/mobile-landing.png" alt="모바일 첫 화면"> | <img src=".github/assets/mobile-result.png" alt="모바일 분석 결과"> | <img src=".github/assets/mobile-share-card.png" alt="모바일 공유 카드"> | <img src=".github/assets/mobile-history.png" alt="모바일 분석 기록"> |
-| **커뮤니티** | **글쓰기** | **만난 펫** | **알림** |
-| <img src=".github/assets/mobile-community.png" alt="모바일 커뮤니티"> | <img src=".github/assets/mobile-composer.png" alt="모바일 글쓰기"> | <img src=".github/assets/mobile-pets.png" alt="모바일 만난 펫"> | <img src=".github/assets/mobile-notifications.png" alt="모바일 알림"> |
-
 ## 아키텍처
 
 ```mermaid

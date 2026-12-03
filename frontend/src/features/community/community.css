@@ -163,7 +163,8 @@
   min-width: 0;
 }
 
-.community-feedheading > button { flex-shrink: 0; }
+/* Same corner as the search and sort toolbar below it, whose right edge it shares. */
+.community-feedheading > button { flex-shrink: 0; border-radius: var(--seed-radius-r3); }
 
 .community-feedheading h1 {
   font: var(--mp-type-screen-title);

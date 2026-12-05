@@ -5,11 +5,18 @@ Write-Host 'MusicPets monitoring setup. Paste each value and press Enter. Input 
 Write-Host '1. Grafana Cloud Portal > Access Policies > stack token with metrics:write'
 Write-Host '2. Grafana stack > Administration > Users and access > Service accounts > token'
 Write-Host '3. Discord > Server Settings > Integrations > Webhooks > copy the NEW webhook URL'
+$patterns = [ordered]@{
+    MetricsToken = '^glc_\S+$'
+    GrafanaToken = '^glsa_\S+$'
+    DiscordWebhook = '^https://discord\.com/api/webhooks/\d+/[A-Za-z0-9_-]+$'
+}
 $credentials = [ordered]@{}
-foreach ($field in 'MetricsToken', 'GrafanaToken', 'DiscordWebhook') {
+foreach ($field in $patterns.Keys) {
     do {
         $value = Read-Host $field -AsSecureString
-    } while ($value.Length -eq 0)
+        $valid = ([Net.NetworkCredential]::new('', $value)).Password -cmatch $patterns[$field]
+        if (-not $valid) { Write-Host "Check the $field format and paste the generated value again." }
+    } while (-not $valid)
     $credentials[$field] = $value
 }
 $null = New-Item -Force -ItemType Directory -Path (Split-Path $destination)

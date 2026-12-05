@@ -21,7 +21,7 @@ test('filter selection stays independent of entered tags', async ({ page }) => {
   await expect(page.getByRole('radio', { name: '나와 같은 펫', exact: true })).toBeChecked()
 })
 
-test('personal feeds can return to all music through the header at every screen size', async ({ page }) => {
+test('personal feeds can return to all music through the main menu at every screen size', async ({ page }) => {
   for (const width of [1280, 768, 767, 360]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/community?view=mine')

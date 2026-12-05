@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Icon } from '@seed-design/react'
 import { IconChevronLeftLine, IconChevronRightLine } from '@karrotmarket/react-monochrome-icon'
 import Button from './ui/Button'
@@ -40,6 +40,7 @@ export default function TastePreview({ analysis, onShow }: TastePreviewProps) {
   const [selected, setSelected] = useState(characters[0].slug)
   const [playing, setPlaying] = useState(true)
   const [hovered, setHovered] = useState(false)
+  const swipe = useRef<{ id: number; x: number; y: number } | null>(null)
   const autoplayAllowed = useSyncExternalStore(subscribeToAutoplayEnvironment, allowsAutoplay, () => false)
   const showCarousel = !analysis
   const rotating = showCarousel && playing && !hovered && autoplayAllowed
@@ -77,7 +78,8 @@ export default function TastePreview({ analysis, onShow }: TastePreviewProps) {
 
   return <section className="taste-preview pet-stage-animated" data-pet={pet?.slug} aria-label={analysis ? '나의 음악 취향 요약' : '음악 펫 결과 예시'}
     aria-roledescription={showCarousel ? '캐러셀' : undefined}
-    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+    onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(true) }}
+    onPointerLeave={event => { if (event.pointerType === 'mouse') setHovered(false) }}
     onFocusCapture={event => {
       // Pointer interactions pause on hover; keyboard navigation waits for an explicit restart.
       if (showCarousel && event.target.matches(':focus-visible')) setPlaying(false)
@@ -103,6 +105,20 @@ export default function TastePreview({ analysis, onShow }: TastePreviewProps) {
       {analysis && <span className="preview-chip">최근 분석</span>}
     </div>
     <div className="preview-content" aria-live={showCarousel ? rotating ? 'off' : 'polite' : undefined} aria-atomic={showCarousel ? true : undefined}
+      onPointerDown={event => {
+        if (!showCarousel || event.pointerType !== 'touch' || !event.isPrimary) return
+        event.currentTarget.setPointerCapture(event.pointerId)
+        swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
+      }}
+      onPointerCancel={() => { swipe.current = null }}
+      onPointerUp={event => {
+        const start = swipe.current
+        if (!start || start.id !== event.pointerId || !showCarousel) return
+        swipe.current = null
+        const dx = event.clientX - start.x
+        const dy = event.clientY - start.y
+        if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy)) moveExample(dx < 0 ? 1 : -1)
+      }}
       role={showCarousel ? 'group' : undefined} aria-roledescription={showCarousel ? '슬라이드' : undefined}
       aria-label={showCarousel ? `${selectedIndex + 1} / ${characters.length}: ${example.name}` : undefined}>
     {pet ? <div key={pet.slug} className="preview-pet">

@@ -777,7 +777,7 @@
 
 /* ── Phone ────────────────────────────────────────────── */
 @media (max-width: 767px) {
-  .community-page { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .community-page { padding-bottom: 100px; }
   .community-layout {
     display: block;
     padding-block: var(--seed-dimension-x5) 40px;
@@ -825,7 +825,7 @@
     position: fixed;
     z-index: 40;
     right: calc(var(--seed-dimension-x4) + env(safe-area-inset-right));
-    bottom: calc(var(--seed-dimension-x4) + env(safe-area-inset-bottom));
+    bottom: calc(var(--seed-dimension-x4) + var(--mp-tab-space));
   }
   /* While typing a comment or search, the keyboard lifts the button onto the field being edited. */
   .community-page:has(:is(textarea, input[type="text"], input:not([type])):focus) .community-compose-fab { display: none; }

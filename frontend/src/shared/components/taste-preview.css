@@ -51,6 +51,7 @@
 .preview-carousel-controls svg { width: var(--seed-dimension-x4); height: var(--seed-dimension-x4); }
 
 .preview-content { display: grid; min-width: 0; }
+.taste-preview:has(.preview-carousel-controls) .preview-content { touch-action: pan-y pinch-zoom; }
 
 .preview-pet {
   display: grid;

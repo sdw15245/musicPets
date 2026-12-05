@@ -1,0 +1,87 @@
+import { expect, test } from './test'
+import { mockPlayers, signedInPreview } from './community-fixture'
+
+test.use({ isMobile: true, hasTouch: true, reducedMotion: 'reduce', viewport: { width: 390, height: 844 } })
+
+test('the portrait and primary action fit above the tabs, including on short phones', async ({ page }, info) => {
+  await page.goto('/')
+  const tabs = page.getByRole('navigation', { name: '메인 메뉴' })
+  const action = page.locator('.music-hero').getByRole('link', { name: '내 음악 취향 분석하기' })
+  await expect(tabs.getByRole('link')).toHaveText(['홈', '내 취향', '커뮤니티', '마이'])
+  await expect(tabs.getByRole('link', { name: '홈' })).toHaveAttribute('aria-current', 'page')
+  for (const [width, height] of [[320, 568], [360, 740], [390, 844], [430, 932]]) {
+    await page.setViewportSize({ width, height })
+    await expect(action).toBeInViewport({ ratio: 1 })
+    const portrait = await page.locator('.preview-stage').boundingBox()
+    const button = await action.boundingBox()
+    expect(portrait!.y + portrait!.height).toBeLessThan(button!.y)
+    expect(button!.y + button!.height).toBeLessThanOrEqual((await tabs.boundingBox())!.y)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await page.screenshot({ path: info.outputPath(`home-${width}.png`) })
+  }
+  await page.getByRole('button', { name: '펫 둘러보기' }).tap()
+  await expect(page.locator('#characters h2').first()).toBeInViewport()
+  await tabs.getByRole('link', { name: '홈' }).tap()
+  await expect(action).toBeInViewport()
+  await tabs.getByRole('link', { name: '내 취향' }).tap()
+  await expect(page).toHaveURL('/login?next=%2Fresult')
+})
+
+test('a swipe pauses rotation and a tap resumes it without moving a mouse', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const now = new Date('2026-11-10T00:00:00Z')
+  await page.clock.install({ time: new Date(now.getTime() - 60_000) })
+  await page.clock.pauseAt(now)
+  await page.goto('/')
+  const preview = page.getByRole('region', { name: '음악 펫 결과 예시' })
+  await expect(preview.getByRole('img', { name: '멜로' })).toBeVisible()
+  await page.screenshot({ path: info.outputPath('home-autoplay.png'), animations: 'disabled' })
+  const touch = await page.context().newCDPSession(page)
+  // A zero-duration gesture looks like a fling to Chrome, which consumes the next tap.
+  const end = Date.now() / 1000
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 275, y: 220 }], timestamp: end - 0.4 })
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 95, y: 230 }], timestamp: end - 0.1 })
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(preview.getByRole('img', { name: '루바' })).toBeVisible()
+  await preview.locator('.preview-pet').evaluate(async pet => {
+    await Promise.all(pet.getAnimations().map(animation => animation.finished))
+  })
+  await page.clock.runFor(6000)
+  await expect(preview.getByRole('img', { name: '루바' })).toBeVisible()
+  await preview.getByRole('button', { name: '자동 전환 시작하기' }).tap()
+  await expect(preview.getByRole('button', { name: '자동 전환 멈추기' })).toBeVisible()
+  await page.clock.runFor(5000)
+  await expect(preview.getByRole('img', { name: '코다' })).toBeVisible()
+})
+
+test('the mobile feed action clears the tabs and desktop restores the header menu', async ({ page }) => {
+  await signedInPreview(page)
+  await mockPlayers(page)
+  await page.goto('/')
+  const menu = page.getByRole('navigation', { name: '메인 메뉴' })
+  await menu.getByRole('link', { name: '커뮤니티' }).tap()
+  await expect(menu.getByRole('link', { name: '커뮤니티' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('article').first()).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 700))
+  const compose = page.getByRole('button', { name: '빠르게 한 곡 올리기' })
+  await expect(compose).toBeVisible()
+  const box = await compose.boundingBox()
+  expect(box!.y + box!.height).toBeLessThan((await menu.boundingBox())!.y)
+  await page.setViewportSize({ width: 768, height: 900 })
+  await expect(page.getByRole('banner').getByRole('navigation', { name: '메인 메뉴' })).toBeVisible()
+  await expect(menu.getByRole('link', { name: '홈' })).toHaveCount(0)
+})
+
+test('detail back returns to the filtered feed or opens the list from a shared link', async ({ page }) => {
+  await signedInPreview(page)
+  await mockPlayers(page)
+  const back = page.getByRole('banner').getByRole('button', { name: '뒤로 가기' })
+  await page.goto('/community/posts/1')
+  await back.tap({ timeout: 5000 })
+  await expect(page).toHaveURL('/community')
+  await page.goto('/community?sort=popular')
+  await page.locator('.post-caption-link').first().tap()
+  await expect(page).toHaveURL(/\/community\/posts\//)
+  await back.tap()
+  await expect(page).toHaveURL('/community?sort=popular')
+})

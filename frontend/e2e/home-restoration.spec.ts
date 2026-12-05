@@ -19,6 +19,17 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/analysis/latest', route => route.fulfill({ json: result }))
 })
 
+test('mobile home opens the saved pet directly without an example carousel', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const hero = page.locator('.music-hero')
+  await expect(hero.getByRole('img', { name: '루바' })).toBeInViewport()
+  await expect(hero.getByText('90% 매칭')).toBeVisible()
+  await expect(hero.getByRole('button', { name: '다음 펫 보기' })).toHaveCount(0)
+  await expect(hero.getByRole('link', { name: '내 취향 보기' })).toHaveAttribute('href', '/result')
+  await page.screenshot({ path: info.outputPath('saved-mobile.png') })
+})
+
 test('home reload never presents guest actions or example pets while restoring a saved result', async ({ page }, info) => {
   const renderingErrors: string[] = []
   page.on('pageerror', error => renderingErrors.push(error.message))

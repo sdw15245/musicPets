@@ -14,7 +14,8 @@ for (const width of [390, 1280]) {
       const account = member ? header.getByRole('button', { name: '프로필', exact: true }) : header.getByRole('link', { name: '로그인', exact: true })
       await expect(account).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
-      const community = header.getByRole('link', { name: '커뮤니티', exact: true })
+      const menu = page.getByRole('navigation', { name: '메인 메뉴' })
+      const community = menu.getByRole('link', { name: '커뮤니티', exact: true })
       const before = await community.boundingBox()
       let receive!: (route: Route) => void
       const held = new Promise<Route>(resolve => { receive = resolve })
@@ -27,8 +28,11 @@ for (const width of [390, 1280]) {
       await expect(account).toBeVisible()
       if (member) {
         await expect(account).toBeDisabled()
-        await expect(header.getByRole('link', { name: '내 취향', exact: true })).toBeVisible()
+        await expect(menu.getByRole('link', { name: '내 취향', exact: true })).toBeVisible()
         await expect(header.getByRole('link', { name: '로그인', exact: true })).toHaveCount(0)
+      } else if (width < 768) {
+        await expect(page.getByRole('button', { name: '이용 방법 보기' })).toBeVisible()
+        await expect(page.getByRole('button', { name: '펫 둘러보기' })).toBeVisible()
       } else {
         await expect(header.getByRole('button', { name: '이용 방법', exact: true })).toBeVisible()
         await expect(header.getByRole('button', { name: '캐릭터', exact: true })).toBeVisible()

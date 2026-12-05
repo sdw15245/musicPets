@@ -38,6 +38,31 @@ test('a direct visit shows loading feedback while its page module is downloading
   await expect(page.getByRole('textbox', { name: '본문 또는 태그 검색' })).toBeVisible()
 })
 
+test('the mobile wordmark stays in place on home, loading and community screens', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const logo = page.getByRole('banner').locator('.brand-logo-mark')
+  await expect(page.getByRole('link', { name: '로그인', exact: true }).first()).toBeVisible()
+  const home = await logo.boundingBox()
+
+  let receive!: (route: Route) => void
+  const pending = new Promise<Route>(resolve => { receive = resolve })
+  await page.route(communityModule, route => receive(route))
+  await page.goto('/community', { waitUntil: 'domcontentloaded' })
+  const request = await pending
+  try {
+    await expect(page.getByRole('status')).toHaveText('화면을 불러오고 있어요.')
+    expect(await logo.boundingBox()).toEqual(home)
+  } finally {
+    await request.continue()
+  }
+  await expect(page.getByRole('button', { name: '검색 열기' })).toBeVisible()
+  expect(await logo.boundingBox()).toEqual(home)
+  await page.getByRole('navigation', { name: '메인 메뉴' }).getByRole('link', { name: '홈', exact: true }).click()
+  await expect(page).toHaveURL('/')
+  expect(await logo.boundingBox()).toEqual(home)
+})
+
 test('a failed page download offers a reload that recovers after connectivity returns', async ({ page }, info) => {
   await page.route(communityModule, route => route.abort())
   await page.goto('/community')

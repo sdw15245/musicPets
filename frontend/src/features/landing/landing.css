@@ -1,6 +1,5 @@
 /* MusicPets landing. Neutral paper and ink; colour comes from the pets' own stages. */
 .remodeled-landing {
-  --mp-page-gutter: var(--seed-dimension-x8);
   color: var(--seed-color-fg-neutral);
   background: var(--seed-color-bg-layer-default);
 }
@@ -218,8 +217,10 @@
   .remodeled-landing .section-head { grid-template-columns: minmax(0, 1fr); gap: var(--seed-dimension-x5); }
   .music-hero { gap: var(--seed-dimension-x8); }
 }
+@media (360px <= width <= 767px) {
+  .remodeled-landing > :is(main, footer) { --mp-page-gutter: var(--seed-dimension-x5); }
+}
 @media (max-width: 767px) {
-  .remodeled-landing { --mp-page-gutter: var(--seed-dimension-x5); }
   .landing-nav-account { margin-left: auto; }
   #intro, #characters { scroll-margin-top: calc(56px + env(safe-area-inset-top)); }
   .music-hero-surface, .music-hero-surface[data-pet] { background: var(--seed-color-bg-layer-default); }
@@ -300,6 +301,5 @@
   .wf-footer { column-gap: var(--seed-dimension-x6); row-gap: var(--seed-dimension-x2); }
 }
 @media (max-width: 359px) {
-  .remodeled-landing { --mp-page-gutter: var(--seed-dimension-x4); }
   .character-grid { grid-template-columns: minmax(0, 1fr); }
 }

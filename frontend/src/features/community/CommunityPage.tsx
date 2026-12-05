@@ -8,7 +8,7 @@ import Button from '../../shared/components/ui/Button'
 import { AlertDialog, FloatingActionButton, Portal, useBreakpointValue } from '@seed-design/react'
 import { IconPlusLine } from '@karrotmarket/react-monochrome-icon'
 import { ResultSection } from 'seed-design/ui/result-section'
-import FeedSortMenu, { FeedSortSegments, type FeedSort } from './FeedSortMenu'
+import FeedSortMenu, { type FeedSort } from './FeedSortMenu'
 import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useCurrentAnalysisState } from '../analysis/useCurrentAnalysis'
@@ -45,6 +45,7 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedPet = canFilter ? getPet(searchParams.get('pet')) : undefined
   const filterPet = requestedPet ?? pet
+  const samePetLabel = requestedPet ? `${requestedPet.name}의 음악` : '나와 같은 펫'
   const requestedFilter = searchParams.get('filter')
   const filter: PetFilter = canFilter && (requestedFilter === 'same' || requestedFilter === 'other')
     ? requestedFilter : canFilter && requestedPet && !requestedFilter ? 'same' : 'all'
@@ -162,11 +163,11 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
           </Link>}
           {/* Filters that cannot work yet are replaced by how to unlock them, not shown disabled. */}
           <div className="community-filterbar">{canFilter ? <RadioChipGroup className="seed-feed-filters" aria-label="취향 필터" value={filter} onValueChange={(value) => setFilter(value as PetFilter)}>
-            <RadioChip value="all"><RadioChipLabel>전체 음악</RadioChipLabel></RadioChip>
-            <RadioChip value="same"><RadioChipLabel>{requestedPet ? `${requestedPet.name}의 음악` : '나와 같은 펫'}</RadioChipLabel></RadioChip>
+            <RadioChip value="all" inputProps={{ 'aria-label': '전체 음악' }}><RadioChipLabel>{mobileFeed ? '전체' : '전체 음악'}</RadioChipLabel></RadioChip>
+            <RadioChip value="same" inputProps={{ 'aria-label': samePetLabel }}><RadioChipLabel>{mobileFeed ? requestedPet?.name ?? '같은 펫' : samePetLabel}</RadioChipLabel></RadioChip>
             <RadioChip value="other"><RadioChipLabel>다른 펫</RadioChipLabel></RadioChip>
           </RadioChipGroup> : <p className="seed-feed-filters community-filter-locked">{signedIn ? '음악 취향을 분석하면 펫별로 음악을 둘러볼 수 있어요.' : '로그인하고 분석하면 펫별로 음악을 둘러볼 수 있어요.'}</p>}
-            {mobileFeed ? <FeedSortSegments value={sort} onChange={setSort} /> : <FeedSortMenu value={sort} onChange={setSort} />}
+            <FeedSortMenu value={sort} onChange={setSort} quiet={mobileFeed} />
               <CommunitySearch owner={signedIn ? profile.owner : null} inputRef={searchInputRef} value={searchInput} onSearch={updateSearch} onValueChange={value => {
                   setSearchDraft(current => current.pending ? { ...current, value } : { query, value, pending: false })
                   if (!value.trim() && query) updateSearch('')

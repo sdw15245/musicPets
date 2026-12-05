@@ -27,11 +27,15 @@ test('sort menu requests separately paginated server order and preserves keyboar
   await signedInPreview(page)
   await mockPlayers(page)
   const reads: string[] = []
+  // Strict Mode can cancel the initial fetch on remount. Count completed pages only.
+  page.on('requestfinished', request => {
+    const url = new URL(request.url())
+    if (url.pathname === '/api/posts') reads.push(`${url.searchParams.get('sort')}:${url.searchParams.get('page')}`)
+  })
   await page.route(/\/api\/posts\?/, route => {
     const params = new URL(route.request().url()).searchParams
     const sort = params.get('sort')
     const pageNo = Number(params.get('page'))
-    reads.push(`${sort}:${pageNo}`)
     const latest = [
       { ...samplePosts[0], id: '3', author: '최신글작성자', likes: 1 },
       { ...samplePosts[0], id: '2', author: '이전글작성자', likes: 1 },
@@ -71,7 +75,7 @@ test('sort menu requests separately paginated server order and preserves keyboar
   await expect(page.getByRole('menu')).toBeHidden()
   await expect(trigger).toBeFocused()
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(page.getByRole('radio', { name: '최신순', exact: true })).toBeChecked()
+  await expect(page.getByRole('button', { name: '정렬: 최신순', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 

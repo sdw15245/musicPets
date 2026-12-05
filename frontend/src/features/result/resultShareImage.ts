@@ -13,7 +13,8 @@ export async function createResultShareImage(data: AnalysisResult): Promise<File
   const family = styles.getPropertyValue('--seed-font-family').trim()
   const image = new Image()
   image.crossOrigin = 'anonymous'
-  image.src = resolveCharacter(character.slug)?.imageUrl ?? character.imageUrl
+  const catalogPet = resolveCharacter(character.slug)
+  image.src = catalogPet?.imageUrl ?? character.imageUrl
   await Promise.all([
     image.decode(),
     Promise.allSettled([
@@ -34,10 +35,10 @@ export async function createResultShareImage(data: AnalysisResult): Promise<File
     ctx.roundRect(x, y, width, height, radius)
     ctx.fill()
   }
-  const text = (value: string, x: number, y: number, size: number, fill: string, weight = 400) => {
+  const text = (value: string, x: number, y: number, size: number, fill: string, weight = 400, maxWidth = 960) => {
     ctx.font = `${weight} ${size}px ${family}`
     ctx.fillStyle = fill
-    ctx.fillText(value, x, y, 856)
+    ctx.fillText(value, x, y, maxWidth)
   }
   const ink = color('fg-neutral')
   const muted = color('fg-neutral-muted')
@@ -51,70 +52,79 @@ export async function createResultShareImage(data: AnalysisResult): Promise<File
   const pet = (name: string, fallback: string) => petStyles.getPropertyValue(`--pet-${name}`).trim() || fallback
   const stageTop = pet('stage-top', weak), stage = pet('stage', weak), stageFloor = pet('stage-floor', weak), accent = pet('accent', ink)
   probe.remove()
-  const subtle = styles.getPropertyValue('--mp-ink-subtle').trim() || muted
-  const stageFill = (top: number, height: number) => {
-    const gradient = ctx.createLinearGradient(0, top, 0, top + height)
-    gradient.addColorStop(0, stageTop)
-    gradient.addColorStop(0.55, stage)
-    gradient.addColorStop(1, stageFloor)
-    return gradient
+  const stageHeight = 926
+  const gutter = 60
+  const textWidth = canvas.width - gutter * 2
+  const pale = '#ffffff'
+  const backdrop = ctx.createLinearGradient(0, 0, 0, stageHeight)
+  backdrop.addColorStop(0, stageTop)
+  backdrop.addColorStop(0.55, stage)
+  backdrop.addColorStop(1, stageFloor)
+  ctx.fillStyle = backdrop
+  ctx.fillRect(0, 0, canvas.width, stageHeight)
+
+  // Feather the studio portrait on its own layer so the side walls meet its photographed backdrop.
+  const portrait = document.createElement('canvas')
+  const scale = Math.min(960 / image.naturalWidth, 834 / image.naturalHeight)
+  portrait.width = Math.max(1, Math.round(image.naturalWidth * scale))
+  portrait.height = Math.max(1, Math.round(image.naturalHeight * scale))
+  const layer = portrait.getContext('2d')
+  if (!layer) throw new Error('Unable to render the pet portrait.')
+  layer.drawImage(image, 0, 0, portrait.width, portrait.height)
+  layer.globalCompositeOperation = 'destination-in'
+  for (const fade of [layer.createLinearGradient(0, 0, portrait.width, 0), layer.createLinearGradient(0, 0, 0, portrait.height)]) {
+    fade.addColorStop(0, 'transparent')
+    fade.addColorStop(0.08, '#000')
+    fade.addColorStop(0.94, '#000')
+    fade.addColorStop(1, 'transparent')
+    layer.fillStyle = fade
+    layer.fillRect(0, 0, portrait.width, portrait.height)
   }
+  ctx.drawImage(portrait, (canvas.width - portrait.width) / 2, stageHeight - 72 - portrait.height)
 
-  // The pet's own backdrop frames the card, so shared results differ at a glance.
-  ctx.fillStyle = stageFill(0, 1350)
-  ctx.fillRect(0, 0, 1080, 1350)
-  box(48, 48, 984, 1254, 44, color('bg-layer-default'))
+  const scrim = ctx.createLinearGradient(0, 0, 0, stageHeight)
+  scrim.addColorStop(0, 'rgba(12,16,21,.58)')
+  scrim.addColorStop(0.16, 'transparent')
+  scrim.addColorStop(0.64, 'transparent')
+  scrim.addColorStop(1, 'rgba(12,16,21,.82)')
+  ctx.fillStyle = scrim
+  ctx.fillRect(0, 0, canvas.width, stageHeight)
   ctx.textBaseline = 'middle'
+  ctx.fillStyle = pale
   ctx.font = '400 58px "DNFBitBitv2"'
-  ctx.fillStyle = ink
-  ctx.fillText('Music', 104, 116)
-  const logoWidth = ctx.measureText('Music').width
-  ctx.fillStyle = subtle
-  ctx.fillText('Pets', 104 + logoWidth, 116)
+  ctx.fillText('MusicPets', gutter, 72)
   ctx.textAlign = 'right'
-  text(`${analysisPeriodLabel(data)} · ${data.genres.trackCount}곡`, 976, 116, 27, muted)
-
-  ctx.textAlign = 'center'
-  text('내 음악 취향을 닮은 펫', 540, 196, 30, muted)
-  text(character.name, 540, 262, 84, ink, 700)
-  ctx.save()
-  ctx.beginPath()
-  ctx.roundRect(330, 316, 420, 420, 40)
-  ctx.clip()
-  ctx.fillStyle = stageFill(316, 420)
-  ctx.fillRect(330, 316, 420, 420)
-  const scale = Math.min(420 / image.naturalWidth, 420 / image.naturalHeight)
-  const width = image.naturalWidth * scale
-  const height = image.naturalHeight * scale
-  ctx.drawImage(image, 540 - width / 2, 526 - height / 2, width, height)
-  ctx.restore()
-  box(410, 750, 260, 60, 30, ink)
-  text(`${Math.round(character.score * 100)}% 매칭`, 540, 780, 30, color('fg-neutral-inverted'), 700)
-
-  // Top genres give the card evidence worth comparing with friends.
-  const genres = Object.entries(data.genres.vector).filter(([, ratio]) => ratio > 0).sort((a, b) => b[1] - a[1]).slice(0, 3)
+  text(`${analysisPeriodLabel(data)} · ${data.genres.trackCount}곡`, canvas.width - gutter, 72, 39, pale, 700)
+  text(`${Math.round(character.score * 100)}% 매칭`, canvas.width - gutter, stageHeight - 86, 66, pale, 700, 360)
   ctx.textAlign = 'left'
-  text('많이 들은 장르', 112, 850, 26, muted, 700)
-  genres.forEach(([genre, ratio], index) => {
-    const y = 894 + index * 42
-    ctx.textAlign = 'left'
-    text(genreLabel(genre), 112, y, 28, ink)
-    box(300, y - 6, 560, 12, 6, weak)
-    box(300, y - 6, Math.max(12, 560 * Math.min(ratio, 1)), 12, 6, accent)
-    ctx.textAlign = 'right'
-    text(`${Math.round(ratio * 100)}%`, 968, y, 28, ink, 700)
-  })
+  if (catalogPet?.description) text(catalogPet.description, gutter, stageHeight - 181, 43, pale, 700)
+  text(character.name, gutter, stageHeight - 86, 98, pale, 700, 570)
 
+  ctx.fillStyle = color('bg-layer-default')
+  ctx.fillRect(0, stageHeight, canvas.width, canvas.height - stageHeight)
+  const genres = Object.entries(data.genres.vector).filter(([, ratio]) => ratio > 0).sort((a, b) => b[1] - a[1]).slice(0, 3)
+  const gap = 38
+  const cellWidth = (textWidth - 2 * gap) / 3
+  genres.forEach(([genre, ratio], index) => {
+    const x = gutter + index * (cellWidth + gap)
+    ctx.textAlign = 'left'
+    text(genreLabel(genre), x, 999, 40, ink, 700, cellWidth - 105)
+    ctx.textAlign = 'right'
+    text(`${Math.round(ratio * 100)}%`, x + cellWidth, 999, 39, muted, 700, 98)
+    box(x, 1040, cellWidth, 13, 6, weak)
+    box(x, 1040, cellWidth * Math.min(ratio, 1), 13, 6, accent)
+  })
   ctx.textAlign = 'left'
   // Use the saved interpretation, including old results; never invent a new story on share.
   const comment = (!data.profilePending && data.profile?.comment.trim())
     || '분석한 장르 비중을 비교해 만난 음악 펫이에요.'
-  ctx.font = `400 32px ${family}`
+  const commentSize = 38
+  ctx.font = `400 ${commentSize}px ${family}`
   const lines: string[] = []
   let line = ''
   for (const char of comment.replace(/\s+/g, ' ').trim()) {
     const candidate = line + char
-    if (line && ctx.measureText(candidate).width > 856) {
+    if (line && ctx.measureText(candidate).width > textWidth) {
       const space = candidate.lastIndexOf(' ')
       // Keep Korean words together; split only words wider than the whole line.
       lines.push((space > 0 ? candidate.slice(0, space) : line).trim())
@@ -122,15 +132,14 @@ export async function createResultShareImage(data: AnalysisResult): Promise<File
     } else line = candidate
   }
   if (line.trim()) lines.push(line.trim())
-  // Four lines keep clear space under the genres and above the footer.
-  if (lines.length > 4) {
-    let last = lines[3]
-    while (ctx.measureText(last + '…').width > 856) last = Array.from(last).slice(0, -1).join('')
-    lines[3] = last.trimEnd() + '…'
+  const maxLines = 5
+  if (lines.length > maxLines) {
+    let last = lines[maxLines - 1]
+    while (ctx.measureText(last + '…').width > textWidth) last = Array.from(last).slice(0, -1).join('')
+    lines[maxLines - 1] = last.trimEnd() + '…'
   }
-  lines.slice(0, 4).forEach((value, index) => text(value, 112, 1056 + index * 42, 32, ink))
-  ctx.textAlign = 'center'
-  text('음악으로 만나는 나의 취향 · MusicPets', 540, 1252, 25, muted)
+  const firstLineY = genres.length ? 1110 : 1000
+  lines.slice(0, maxLines).forEach((value, index) => text(value, gutter, firstLineY + index * 49, commentSize, ink))
 
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
     value => value ? resolve(value) : reject(new Error('Unable to export the sharing image.')), 'image/png',

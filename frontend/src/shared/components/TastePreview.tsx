@@ -32,11 +32,12 @@ export interface ShownTaste {
 }
 
 interface TastePreviewProps {
+  mobile?: boolean
   analysis?: AnalysisResult | null
   onShow?: (shown: ShownTaste) => void
 }
 
-export default function TastePreview({ analysis, onShow }: TastePreviewProps) {
+export default function TastePreview({ analysis, mobile, onShow }: TastePreviewProps) {
   const [selected, setSelected] = useState(characters[0].slug)
   const [playing, setPlaying] = useState(true)
   const [hovered, setHovered] = useState(false)
@@ -76,6 +77,9 @@ export default function TastePreview({ analysis, onShow }: TastePreviewProps) {
     showExample(characters[(selectedIndex + direction + characters.length) % characters.length].slug)
   }
 
+  const previous = <Button variant="ghost" size="small" layout="iconOnly" aria-label="이전 펫 보기" onClick={() => moveExample(-1)}>
+    <Icon svg={<IconChevronLeftLine />} aria-hidden="true" />
+  </Button>
   return <section className="taste-preview pet-stage-animated" data-pet={pet?.slug} aria-label={analysis ? '나의 음악 취향 요약' : '음악 펫 결과 예시'}
     aria-roledescription={showCarousel ? '캐러셀' : undefined}
     onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(true) }}
@@ -85,8 +89,9 @@ export default function TastePreview({ analysis, onShow }: TastePreviewProps) {
       if (showCarousel && event.target.matches(':focus-visible')) setPlaying(false)
     }}>
     <div className="preview-topline">
-      <span className="preview-chip">{analysis ? '나의 음악 펫' : '음악 펫 결과 예시'}</span>
+      {!mobile && <span className="preview-chip">{analysis ? '나의 음악 펫' : '음악 펫 결과 예시'}</span>}
       {showCarousel && <div className="preview-carousel-controls" role="group" aria-label="펫 예시 넘기기">
+        {mobile && previous}
         {autoplayAllowed && <Button className="preview-playback" variant="ghost" size="small" layout="iconOnly"
           aria-label={playing ? '자동 전환 멈추기' : '자동 전환 시작하기'}
           title={playing ? '자동 전환 일시정지' : '자동 전환 재생'}
@@ -95,14 +100,12 @@ export default function TastePreview({ analysis, onShow }: TastePreviewProps) {
             <path fill="currentColor" d={playing ? 'M7 5h4v14H7zM14 5h4v14h-4z' : 'M7 4v16l13-8z'} />
           </svg>} />
         </Button>}
-        <Button variant="ghost" size="small" layout="iconOnly" aria-label="이전 펫 보기" onClick={() => moveExample(-1)}>
-          <Icon svg={<IconChevronLeftLine />} aria-hidden="true" />
-        </Button>
+        {!mobile && previous}
         <Button variant="ghost" size="small" layout="iconOnly" aria-label="다음 펫 보기" onClick={() => moveExample(1)}>
           <Icon svg={<IconChevronRightLine />} aria-hidden="true" />
         </Button>
       </div>}
-      {analysis && <span className="preview-chip">최근 분석</span>}
+      {analysis && !mobile && <span className="preview-chip">최근 분석</span>}
     </div>
     <div className="preview-content" aria-live={showCarousel ? rotating ? 'off' : 'polite' : undefined} aria-atomic={showCarousel ? true : undefined}
       onPointerDown={event => {
@@ -124,7 +127,8 @@ export default function TastePreview({ analysis, onShow }: TastePreviewProps) {
     {pet ? <div key={pet.slug} className="preview-pet">
       <div className="pet-stage preview-stage"><img className="pet-photo" src={catalogPet?.imageUrl ?? pet.imageUrl} alt={pet.name} width={640} height={640} /></div>
       <div className="preview-identity">
-        {showCarousel && <p className="preview-pet-label">나를 닮은 음악 펫</p>}
+        {mobile ? <p className="preview-pet-label">{analysis ? '나의 음악 펫' : '음악 펫 예시'}</p>
+          : showCarousel && <p className="preview-pet-label">나를 닮은 음악 펫</p>}
         <div className="preview-name-row">
           <h2>{pet.name}</h2>
           {showCarousel && <p className="preview-pet-description">{example.description}</p>}

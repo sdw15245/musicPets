@@ -100,13 +100,19 @@ test('search resets pagination and stays applied with pet filters and popularity
   await signedInPreview(page)
   await mockPlayers(page)
   const reads: string[] = []
+  // Strict Mode can cancel the initial fetch on remount. Count completed pages only.
+  page.on('requestfinished', request => {
+    const url = new URL(request.url())
+    if (url.pathname !== '/api/posts') return
+    const params = url.searchParams
+    reads.push(`${params.get('q') ?? ''}:${params.get('filter')}:${params.get('sort')}:${params.get('page')}`)
+  })
   await page.route(/\/api\/posts\?/, route => {
     const params = new URL(route.request().url()).searchParams
     const query = params.get('q') ?? ''
     const filter = params.get('filter')
     const sort = params.get('sort')
     const pageNo = Number(params.get('page'))
-    reads.push(`${query}:${filter}:${sort}:${pageNo}`)
     let rows = [
       { ...samplePosts[0], id: '3', author: '최근음악', caption: '차분한 밤', tags: ['밤산책'], likes: 0 },
       { ...samplePosts[0], id: '2', author: '다른취향', petSlug: 'pip', caption: '산책하는 날', tags: [], likes: 1 },
@@ -146,7 +152,7 @@ test('search resets pagination and stays applied with pet filters and popularity
   expect(reads).toEqual([':all:latest:0', ':all:latest:1', '산책:all:latest:0', '산책:all:latest:1', '산책:all:popular:0', '산책:same:popular:0', '산책:other:popular:0'])
   await page.setViewportSize({ width: 360, height: 900 })
   await expect(input).toBeVisible()
-  await expect(page.getByRole('radio', { name: '인기순', exact: true })).toBeChecked()
+  await expect(page.getByRole('button', { name: '정렬: 인기순', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath('post-search-mobile.png') })
 })

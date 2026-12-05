@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useBreakpointValue } from '@seed-design/react'
 import type { AnalysisResult } from '../analysis/schemas'
 import { analysisPeriodLabel } from '../analysis/analysisPeriod'
 import AnalysisDetailStatus from './AnalysisDetailStatus'
@@ -29,29 +30,31 @@ function MatchScore({ value, animate }: { value: number; animate: boolean }) {
   </>
 }
 
-export default function AnalysisOverview({ data, historical = false, reveal = false, actions, notices = [] }: { data: AnalysisResult; historical?: boolean; reveal?: boolean; actions?: ReactNode; notices?: string[] }) {
+export default function AnalysisOverview({ data, historical = false, reveal = false, showPeriod = true, actions, notices = [] }: { data: AnalysisResult; historical?: boolean; reveal?: boolean; showPeriod?: boolean; actions?: ReactNode; notices?: string[] }) {
   const pet = data.character
   const catalog = characters.find(item => item.slug === pet?.slug)
   const story = catalog?.story
-  // The pet stands on its own studio backdrop and its accent marks the result's data (pet-themes.css).
-  return <section className={`analysis-overview${reveal ? ' is-new-result' : ''}`} data-pet={pet?.slug} aria-label="음악 취향 요약">
-    {pet && <div className="analysis-pet pet-stage"><img className="pet-photo" src={catalog?.imageUrl ?? pet.imageUrl} alt={pet.name} width={640} height={640} /></div>}
-    <div className="analysis-story">
-      <p className="analysis-period">{analysisPeriodLabel(data)} · {data.genres.trackCount}곡 분석</p>
-      {/* Notes about how this result was made belong with the period they qualify. */}
-      {!!notices.length && <aside className="analysis-notices" aria-label="분석 안내">{notices.map(warning => <p key={warning}>{warning}</p>)}</aside>}
-      {/* Wide screens set who and how closely beside why and what next (result.css). */}
-      <div className="analysis-identity">
-      {pet ? <>
-        <p className="analysis-pet-label">나를 닮은 음악 펫</p>
-        <h2 className="analysis-pet-title">{pet.name}</h2>
-        {catalog?.description && <p className="analysis-pet-description">{catalog.description}</p>}
-        <div className="analysis-metric-label analysis-match">
-          <MatchScore value={Math.round(pet.score * 100)} animate={reveal} />
-          <AnalysisMetricHelp title="매칭 점수 안내" description="내 장르 비중이 펫이 좋아하는 장르와 얼마나 비슷한지 나타내요." />
-        </div>
-      </> : <><h2>아직 음악 펫을 찾지 못했어요</h2><p>청취 기록이나 장르 정보가 부족해요. 음악을 더 듣고 다시 분석해주세요.</p></>}
+  const mobile = useBreakpointValue({ base: true, md: false })
+  const identity = <div className="analysis-identity">
+    {pet ? <>
+      <p className="analysis-pet-label">나를 닮은 음악 펫</p>
+      <h2 className="analysis-pet-title">{pet.name}</h2>
+      {catalog?.description && <p className="analysis-pet-description">{catalog.description}</p>}
+      <div className="analysis-metric-label analysis-match">
+        <MatchScore value={Math.round(pet.score * 100)} animate={reveal} />
+        <AnalysisMetricHelp title="매칭 점수 안내" description="내 장르 비중이 펫이 좋아하는 장르와 얼마나 비슷한지 나타내요." />
       </div>
+    </> : <><h2>아직 음악 펫을 찾지 못했어요</h2><p>청취 기록이나 장르 정보가 부족해요. 음악을 더 듣고 다시 분석해주세요.</p></>}
+  </div>
+  return <section className={`analysis-overview${reveal ? ' is-new-result' : ''}`} data-pet={pet?.slug} aria-label="음악 취향 요약">
+    {pet && <div className="analysis-pet pet-stage">
+      <img className="pet-photo" src={catalog?.imageUrl ?? pet.imageUrl} alt={pet.name} width={640} height={640} />
+      {mobile && identity}
+    </div>}
+    <div className="analysis-story">
+      {showPeriod && <p className="analysis-period">{analysisPeriodLabel(data)} · {data.genres.trackCount}곡 분석</p>}
+      {!!notices.length && <aside className="analysis-notices" aria-label="분석 안내">{notices.map(warning => <p key={warning}>{warning}</p>)}</aside>}
+      {(!mobile || !pet) && identity}
       <div className="profile-card">
         {data.profilePending ? historical ? <p>취향 해설이 완료되기 전에 저장된 기록이에요.</p> : <AnalysisDetailStatus id={data.id} section="profile" /> :
           <p className="profile-comment">{data.profile?.comment || '청취 기록에서 발견한 장르와 펫을 살펴보세요.'}</p>}

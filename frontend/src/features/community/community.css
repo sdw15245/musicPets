@@ -804,21 +804,49 @@
   .community-analyze-action { display: inline-flex; align-items: center; gap: var(--seed-dimension-x1); flex-shrink: 0; color: var(--seed-color-fg-brand); font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); }
   .community-analyze-action .community-icon { width: 14px; height: 14px; }
 
-  .community-feedheading { gap: var(--seed-dimension-x3); padding-bottom: var(--seed-dimension-x4); }
-  .community-feedheading > div { flex: 1 1 180px; }
-  .community-feedheading h1 { font: var(--mp-type-section-title); }
+  .community-feedheading { gap: var(--seed-dimension-x3); padding-bottom: var(--seed-dimension-x3); }
+  .community-feedheading > div { flex: 1 1 9rem; }
+  .community-feedheading h1 { font: var(--mp-type-section-title); text-wrap: balance; }
+  .community-feedheading > button { min-height: 44px; padding-inline: var(--seed-dimension-x3); }
 
-  .community-sort-segments { grid-area: sort; justify-self: start; }
-  /*
-   * Sorting is secondary to the pet filters above it, so the control is slimmer and its labels smaller.
-   * The whole control stays 44px tall: a thin rim and 40px segments keep each tap target large.
-   */
-  .community-sort-segments { padding: 2px; }
-  .community-sort-segments label { min-width: 0; min-height: 40px; padding-inline: var(--seed-dimension-x4); font-size: var(--seed-font-size-t4); }
-  .community-sort-segments .seed-segmented-control__indicator { inset-block: 2px; left: 2px; width: calc((100% - 4px) / var(--segment-count)); }
-  .community-filterbar:has(.community-search-control.is-expanded) {
-    grid-template-areas: "filters filters" "sort sort" "search search";
+  .community-filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-bottom: 0;
+    border-bottom: 1px solid var(--seed-color-stroke-neutral-subtle);
   }
+  .community-filterbar > .seed-feed-filters { flex: 1 1 auto; gap: clamp(4px, 2vw, 12px); }
+  .community-filterbar > .community-filter-locked { flex-basis: 100%; }
+  .community-filterbar .seed-feed-filters .seed-chip__root {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 2px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--seed-color-fg-neutral-muted);
+  }
+  .community-filterbar .seed-chip__label { padding: 0; color: inherit; }
+  .community-filterbar .seed-feed-filters [data-checked] { color: var(--seed-color-fg-neutral); font-weight: var(--seed-font-weight-bold); }
+  .community-filterbar .seed-chip__root[data-checked]::after {
+    content: "";
+    position: absolute;
+    inset: auto 2px -1px;
+    height: 2px;
+    background: currentColor;
+  }
+  .community-filterbar .community-sort {
+    min-height: 44px;
+    padding-inline: 4px;
+    gap: 2px;
+    font: var(--mp-type-caption);
+    color: var(--seed-color-fg-neutral-muted);
+  }
+  .community-search-toggle { display: inline-flex; width: 44px; height: 44px; }
+  .community-search-control:not(.is-expanded) .community-search,
+  .community-search-control.has-value .community-search-toggle { display: none; }
+  .community-search-control.is-expanded { flex-basis: 100%; padding-block: 4px; }
 
   .community-compose-fab {
     display: block;

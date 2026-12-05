@@ -44,7 +44,7 @@ function HeroSection({ onNavigate, presentation }: HeroSectionProps) {
       <div className="taste-preview-placeholder-lines"><p>저장된 음악 취향을 확인하지 못했어요.</p><Button asChild variant="neutralWeak"><Link to="/result">결과 다시 확인하기</Link></Button></div>
     </div> : <>
       {!mobile && echo && echo.genres.length > 0 && <HeroGenreChips genres={echo.genres} moving={echo.moving} />}
-      <TastePreview analysis={analysis} onShow={setShown} />
+      <TastePreview analysis={analysis} mobile={mobile} onShow={setShown} />
     </>}
   </div>
   // Keep keyboard order aligned with the layout and preserve the selected pet across resizes.

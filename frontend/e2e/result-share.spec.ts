@@ -42,6 +42,27 @@ test('sharing code loads only on demand and the dialog can close while it loads'
   } finally { release() }
 })
 
+test('mobile results place the name and score on the portrait with a single period and restart action', async ({ page }, info) => {
+  for (const [width, height] of [[320, 568], [390, 844], [768, 900]]) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/result')
+    const name = page.getByRole('heading', { name: '멜로', exact: true })
+    await expect(name).toBeVisible()
+    const stage = (await page.locator('.analysis-pet').boundingBox())!
+    for (const label of [name, page.locator('.analysis-match-value')]) {
+      const box = (await label.boundingBox())!
+      if (width < 768) {
+        expect(box.y + box.height).toBeLessThanOrEqual(stage.y + stage.height)
+        expect(box.x).toBeGreaterThanOrEqual(stage.x)
+      } else expect(box.x).toBeGreaterThanOrEqual(stage.x + stage.width)
+    }
+    await expect(page.getByText(/최근 .* · 20곡 분석/, { exact: true })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: '다시 분석하기', exact: true })).toHaveCount(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await page.screenshot({ path: info.outputPath(`pet-result-${width}.png`) })
+  }
+})
+
 test('the dialog holds still while the card is being prepared', async ({ page }) => {
   // Hold the card in its loading state: the skeleton once overflowed the body by a few pixels, and SEED's
   // [data-overflow] padding then toggled every frame, shaking the dialog up and down.
@@ -152,7 +173,10 @@ test('native sharing sends the generated file, treats cancellation quietly and r
 
 test('an image failure offers a working retry', async ({ page }) => {
   let fail = true
-  await page.route(/\/assets\/mochi-640-[^/]+\.webp$/, route => fail ? route.abort() : route.continue())
+  await page.route(/\/mochi-640(?:-[^/]+)?\.webp(?:\?.*)?$/, route => {
+    // Vite also serves a JavaScript import at the image URL in development.
+    return fail && route.request().resourceType() === 'image' ? route.abort() : route.continue()
+  })
   await page.goto('/result')
   await page.getByRole('button', { name: '결과 공유하기', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '음악 취향 공유 카드', exact: true })
@@ -183,7 +207,7 @@ test('saved interpretation is shared and the pet story is separate from personal
     }
   })
   await page.goto('/result')
-  await expect(page.getByText('아늑한 몽상가', { exact: true })).toHaveCount(0)
+  await expect(page.locator('.analysis-identity').getByText(result.character.description, { exact: true })).toBeVisible()
   await expect(page.getByText(result.profile.comment, { exact: true })).toBeVisible()
   await page.getByText('멜로의 이야기', { exact: true }).click()
   await expect(page.getByText(/멜로의 방에는 좋아하는 노래/)).toBeVisible()
@@ -191,7 +215,7 @@ test('saved interpretation is shared and the pet story is separate from personal
   await expect(page.getByRole('img', { name: /취향 해설이 담긴 음악 취향 공유 이미지/ })).toBeVisible()
   const drawn = await page.evaluate(() => (window as Window & { __sharedText: string[] }).__sharedText.join('\n'))
   expect(drawn).toContain(result.profile.comment)
-  expect(drawn).not.toContain(result.character.description)
+  expect(drawn).toContain(result.character.description)
   expect(drawn).not.toContain('멜로의 방에는')
 })
 
@@ -232,7 +256,7 @@ test('long shared interpretations wrap at word boundaries without losing the sav
     Object.defineProperty(window, '__commentLines', { value: images })
     const draw = CanvasRenderingContext2D.prototype.fillText
     CanvasRenderingContext2D.prototype.fillText = function (value, x, y, maxWidth) {
-      if (y >= 1024 && y <= 1192) {
+      if (this.font.includes('38px')) {
         let lines = linesByCanvas.get(this.canvas)
         if (!lines) {
           lines = []
@@ -254,7 +278,7 @@ test('long shared interpretations wrap at word boundaries without losing the sav
   for (const lines of images) {
     expect(lines.length).toBeGreaterThan(1)
     expect(lines.length).toBeLessThanOrEqual(5)
-    expect(lines.every(line => line.width <= 856)).toBe(true)
+    expect(lines.every(line => line.width <= 960)).toBe(true)
     expect(lines.map(line => line.text).join(' ')).toBe(comment)
   }
   const download = page.waitForEvent('download')

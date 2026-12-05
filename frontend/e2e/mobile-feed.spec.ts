@@ -9,15 +9,43 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('article').first()).toBeVisible()
 })
 
-test('both sort options are one tap away and keep the feed in place', async ({ page }) => {
-  const sort = page.getByRole('radiogroup', { name: '게시글 정렬' })
+test('the compact mobile toolbar keeps filters, sort and search reachable', async ({ page }, info) => {
+  const sort = page.getByRole('button', { name: /^정렬: / })
+  const filters = page.getByRole('radiogroup', { name: '취향 필터' })
+  const search = page.getByRole('button', { name: '검색 열기' })
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect(sort).toBeVisible()
+    const title = await page.getByRole('heading', { level: 1 }).boundingBox()
+    const compose = await page.getByRole('button', { name: '오늘의 한 곡 올리기' }).boundingBox()
+    expect(compose!.x).toBeGreaterThanOrEqual(title!.x + title!.width)
+    expect(compose!.y).toBeLessThan(title!.y + title!.height)
+    const controls = await Promise.all([filters, sort, search].map(control => control.boundingBox()))
+    for (const box of controls) expect(box!.height).toBeGreaterThanOrEqual(44)
+    const targets = await filters.locator('label').evaluateAll(labels => labels.map(label => {
+      const { width, height, y } = label.getBoundingClientRect()
+      return { width, height, y }
+    }))
+    expect(targets).toHaveLength(3)
+    for (const target of targets) {
+      expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44)
+      expect(Math.abs(target.y - controls[1]!.y)).toBeLessThan(5)
+    }
+    expect(Math.abs(controls[0]!.y - controls[2]!.y)).toBeLessThan(5)
+    expect(controls[1]!.x).toBeGreaterThanOrEqual(controls[0]!.x + controls[0]!.width - 1)
+    expect(controls[2]!.x + controls[2]!.width).toBeLessThanOrEqual(width)
+    await page.screenshot({ path: info.outputPath(`community-${width}.png`) })
+  }
   const top = await page.evaluate(() => scrollY)
   for (const name of ['인기순', '최신순']) {
-    await sort.getByText(name, { exact: true }).tap({ timeout: 5000 })
-    await expect(sort.getByRole('radio', { name, exact: true })).toBeChecked()
+    await sort.tap()
+    await page.getByRole('menuitem', { name, exact: true }).tap()
+    await expect(sort).toHaveAccessibleName(`정렬: ${name}`)
     await expect(page).toHaveURL(url => url.searchParams.get('sort') === (name === '인기순' ? 'popular' : null))
     expect(await page.evaluate(() => scrollY)).toBe(top)
   }
+  await search.tap()
+  await expect(page.getByRole('textbox', { name: '본문 또는 태그 검색' })).toBeFocused()
 })
 
 test('all member header controls fit in one row on a 320px phone', async ({ page }) => {

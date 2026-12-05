@@ -247,40 +247,40 @@
   .music-hero-actions > button { min-height: 44px; color: var(--seed-color-fg-neutral-muted); }
   .hero-result-preview { max-width: none; display: grid; }
   .hero-result-preview .taste-preview { border-radius: 0; box-shadow: none; }
-  .hero-result-preview :is(.preview-genres, .preview-summary, .preview-pager, .preview-pet-description, .preview-pet-label) { display: none; }
+  .hero-result-preview :is(.preview-genres, .preview-summary, .preview-pager, .preview-pet-description) { display: none; }
   .hero-result-preview .preview-stage { width: 100%; height: 100%; aspect-ratio: auto; }
   .hero-result-preview .preview-pet { position: relative; }
+  .hero-result-preview .pet-photo { bottom: clamp(20px, 4svh, 38px); max-height: calc(100% - clamp(20px, 4svh, 38px)); }
   .hero-result-preview .preview-identity {
     position: absolute;
     inset: auto 0 0;
-    padding: 60px var(--mp-page-gutter) 20px;
-    background: linear-gradient(transparent, rgb(0 0 0 / 55%));
+    padding: 64px var(--mp-page-gutter) 18px;
+    background: linear-gradient(transparent, rgb(12 16 21 / 79%));
     pointer-events: none;
   }
   .hero-result-preview :is(.preview-name-row h2, .preview-tag) { color: white; }
+  .hero-result-preview .preview-pet-label { color: white; font: var(--mp-type-caption); }
+  .hero-result-preview .preview-identity:has(.preview-pet-label):not(:has(.preview-tag)) { padding-right: calc(var(--mp-page-gutter) + 140px); }
   .hero-result-preview .preview-topline { inset: 0; padding: var(--mp-page-gutter); align-items: flex-start; }
   .hero-result-preview .preview-chip + .preview-chip { display: none; }
   .hero-result-preview .preview-carousel-controls {
     position: absolute;
-    inset: var(--mp-page-gutter) var(--mp-page-gutter) 14px auto;
-    align-items: flex-end;
-    gap: 6px;
+    inset: auto var(--mp-page-gutter) 18px auto;
+    align-items: center;
+    gap: 0;
     padding: 0;
-    background: none;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    pointer-events: none;
+    background: rgb(20 22 25 / 65%);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 20%);
   }
   .hero-result-preview .preview-carousel-controls button {
     width: 44px;
     height: 44px;
-    background: rgb(255 255 255 / 85%);
+    background: transparent;
+    color: white;
     pointer-events: auto;
   }
-  .hero-result-preview .preview-playback { position: absolute; top: 0; right: 0; }
-  .hero-result-preview .preview-carousel-controls button:active { background: white; }
-  .hero-result-preview .preview-carousel-controls svg { width: 20px; height: 20px; }
+  .hero-result-preview .preview-carousel-controls button:active { background: rgb(255 255 255 / 18%); }
+  .hero-result-preview .preview-carousel-controls svg { width: 20px; height: 20px; color: white; }
   .hero-result-preview .taste-preview-placeholder[role="status"] .taste-preview-placeholder-lines { display: none; }
   .hero-result-preview :is(.preview-empty, .taste-preview-placeholder-lines) { align-self: center; padding: var(--mp-page-gutter); }
   /* Phones get more air between sections and pets, not less: the page is one long column. */

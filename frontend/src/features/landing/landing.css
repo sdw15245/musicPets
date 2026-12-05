@@ -116,6 +116,9 @@
 @media (min-width: 1101px) {
   .hero-genre-chips { width: clamp(200px, calc(100vw - 867px), 380px); }
 }
+@media (any-pointer: coarse) {
+  .hero-genre-chips { display: none; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .music-hero-surface { transition: --pet-accent var(--seed-duration-d6) var(--seed-timing-function-easing); }
   /* Out of step on purpose: each chip drifts and breathes on its own periods and phases. */

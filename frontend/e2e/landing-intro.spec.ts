@@ -1,5 +1,24 @@
 import { expect, test } from './test'
 
+for (const hasTouch of [true, false]) {
+  test.describe(hasTouch ? 'touch tablet' : 'desktop', () => {
+    test.use({ hasTouch })
+    test('landing genre chips follow the input device at the same width', async ({ page }) => {
+      await page.setViewportSize({ width: 1366, height: 1024 })
+      await page.goto('/')
+      const chips = page.locator('.hero-genre-chips')
+      await expect(page.getByRole('list', { name: '대표 장르' })).toBeVisible()
+      if (hasTouch) {
+        await expect(chips).toBeHidden()
+        await page.setViewportSize({ width: 1024, height: 1366 })
+        await expect(chips).toBeHidden()
+      } else {
+        await expect(chips).toBeVisible()
+      }
+    })
+  })
+}
+
 test('landing navigation reaches the original introduction without a pinned scroll sequence', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')

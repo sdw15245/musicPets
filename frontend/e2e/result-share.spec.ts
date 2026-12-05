@@ -63,6 +63,37 @@ test('mobile results place the name and score on the portrait with a single peri
   }
 })
 
+test('share preview and action buttons are centered in the dialog', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true })
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async () => {} })
+  })
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/result')
+    await page.getByRole('button', { name: '결과 공유하기', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: '음악 취향 공유 카드' })
+    const preview = dialog.getByRole('img', { name: /음악 취향 공유 이미지/ })
+    await expect(preview).toBeVisible()
+    const box = (await dialog.boundingBox())!
+    const image = (await preview.boundingBox())!
+    const center = box.x + box.width / 2
+    expect(Math.abs(image.x + image.width / 2 - center)).toBeLessThanOrEqual(1)
+    const buttons = await dialog.locator('.result-share-actions button').evaluateAll(elements =>
+      elements.map(element => {
+        const { left, right, top } = element.getBoundingClientRect()
+        return { left, right, top }
+      }))
+    expect(buttons).toHaveLength(3)
+    for (const top of new Set(buttons.map(button => button.top))) {
+      const row = buttons.filter(button => button.top === top)
+      const first = row[0]
+      const last = row[row.length - 1]
+      expect(Math.abs((first.left + last.right) / 2 - center)).toBeLessThanOrEqual(1)
+    }
+  }
+})
+
 test('the dialog holds still while the card is being prepared', async ({ page }) => {
   // Hold the card in its loading state: the skeleton once overflowed the body by a few pixels, and SEED's
   // [data-overflow] padding then toggled every frame, shaking the dialog up and down.

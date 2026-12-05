@@ -3,7 +3,7 @@
 .result-heading h1 { font: var(--mp-type-screen-title); letter-spacing: var(--mp-tracking-title); margin: 0; }
 .result-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--seed-dimension-x4); margin-bottom: var(--seed-dimension-x4); }
 .result-toolbar time { color: var(--seed-color-fg-neutral-muted); font: var(--mp-type-caption); }
-.result-share-actions { display: flex; flex-wrap: wrap; gap: var(--seed-dimension-x2); align-items: center; }
+.result-share-actions { display: flex; flex-wrap: wrap; gap: var(--seed-dimension-x2); align-items: center; justify-content: center; }
 
 /*
  * Result overview: the pet's stage on the left, its reading on paper on the right.
@@ -147,7 +147,7 @@
 .result-share-dialog { width: min(480px, calc(100vw - 32px)); }
 .result-share-body { display: flex; flex-direction: column; align-items: center; gap: var(--seed-dimension-x4); }
 .result-share-preview { width: min(100%, 300px); height: auto; border-radius: var(--seed-radius-r3); }
-.result-share-frame { width: min(100%, 300px); aspect-ratio: 4 / 5; flex-shrink: 0; position: relative; }
+.result-share-frame { width: min(100%, 300px); aspect-ratio: 4 / 5; flex-shrink: 0; margin-inline: auto; position: relative; }
 .result-share-frame .result-share-preview { display: block; width: 100%; height: 100%; object-fit: contain; }
 /*
  * Flex turns SEED's inline-block skeleton into a block. As an inline box it sat on a text line whose descender

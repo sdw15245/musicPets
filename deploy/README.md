@@ -222,7 +222,7 @@ sudo cat /var/lib/musicpets/deployment.json
 수동 서버 작업 전 `sudo systemctl stop musicpets-deploy.timer`로 자동 검사를 멈춥니다.
 이미 실행 중인 service는 끝날 때까지 기다립니다. 작업 후 `sudo systemctl start musicpets-deploy.timer`로 재개합니다.
 API 제한/외부 서비스 장애 시 기존 앱을 유지하고 다음 주기에 다시 확인합니다.
-이메일/메신저 장애 알림은 설정하지 않았으므로 로그와 최근 백업 날짜를 확인합니다.
+백업 성공 여부는 로그와 최근 백업 날짜로 확인합니다. 서비스 상태 대시보드와 Discord 장애 알림 연결 절차는 [운영 모니터링](monitoring/README.md)에 있습니다.
 디스크는 `df -h /`와 `sudo docker system df`로 확인하고, 필요할 때 롤백용 이미지를 남겨 두고 사용하지 않는 이미지 태그를 정리합니다.
 운영 볼륨 삭제나 `docker system prune --volumes`는 실행하지 않습니다.
 

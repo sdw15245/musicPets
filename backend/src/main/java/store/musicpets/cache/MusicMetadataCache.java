@@ -1,5 +1,7 @@
 package store.musicpets.cache;
 
+import io.micrometer.core.instrument.Metrics;
+
 import store.musicpets.concurrency.SingleFlight;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -66,7 +68,9 @@ public class MusicMetadataCache {
         if (clock.instant().isBefore(retryAt.get())) return null;
         try {
             String json = redis.opsForValue().get(key);
-            return json == null ? null : mapper.readValue(json, type);
+            T value = json == null ? null : mapper.readValue(json, type);
+            Metrics.counter("musicpets.cache.lookups", "result", value == null ? "miss" : "hit").increment();
+            return value;
         } catch (DataAccessException error) {
             pauseRedis();
         } catch (JsonProcessingException error) {
@@ -90,7 +94,10 @@ public class MusicMetadataCache {
     private void pauseRedis() {
         Instant now = clock.instant();
         Instant previous = retryAt.getAndUpdate(current -> current.isAfter(now) ? current : now.plus(props.getRetryDelay()));
-        if (!previous.isAfter(now)) log.warn("music_cache redis_unavailable bypass_seconds={}", props.getRetryDelay().toSeconds());
+        if (!previous.isAfter(now)) {
+            Metrics.counter("musicpets.cache.unavailable").increment();
+            log.warn("music_cache redis_unavailable bypass_seconds={}", props.getRetryDelay().toSeconds());
+        }
     }
 
     private Duration ttl(CacheCategory category, Object value) {

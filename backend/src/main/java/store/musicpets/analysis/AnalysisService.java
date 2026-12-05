@@ -1,5 +1,7 @@
 package store.musicpets.analysis;
 
+import io.micrometer.core.instrument.MeterRegistry;
+
 import store.musicpets.concurrency.SingleFlight;
 import store.musicpets.genre.UserVectorService;
 import store.musicpets.lastfm.LastfmService;
@@ -53,6 +55,7 @@ public class AnalysisService {
     private final TasteCommentService taste;
     private final RecommendationService recommendations;
     private final AnalysisStorage storage;
+    private final MeterRegistry metrics;
     private final RecentTracks recentTracks = new RecentTracks(Duration.ofMinutes(10), 100, Clock.systemUTC());
     private record Work(Long userId, String analysisId, String stage) {}
     private final SingleFlight<Work, AnalysisResult> runs = new SingleFlight<>();
@@ -66,7 +69,8 @@ public class AnalysisService {
     }
 
     public AnalysisService(SpotifyService spotify, LastfmService lastfm, UserVectorService vectors,
-                           MatchService matches, TasteCommentService taste, RecommendationService recommendations, AnalysisStorage storage) {
+                           MatchService matches, TasteCommentService taste, RecommendationService recommendations,
+                           AnalysisStorage storage, MeterRegistry metrics) {
         this.spotify = spotify;
         this.lastfm = lastfm;
         this.vectors = vectors;
@@ -74,6 +78,7 @@ public class AnalysisService {
         this.taste = taste;
         this.recommendations = recommendations;
         this.storage = storage;
+        this.metrics = metrics;
     }
 
     /** 펫 매칭까지 끝낸 결과를 저장해 돌려준다. AI 해설과 추천 아티스트는 대기 상태로 남는다. */
@@ -286,9 +291,12 @@ public class AnalysisService {
     }
 
     private void logTiming(String runId, String stage, String outcome, long started) {
+        long elapsed = System.nanoTime() - started;
+        String result = Thread.currentThread().isInterrupted() ? "cancelled" : outcome;
+        metrics.timer("musicpets.analysis.stage", "stage", stage, "outcome", result)
+                .record(elapsed, TimeUnit.NANOSECONDS);
         log.info("analysis_timing run_id={} stage={} outcome={} elapsed_ms={}",
-                runId, stage, Thread.currentThread().isInterrupted() ? "cancelled" : outcome,
-                TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
+                runId, stage, result, TimeUnit.NANOSECONDS.toMillis(elapsed));
     }
 
     private void logOptionalTimeout(String runId, String stage, RuntimeException error) {

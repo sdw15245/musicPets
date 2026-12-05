@@ -76,6 +76,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // 컨테이너 오류 페이지 재전달에는 JWT 인증이 없어, 막으면 원래 상태 코드가 401로 바뀐다.
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET, "/actuator/prometheus").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/posts", "/api/posts/{id}", "/api/posts/{postId}/comments").permitAll()
                 .requestMatchers(
                     "/api/auth/csrf", "/api/auth/refresh", "/api/auth/logout",

@@ -11,6 +11,7 @@ function request(path, init = {}) {
 test('Nginx is reachable but does not expose management or frontend routes', async () => {
   assert.equal((await request('/healthz')).status, 200)
   assert.equal((await request('/actuator/health/readiness')).status, 404)
+  assert.equal((await request('/actuator/prometheus')).status, 404)
   assert.equal((await request('/')).status, 404)
 })
 

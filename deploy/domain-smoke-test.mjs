@@ -14,6 +14,7 @@ test('custom API domain serves the public API and protects private routes', asyn
   await posts.json()
   assert.equal((await request('/api/me')).status, 401)
   assert.equal((await request('/actuator/health/readiness')).status, 404)
+  assert.equal((await request('/actuator/prometheus')).status, 404)
 })
 
 test('CORS permits credentialed frontend requests and rejects unrelated origins', async () => {

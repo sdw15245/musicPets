@@ -39,7 +39,8 @@ class AnalysisServiceTest {
     private final AnalysisStorage storage = mock(AnalysisStorage.class);
     private final RecommendationService recommendations = new RecommendationService(spotify, lastfm);
     private final AnalysisService service = new AnalysisService(spotify, lastfm,
-            new UserVectorService(normalization), new MatchService(), taste, recommendations, storage);
+            new UserVectorService(normalization), new MatchService(), taste, recommendations, storage,
+            new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
 
     @BeforeEach
     void setup() {

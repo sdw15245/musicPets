@@ -1,0 +1,77 @@
+prometheus.scrape "backend" {
+  targets = [{"__address__" = "backend:8080", "instance" = "musicpets-backend"}]
+  job_name = "musicpets-backend"
+  metrics_path = "/actuator/prometheus"
+  scrape_interval = "30s"
+  scrape_timeout = "8s"
+  forward_to = [prometheus.relabel.backend.receiver]
+}
+
+prometheus.relabel "backend" {
+  rule {
+    source_labels = ["__name__"]
+    regex = "up|http_server_requests_seconds_(count|sum|bucket)|http_client_requests_seconds_(count|sum)|musicpets_.*|jvm_memory_(used|max)_bytes|hikaricp_connections_(active|pending|max)"
+    action = "keep"
+  }
+  forward_to = [prometheus.remote_write.cloud.receiver]
+}
+
+prometheus.exporter.unix "host" {
+  procfs_path = "/host/proc"
+  sysfs_path = "/host/sys"
+  set_collectors = ["cpu", "meminfo", "diskstats"]
+}
+
+prometheus.scrape "host" {
+  targets = prometheus.exporter.unix.host.targets
+  scrape_interval = "60s"
+  forward_to = [prometheus.relabel.host.receiver]
+}
+
+prometheus.relabel "host" {
+  rule {
+    source_labels = ["__name__"]
+    regex = "node_cpu_seconds_total|node_memory_Mem(Available|Total)_bytes|node_disk_(read_bytes_total|written_bytes_total)"
+    action = "keep"
+  }
+  forward_to = [prometheus.remote_write.cloud.receiver]
+}
+
+prometheus.exporter.redis "cache" {
+  redis_addr = "redis://redis:6379"
+  connection_timeout = "3s"
+}
+
+prometheus.scrape "redis" {
+  targets = prometheus.exporter.redis.cache.targets
+  scrape_interval = "60s"
+  forward_to = [prometheus.relabel.redis.receiver]
+}
+
+prometheus.relabel "redis" {
+  rule {
+    source_labels = ["__name__"]
+    regex = "redis_up|redis_memory_used_bytes"
+    action = "keep"
+  }
+  forward_to = [prometheus.remote_write.cloud.receiver]
+}
+
+prometheus.remote_write "cloud" {
+  external_labels = {service = "musicpets", environment = "production"}
+  endpoint {
+    url = sys.env("GC_PROM_URL")
+    basic_auth {
+      username = sys.env("GC_PROM_USER")
+      password_file = "/run/secrets/metrics_token"
+    }
+    queue_config {
+      max_shards = 2
+    }
+  }
+  wal {
+    truncate_frequency = "1h"
+    min_keepalive_time = "5m"
+    max_keepalive_time = "2h"
+  }
+}

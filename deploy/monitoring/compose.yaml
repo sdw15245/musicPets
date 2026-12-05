@@ -1,0 +1,39 @@
+name: musicpets-monitoring
+services:
+  alloy:
+    image: grafana/alloy:v1.22.0
+    hostname: musicpets-collector
+    restart: unless-stopped
+    command:
+      - run
+      - --storage.path=/var/lib/alloy
+      - --server.http.listen-addr=127.0.0.1:12345
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    environment:
+      GC_PROM_URL: ${GC_PROM_URL:?Set the Grafana Cloud remote write endpoint}
+      GC_PROM_USER: ${GC_PROM_USER:?Set the numeric metrics username}
+      GOMEMLIMIT: 96MiB
+      GOMAXPROCS: "1"
+    mem_limit: 160m
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+    secrets: [metrics_token]
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}
+
+networks:
+  default:
+    external: true
+    name: ${MUSICPETS_NETWORK:-musicpets-production_default}
+volumes:
+  alloy-data:
+secrets:
+  metrics_token:
+    file: ${GC_PROM_TOKEN_FILE:?Set the metrics token file path}

@@ -63,7 +63,7 @@ test('the mobile feed action clears the tabs and desktop restores the header men
   await expect(menu.getByRole('link', { name: '커뮤니티' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('article').first()).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, 700))
-  const compose = page.getByRole('button', { name: '빠르게 한 곡 올리기' })
+  const compose = page.getByRole('button', { name: '오늘의 한 곡 올리기' })
   await expect(compose).toBeVisible()
   const box = await compose.boundingBox()
   expect(box!.y + box!.height).toBeLessThan((await menu.boundingBox())!.y)

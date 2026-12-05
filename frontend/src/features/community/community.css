@@ -291,8 +291,6 @@
   line-height: var(--seed-line-height-t3);
 }
 
-.community-compose-fab, .community-compose-fab[hidden] { display: none; }
-
 /* ── Post card ────────────────────────────────────────── */
 .community-posts {
   display: grid;
@@ -804,10 +802,8 @@
   .community-analyze-action { display: inline-flex; align-items: center; gap: var(--seed-dimension-x1); flex-shrink: 0; color: var(--seed-color-fg-brand); font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); }
   .community-analyze-action .community-icon { width: 14px; height: 14px; }
 
-  .community-feedheading { gap: var(--seed-dimension-x3); padding-bottom: var(--seed-dimension-x3); }
-  .community-feedheading > div { flex: 1 1 9rem; }
+  .community-feedheading { padding-bottom: var(--seed-dimension-x3); }
   .community-feedheading h1 { font: var(--mp-type-section-title); text-wrap: balance; }
-  .community-feedheading > button { min-height: 44px; padding-inline: var(--seed-dimension-x3); }
 
   .community-filterbar {
     display: flex;
@@ -837,6 +833,7 @@
     background: currentColor;
   }
   .community-filterbar .community-sort {
+    margin-inline-start: auto;
     min-height: 44px;
     padding-inline: 4px;
     gap: 2px;
@@ -849,7 +846,6 @@
   .community-search-control.is-expanded { flex-basis: 100%; padding-block: 4px; }
 
   .community-compose-fab {
-    display: block;
     position: fixed;
     z-index: 40;
     right: calc(var(--seed-dimension-x4) + env(safe-area-inset-right));

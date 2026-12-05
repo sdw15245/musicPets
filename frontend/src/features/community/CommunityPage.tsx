@@ -16,7 +16,6 @@ import { useAuthStore } from '../auth/useAuthStore'
 import { useHeaderSession } from '../auth/useHeaderSession'
 import { useProfile } from '../profile/useProfile'
 import CommunityIcon from './CommunityIcon'
-import { useFloatingComposer } from './useFloatingComposer'
 import CommunitySearch from './CommunitySearch'
 import PostCard from './PostCard'
 import ShareComposer from './ShareComposer'
@@ -39,9 +38,6 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
   const { analysis, pending: analysisPending, failed: analysisFailed } = useCurrentAnalysisState()
   const { member } = useHeaderSession()
   const composerTriggerRef = useRef<HTMLButtonElement>(null)
-  const floatingTriggerRef = useRef<HTMLButtonElement>(null)
-  const showFloatingComposer = useFloatingComposer(composerTriggerRef)
-  const openedFromFloating = useRef(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedPet = canFilter ? getPet(searchParams.get('pet')) : undefined
   const filterPet = requestedPet ?? pet
@@ -105,11 +101,12 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
     setComposer(current => ({ key: (current?.key ?? 0) + 1, open: true }))
   }
 
-  const restoreComposerFocus = () => {
-    const floating = floatingTriggerRef.current
-    const trigger = openedFromFloating.current && floating?.getClientRects().length ? floating : composerTriggerRef.current
-    trigger?.focus()
-    openedFromFloating.current = false
+  const composerProps = {
+    ref: composerTriggerRef,
+    onClick: openComposer,
+    'aria-label': '오늘의 한 곡 올리기',
+    'aria-haspopup': 'dialog' as const,
+    'aria-expanded': !!composer?.open || loginOpen,
   }
 
   const closeComposer = () => {
@@ -152,7 +149,7 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
         <main className="community-feed">
           {view !== 'discover' && <Link className="community-return-link" to="/mypage"><IconArrowLeftLine size={16} aria-hidden="true" /> 내 프로필</Link>}
           <div className="community-feedheading"><div><h1>{view === 'mine' ? '내 글' : '오늘, 어떤 음악 들었어요?'}</h1></div>
-            <Button ref={composerTriggerRef} variant="brandSolid" onClick={() => { openedFromFloating.current = false; openComposer() }} aria-label="오늘의 한 곡 올리기" aria-haspopup="dialog" aria-expanded={composer?.open ?? false}>한 곡 올리기</Button>
+            {!mobileFeed && <Button {...composerProps} variant="brandSolid">한 곡 올리기</Button>}
           </div>
           {/* The sidebar card is hidden on phones; keep the way into analysis visible there. */}
           {/* Unless the tab was signed in, show it at once instead of late, where it pushed the feed down. */}
@@ -161,12 +158,11 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
             <span className="community-analyze-copy"><strong>내 음악 펫은?</strong><span>청취 기록으로 나와 닮은 펫을 찾아보세요.</span></span>
             <span className="community-analyze-action">분석하기<CommunityIcon name="arrow" /></span>
           </Link>}
-          {/* Filters that cannot work yet are replaced by how to unlock them, not shown disabled. */}
           <div className="community-filterbar">{canFilter ? <RadioChipGroup className="seed-feed-filters" aria-label="취향 필터" value={filter} onValueChange={(value) => setFilter(value as PetFilter)}>
             <RadioChip value="all" inputProps={{ 'aria-label': '전체 음악' }}><RadioChipLabel>{mobileFeed ? '전체' : '전체 음악'}</RadioChipLabel></RadioChip>
             <RadioChip value="same" inputProps={{ 'aria-label': samePetLabel }}><RadioChipLabel>{mobileFeed ? requestedPet?.name ?? '같은 펫' : samePetLabel}</RadioChipLabel></RadioChip>
             <RadioChip value="other"><RadioChipLabel>다른 펫</RadioChipLabel></RadioChip>
-          </RadioChipGroup> : <p className="seed-feed-filters community-filter-locked">{signedIn ? '음악 취향을 분석하면 펫별로 음악을 둘러볼 수 있어요.' : '로그인하고 분석하면 펫별로 음악을 둘러볼 수 있어요.'}</p>}
+          </RadioChipGroup> : (signedIn || !mobileFeed) && <p className="seed-feed-filters community-filter-locked">{signedIn ? '음악 취향을 분석하면 펫별로 음악을 둘러볼 수 있어요.' : '로그인하고 분석하면 펫별로 음악을 둘러볼 수 있어요.'}</p>}
             <FeedSortMenu value={sort} onChange={setSort} quiet={mobileFeed} />
               <CommunitySearch owner={signedIn ? profile.owner : null} inputRef={searchInputRef} value={searchInput} onSearch={updateSearch} onValueChange={value => {
                   setSearchDraft(current => current.pending ? { ...current, value } : { query, value, pending: false })
@@ -196,20 +192,20 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
               asset={<CommunityIcon name={query ? 'search' : 'music'} />}
               title={query ? '검색 결과가 없어요' : filter !== 'all' ? '이 취향의 공유곡이 아직 없어요' : view === 'mine' ? '아직 공유한 음악이 없어요' : '첫 번째 음악을 들려주세요'}
               description={query ? '다른 단어로 검색하거나 검색어를 지워보세요.' : filter !== 'all' ? '다른 취향의 음악도 둘러보세요.' : '좋아하는 곡과 짧은 이야기를 남겨보세요.'}
-              actions={<Button onClick={query ? clearSearch : filter !== 'all' ? () => setFilter('all') : openComposer}>{query ? '검색어 지우기' : filter !== 'all' ? '전체 음악 둘러보기' : signedIn ? '한 곡 올리기' : '로그인하고 한 곡 올리기'}</Button>} />)}
+              actions={query ? <Button onClick={clearSearch}>검색어 지우기</Button>
+                : filter !== 'all' ? <Button onClick={() => setFilter('all')}>전체 음악 둘러보기</Button>
+                : !mobileFeed && <Button onClick={openComposer}>{signedIn ? '한 곡 올리기' : '로그인하고 한 곡 올리기'}</Button>} />)}
           </div>
           {feed.hasNextPage && <Button loading={feed.isFetchingNextPage} disabled={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>음악 더 보기</Button>}
         </main>
 
       </div>
-      <div className="community-compose-fab" hidden={!showFloatingComposer}>
-        <FloatingActionButton.Root ref={floatingTriggerRef} extended aria-label="빠르게 한 곡 올리기"
-          aria-haspopup="dialog" aria-expanded={composer?.open || loginOpen || false}
-          onClick={() => { openedFromFloating.current = true; openComposer() }}>
+      {mobileFeed && <div className="community-compose-fab">
+        <FloatingActionButton.Root {...composerProps} extended>
           <FloatingActionButton.Icon svg={<IconPlusLine />} /><FloatingActionButton.Label>한 곡 올리기</FloatingActionButton.Label>
         </FloatingActionButton.Root>
-      </div>
-      {composer && <ShareComposer key={composer.key} open={composer.open} initialPost={composer.post} initialTrack={composer.track} authorName={profile.name} pet={getPet(profile.avatarSlug)} onClose={closeComposer} onPublish={publish} onExitComplete={restoreComposerFocus} />}
+      </div>}
+      {composer && <ShareComposer key={composer.key} open={composer.open} initialPost={composer.post} initialTrack={composer.track} authorName={profile.name} pet={getPet(profile.avatarSlug)} onClose={closeComposer} onPublish={publish} onExitComplete={() => composerTriggerRef.current?.focus()} />}
       <AlertDialog.Root open={loginOpen} onOpenChange={setLoginOpen}>
         <Portal><AlertDialog.Positioner><AlertDialog.Backdrop /><AlertDialog.Content>
           <AlertDialog.Header><AlertDialog.Title>로그인하고 함께해요</AlertDialog.Title><AlertDialog.Description>로그인하면 글과 댓글을 쓰고 공감할 수 있어요.</AlertDialog.Description></AlertDialog.Header>

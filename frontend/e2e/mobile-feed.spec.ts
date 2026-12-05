@@ -16,10 +16,14 @@ test('the compact mobile toolbar keeps filters, sort and search reachable', asyn
   for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 844 })
     await expect(sort).toBeVisible()
-    const title = await page.getByRole('heading', { level: 1 }).boundingBox()
-    const compose = await page.getByRole('button', { name: '오늘의 한 곡 올리기' }).boundingBox()
-    expect(compose!.x).toBeGreaterThanOrEqual(title!.x + title!.width)
-    expect(compose!.y).toBeLessThan(title!.y + title!.height)
+    const compose = page.getByRole('button', { name: /한 곡 올리기/ })
+    await expect(compose).toHaveCount(1)
+    await expect(compose).toBeInViewport()
+    const tabs = await page.getByRole('navigation', { name: '메인 메뉴' }).boundingBox()
+    const button = await compose.boundingBox()
+    const gap = tabs!.y - button!.y - button!.height
+    expect(gap).toBeGreaterThanOrEqual(0)
+    expect(gap).toBeLessThan(32)
     const controls = await Promise.all([filters, sort, search].map(control => control.boundingBox()))
     for (const box of controls) expect(box!.height).toBeGreaterThanOrEqual(44)
     const targets = await filters.locator('label').evaluateAll(labels => labels.map(label => {

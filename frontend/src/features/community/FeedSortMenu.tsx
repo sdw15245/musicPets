@@ -15,7 +15,8 @@ type SortProps = { value: FeedSort; onChange: (value: FeedSort) => void; quiet?:
 export default function FeedSortMenu({ value, onChange, quiet }: SortProps) {
   const { open, onOpenChange, triggerRef, contentRef } = useMenuFocus()
   const label = options.find(option => option.value === value)!.label
-  return <Menu.Root size="responsive" placement="bottom-end" gutter={8} open={open} onOpenChange={onOpenChange}>
+  // Keep focus changes inside the floating menu from scrolling the feed on touch selection.
+  return <Menu.Root size="responsive" placement="bottom-end" strategy="fixed" gutter={8} open={open} onOpenChange={onOpenChange}>
     <Menu.Trigger asChild ref={triggerRef}>
       <Button className="community-sort" size="medium" variant={quiet ? 'ghost' : 'neutralWeak'} aria-label={`정렬: ${label}`}>
         {label}<IconChevronDownLine size={16} aria-hidden="true" />

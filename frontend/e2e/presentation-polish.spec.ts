@@ -66,13 +66,12 @@ for (const scenario of ['first', 'different-period', 'unavailable']) {
   })
 }
 
-test('saved results reveal chart bars once per visit and respect reduced motion', async ({ page }) => {
+test('saved genre bars are static and the popularity marker respects reduced motion', async ({ page }) => {
   await signedInPreview(page)
   await page.route('**/api/analysis/latest', route => route.fulfill({ json: current }))
   await page.route('**/api/analysis/history', route => route.fulfill({ json: [] }))
   await page.goto('/result')
-  // Genre bars pour in with a rippling edge; the popularity marker slides along its axis.
-  for (const [selector, animation] of [['.genre-explorer', 'genre-result-in, liquid-ripple, liquid-calm'], ['.popularity-summary', 'popularity-marker-in']]) {
+  for (const [selector, animation] of [['.genre-explorer', 'none'], ['.popularity-summary', 'popularity-marker-in']]) {
     const chart = page.locator(selector)
     await chart.scrollIntoViewIfNeeded()
     await expect(chart.locator('.genre-fill').first()).toHaveCSS('animation-name', animation)

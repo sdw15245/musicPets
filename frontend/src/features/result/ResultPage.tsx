@@ -49,7 +49,7 @@ function ResultContent({ data, onRestart }: { data: AnalysisResult; onRestart: (
     <div className="result-details-grid" data-pet={data.character?.slug}>
       <RecommendationsSection data={data} retry={retry} save={save} limit={limit} onRestart={onRestart} />
       <div className="result-listening-details">
-        <GenreExplorer vector={data.genres.vector} trackCount={data.genres.trackCount} previous={differentPeriod ? undefined : previous} differentPeriod={differentPeriod} />
+        <GenreExplorer vector={data.genres.vector} trackCount={data.genres.trackCount} animate={reveal} previous={differentPeriod ? undefined : previous} differentPeriod={differentPeriod} />
         <PopularitySummary data={data} />
       </div>
     </div>

@@ -93,29 +93,13 @@
 .profile-meter-cap { margin: var(--seed-dimension-x2) 0; font: var(--mp-type-caption); }
 .genre-track { display: block; height: 8px; border-radius: var(--seed-radius-full); background: var(--mp-canvas-strong); overflow: hidden; }
 .genre-fill { display: block; height: 100%; background: var(--pet-accent); border-radius: inherit; }
-/*
- * Liquid bars (a "liquid" or "wave" progress bar) for the match meter and the genre shares. When a bar
- * first fills, its leading edge is a water surface: the ripple runs fast and slows down while the swell
- * dies away to a flat end, about two seconds in all. Genre bars also pour a little past their share and
- * sway back, with a fainter back wave out of phase. Pure CSS: a sine-wave SVG mask on the end of the fill
- * (one wavelength, x = 6 + 4 sin(2πy / 24)); `--liquid-wave` is the width of that rippling end.
- */
+/* The sine-wave mask gives the match and genre meters a rippling edge. */
 @property --liquid-wave { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .analysis-overview, .genre-explorer {
   --liquid-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='24'%3E%3Cpath d='M0 0L6 0L7.04 1L8 2L8.83 3L9.46 4L9.86 5L10 6L9.86 7L9.46 8L8.83 9L8 10L7.04 11L6 12L4.96 13L4 14L3.17 15L2.54 16L2.14 17L2 18L2.14 19L2.54 20L3.17 21L4 22L4.96 23L6 24L0 24Z'/%3E%3C/svg%3E");
 }
 .genre-explorer .genre-track { position: relative; height: 12px; }
 .genre-explorer .genre-fill { position: relative; width: var(--genre-share); }
-.genre-explorer .genre-track::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--genre-share);
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--pet-accent) 35%, var(--mp-canvas-strong));
-  opacity: 0;
-  transform-origin: left;
-}
 .reco-empty { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--seed-dimension-x4); padding-block: var(--seed-dimension-x4); }
 .reco-empty > div { flex: 1 1 230px; }
 .reco-empty p { margin: 0; }
@@ -206,15 +190,8 @@
   .genre-explorer[data-animate="true"][data-revealed="true"] .genre-fill {
     -webkit-mask: linear-gradient(#000 0 0) left / calc(100% - var(--liquid-wave) + 1px) 100% no-repeat, var(--liquid-edge) right 0 top 0 / var(--liquid-wave) 24px repeat-y;
     mask: linear-gradient(#000 0 0) left / calc(100% - var(--liquid-wave) + 1px) 100% no-repeat, var(--liquid-edge) right 0 top 0 / var(--liquid-wave) 24px repeat-y;
-    animation: genre-result-in 900ms linear var(--genre-delay) both, liquid-ripple 2.4s cubic-bezier(.25, .55, .35, 1) var(--genre-delay) both,
-      liquid-calm 2.4s ease-out var(--genre-delay) both;
-  }
-  .genre-explorer[data-animate="true"][data-revealed="true"] .genre-track::before {
-    -webkit-mask: linear-gradient(#000 0 0) left / calc(100% - var(--liquid-wave) + 1px) 100% no-repeat, var(--liquid-edge) right 0 top 12px / var(--liquid-wave) 24px repeat-y;
-    mask: linear-gradient(#000 0 0) left / calc(100% - var(--liquid-wave) + 1px) 100% no-repeat, var(--liquid-edge) right 0 top 12px / var(--liquid-wave) 24px repeat-y;
-    translate: 4px 0;
-    animation: genre-result-in 900ms linear var(--genre-delay) both, liquid-ripple-back 2.4s cubic-bezier(.25, .55, .35, 1) var(--genre-delay) both,
-      liquid-calm 2.4s ease-out var(--genre-delay) both, liquid-swell 2.4s ease-out var(--genre-delay) both;
+    animation: genre-result-in 600ms cubic-bezier(.2, .65, .35, 1) var(--genre-delay) both,
+      genre-ripple 360ms ease-out calc(var(--genre-delay) + 380ms) both;
   }
   .genre-fill { transform-origin: left; }
 }
@@ -226,26 +203,22 @@
 }
 @keyframes result-line-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes result-content-in { from { opacity: .4; } to { opacity: 1; } }
-/* Pours a little past the share, sways back once and comes to rest. */
 @keyframes genre-result-in {
-  0% { transform: scaleX(0); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
-  45% { transform: scaleX(1.05); animation-timing-function: ease-in-out; }
-  65% { transform: scaleX(.98); animation-timing-function: ease-in-out; }
-  82% { transform: scaleX(1.008); animation-timing-function: ease-in-out; }
-  100% { transform: scaleX(1); }
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes genre-ripple {
+  from { --liquid-wave: 0px; mask-position: left top, right 0 top 0; }
+  35% { --liquid-wave: 5px; }
+  to { --liquid-wave: 0px; mask-position: left top, right 0 top 24px; }
 }
 /* Four wavelengths over one decelerating run: quick ripples at first, slowing as the water settles. */
 @keyframes liquid-ripple {
   from { -webkit-mask-position: left top, right 0 top 0; mask-position: left top, right 0 top 0; }
   to { -webkit-mask-position: left top, right 0 top 96px; mask-position: left top, right 0 top 96px; }
 }
-@keyframes liquid-ripple-back {
-  from { -webkit-mask-position: left top, right 0 top 12px; mask-position: left top, right 0 top 12px; }
-  to { -webkit-mask-position: left top, right 0 top -84px; mask-position: left top, right 0 top -84px; }
-}
 /* The swell holds briefly, then dies away to a flat end. */
 @keyframes liquid-calm { 0%, 25% { --liquid-wave: 12px; } 100% { --liquid-wave: 0px; } }
-@keyframes liquid-swell { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes popularity-marker-in { from { width: 0; } }
 .taste-reading-lines { display: grid; gap: var(--seed-dimension-x3); }
 .taste-reading-loading-text { font: var(--mp-type-caption); color: var(--seed-color-fg-neutral-muted); }

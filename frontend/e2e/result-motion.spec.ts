@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/analysis/history/motion-result', route => route.fulfill({ json: record }))
 })
 
-test('pet reveal runs only for new results; charts reveal once on each visit', async ({ page }) => {
+test('new genre bars fill once while saved and historical bars appear immediately', async ({ page }) => {
   await page.goto('/analyze')
   await expect(page).toHaveURL(/\/result$/)
   await expect(page.locator('.analysis-pet')).toHaveCSS('animation-name', 'pet-stage-lights')
@@ -25,7 +25,8 @@ test('pet reveal runs only for new results; charts reveal once on each visit', a
   const genres = page.getByRole('region', { name: '청취 기록의 장르 분석' })
   await genres.scrollIntoViewIfNeeded()
   await expect(genres).toHaveAttribute('data-revealed', 'true')
-  await expect(genres.locator('.genre-fill').first()).toHaveCSS('animation-name', /^genre-result-in, liquid-ripple, liquid-calm$/)
+  await expect(genres.locator('.genre-fill').first()).toHaveCSS('animation-name', 'genre-result-in, genre-ripple')
+  await expect(genres.locator('.genre-fill').first()).toHaveCSS('animation-duration', '0.6s, 0.36s')
   await genres.locator('.genre-fill').first().evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)))
   await page.evaluate(() => {
     document.querySelector('.genre-fill')!.addEventListener('animationstart', () => {
@@ -38,9 +39,10 @@ test('pet reveal runs only for new results; charts reveal once on each visit', a
   await page.reload()
   await expect(page.locator('.analysis-pet')).toHaveCSS('animation-name', 'none')
   await genres.scrollIntoViewIfNeeded()
-  await expect(page.locator('.genre-fill').first()).toHaveCSS('animation-name', /^genre-result-in, liquid-ripple, liquid-calm$/)
+  await expect(genres.locator('.genre-fill').first()).toHaveCSS('animation-name', 'none')
   await page.goto('/history/motion-result')
   await expect(page.locator('.analysis-pet')).toHaveCSS('animation-name', 'none')
+  await expect(genres.locator('.genre-fill').first()).toHaveCSS('animation-name', 'none')
 })
 
 test('reduced motion shows the complete result without decorative animation', async ({ page }) => {

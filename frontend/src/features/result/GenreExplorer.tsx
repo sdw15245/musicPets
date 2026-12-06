@@ -22,7 +22,7 @@ const genreInfo: Record<string, [string, string]> = {
   'j-pop': ['J-Pop', '다채로운 편곡과 서정적인 멜로디를 탐험해보세요.'],
 }
 
-export default function GenreExplorer({ vector, trackCount, animate = true, previous, differentPeriod = false }: {
+export default function GenreExplorer({ vector, trackCount, animate = false, previous, differentPeriod = false }: {
   vector: Record<string, number>; trackCount: number; animate?: boolean; previous?: AnalysisResult; differentPeriod?: boolean
 }) {
   const { sectionRef, revealed } = useRevealOnView(animate)

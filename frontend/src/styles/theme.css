@@ -32,6 +32,7 @@
   --mp-canvas: #f6f5f2;
   --mp-canvas-strong: #eceae5;
   --mp-ink-subtle: #8c857c;
+  --mp-unread: var(--seed-color-fg-neutral);
   --mp-hairline: color-mix(in srgb, var(--seed-color-fg-neutral) 8%, transparent);
 }
 

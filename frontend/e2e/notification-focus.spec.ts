@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
 
 test('reply notification shows context and opens the target thread beyond page zero', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/api/notifications/unread-count', route => route.fulfill({ json: { count: 1 } }))
   await page.route('**/api/notifications?*', route => route.fulfill({ json: {
     items: [{ id: '1', actor: '밤산책', avatarSlug: 'mochi', kind: 'REPLY', postId: '1', commentId: '101',
       postPreview: 'Everything · 검정치마', commentPreview: '그 앨범의 다른 곡도 좋아요.', createdAt: '2026-11-07T00:00:00Z', read: false }],
@@ -26,6 +27,8 @@ test('reply notification shows context and opens the target thread beyond page z
   const notification = page.locator('.notification-link')
   await expect(notification).toContainText('Everything · 검정치마')
   await expect(notification).toContainText('그 앨범의 다른 곡도 좋아요.')
+  const unreadColor = await notification.locator('.notification-dot-unread').evaluate(dot => getComputedStyle(dot).backgroundColor)
+  await expect(page.locator('.notification-dot')).toHaveCSS('background-color', unreadColor)
   await notification.click()
   await expect(page).toHaveURL(/comment=101/)
   const target = page.locator('#comment-1-101')

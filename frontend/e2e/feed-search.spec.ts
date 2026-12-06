@@ -2,6 +2,23 @@ import { expect, test } from './test'
 import { mockPlayers, signedInPreview } from './community-fixture'
 import { samplePosts } from './community-data'
 
+test('empty popular searches can change sort or clear only the query', async ({ page }) => {
+  await signedInPreview(page)
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.route(/\/api\/posts\?/, route => route.fulfill({ json: { items: [], page: 0, hasMore: false } }))
+  await page.goto('/community?filter=same&sort=popular&q=산책')
+  const empty = page.getByRole('heading', { name: '‘산책’에 대한 인기순 검색 결과가 없어요' })
+  await expect(empty).toBeVisible()
+  await page.getByRole('button', { name: '최신순으로 보기' }).click()
+  await expect(page).toHaveURL(url => !url.searchParams.has('sort') && url.searchParams.get('q') === '산책' && url.searchParams.get('filter') === 'same')
+  await expect(page.getByText('검색 결과가 없어요', { exact: true })).toBeVisible()
+  await page.goBack()
+  await expect(empty).toBeVisible()
+  await page.getByRole('button', { name: '검색어 지우기', exact: true }).click()
+  await expect(page).toHaveURL(url => !url.searchParams.has('q') && url.searchParams.get('sort') === 'popular' && url.searchParams.get('filter') === 'same')
+  await expect(page.getByText('지금 보여줄 인기글이 없어요')).toBeVisible()
+})
+
 test('submitted search, sort and pet filter survive profile navigation, back and reload', async ({ page }) => {
   await signedInPreview(page)
   await mockPlayers(page)

@@ -273,6 +273,12 @@
   .community-filterbar:has(.community-search-control.is-expanded) { grid-template-columns: auto minmax(0, 1fr); }
 }
 
+.community-empty-search {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
 .community-search-summary {
   display: flex;
   align-items: center;

@@ -65,6 +65,7 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
 
   const feed = usePosts(view, canFilter ? filter : 'all', requestedPet?.slug, sort, query)
   const posts = feed.data?.pages.flatMap(page => page.items) ?? []
+  const empty = !feed.isPending && !feed.isError && posts.length === 0
   const { save, remove, like, pendingLikeIds, likePost } = usePostMutations()
 
   const updateSearch = (value: string) => {
@@ -170,7 +171,10 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
                 }} />
 
           </div>
-          {query && <div className="community-search-summary" role="status"><span>‘{query}’ 검색 결과</span><Button size="small" variant="ghost" onClick={clearSearch}>검색 초기화</Button></div>}
+          {query && <div className={empty && sort === 'popular' ? 'sr-only' : 'community-search-summary'} role="status">
+            <span>‘{query}’ 검색 결과{empty && ' 0건'}</span>
+            {!empty && <Button size="small" variant="ghost" onClick={clearSearch}>검색 초기화</Button>}
+          </div>}
           {filter !== 'all' && filterPet && <p className="community-filterhint">{filter === 'same' ? `${filterPet.name}와 같은 펫을 가진 사람들의 음악이에요.` : `${filterPet.name}와 다른 펫의 음악을 만나보세요.`}</p>}
           {feed.isPending && <MusicListSkeleton label="음악을 불러오고 있어요." />}
           {feed.isError && <RequestErrorNotice error={feed.error} action={blocked => <Button loading={feed.isFetching} disabled={feed.isFetching || blocked} onClick={() => void feed.refetch()}>다시 불러오기</Button>}>글 목록을 불러오지 못했어요.</RequestErrorNotice>}
@@ -183,17 +187,23 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
               onEdit={() => { if (post.own) setComposer(current => ({ key: (current?.key ?? 0) + 1, open: true, post })) }}
               deleting={remove.isPending && remove.variables === post.id}
               onDelete={() => deletePost(post.id)} />)}
-            {!feed.isPending && !feed.isError && !posts.length && (sort === 'popular' ? <ResultSection
+            {empty && query && <ResultSection
+              size="medium" className="community-empty-search" asset={<CommunityIcon name="search" />}
+              title={sort === 'popular' ? `‘${query}’에 대한 인기순 검색 결과가 없어요` : '검색 결과가 없어요'}
+              description={sort === 'popular' ? '인기순에는 최근 7일 안에 올라와 공감을 받은 글만 보여요.' : '다른 단어로 검색하거나 검색어를 지워보세요.'}
+              primaryActionProps={{ children: '검색어 지우기', variant: 'brandSolid', onClick: clearSearch }}
+              secondaryActionProps={sort === 'popular' ? { children: '최신순으로 보기', onClick: () => setSort('latest') } : undefined}
+            />}
+            {empty && !query && (sort === 'popular' ? <ResultSection
               size="medium" asset={<CommunityIcon name="music" />}
               title="지금 보여줄 인기글이 없어요"
               description="최근 7일 안에 올라와 공감을 받은 글이 여기에 표시돼요."
               actions={<Button onClick={() => setSort('latest')}>최신 글 보기</Button>} /> : <ResultSection
               size="medium"
-              asset={<CommunityIcon name={query ? 'search' : 'music'} />}
-              title={query ? '검색 결과가 없어요' : filter !== 'all' ? '이 취향의 공유곡이 아직 없어요' : view === 'mine' ? '아직 공유한 음악이 없어요' : '첫 번째 음악을 들려주세요'}
-              description={query ? '다른 단어로 검색하거나 검색어를 지워보세요.' : filter !== 'all' ? '다른 취향의 음악도 둘러보세요.' : '좋아하는 곡과 짧은 이야기를 남겨보세요.'}
-              actions={query ? <Button onClick={clearSearch}>검색어 지우기</Button>
-                : filter !== 'all' ? <Button onClick={() => setFilter('all')}>전체 음악 둘러보기</Button>
+              asset={<CommunityIcon name="music" />}
+              title={filter !== 'all' ? '이 취향의 공유곡이 아직 없어요' : view === 'mine' ? '아직 공유한 음악이 없어요' : '첫 번째 음악을 들려주세요'}
+              description={filter !== 'all' ? '다른 취향의 음악도 둘러보세요.' : '좋아하는 곡과 짧은 이야기를 남겨보세요.'}
+              actions={filter !== 'all' ? <Button onClick={() => setFilter('all')}>전체 음악 둘러보기</Button>
                 : !mobileFeed && <Button onClick={openComposer}>{signedIn ? '한 곡 올리기' : '로그인하고 한 곡 올리기'}</Button>} />)}
           </div>
           {feed.hasNextPage && <Button loading={feed.isFetchingNextPage} disabled={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>음악 더 보기</Button>}

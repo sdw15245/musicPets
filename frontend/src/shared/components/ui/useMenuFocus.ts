@@ -11,7 +11,12 @@ export function useMenuFocus() {
     let cancelled = false
     const frame = requestAnimationFrame(async () => {
       await Promise.all((contentRef.current?.getAnimations() ?? []).map(animation => animation.finished.catch(() => {})))
-      if (!cancelled && restore.current) { triggerRef.current?.focus({ preventScroll: true }); restore.current = false }
+      if (cancelled || !restore.current) return
+      restore.current = false
+      const focused = document.activeElement
+      if (!focused || focused === document.body || contentRef.current?.contains(focused)) {
+        triggerRef.current?.focus({ preventScroll: true })
+      }
     })
     return () => { cancelled = true; cancelAnimationFrame(frame) }
   }, [open])

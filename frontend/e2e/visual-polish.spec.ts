@@ -34,6 +34,73 @@ for (const member of [false, true]) {
   })
 }
 
+for (const width of [1440, 834, 390]) {
+  test(`feed tools return below the header on upward scroll at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 })
+    await mockPlayers(page)
+    await page.goto('/community')
+    await expect(page.getByRole('article').first()).toBeVisible()
+    const tools = page.locator('.community-filterbar')
+    const header = page.getByRole('banner')
+    const scroll = (dy: number) => page.evaluate(delta => window.scrollBy({ top: delta, behavior: 'instant' }), dy)
+    const offset = () => tools.evaluate(el => el.getBoundingClientRect().top - document.querySelector('header')!.getBoundingClientRect().bottom)
+    await scroll(680)
+    await expect(tools).not.toBeInViewport()
+    await expect(page.locator('.community-petcard')).not.toBeInViewport()
+    await scroll(-12)
+    await expect(tools).not.toBeInViewport()
+    await scroll(-20)
+    await expect.poll(offset).toBeCloseTo(0, 0)
+    await page.getByRole('button', { name: /^정렬:/ }).click()
+    await scroll(80)
+    await expect.poll(offset).toBeCloseTo(0, 0)
+    await page.keyboard.press('Escape')
+    await header.click({ position: { x: 1, y: 1 } })
+    if (width === 1440) {
+      await tools.getByRole('textbox').focus()
+      await scroll(40)
+      await expect.poll(offset).toBeCloseTo(0, 0)
+      await header.click({ position: { x: 1, y: 1 } })
+    }
+    await scroll(80)
+    await expect(tools).not.toBeInViewport()
+  })
+}
+
+for (const width of [390, 834, 1440]) {
+  test(`personal feed card stays alongside posts and filters keep their position at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 })
+    await signedInPreview(page, 'sulk-cat')
+    await mockPlayers(page)
+    await page.goto('/community')
+    const bar = page.locator('.community-filterbar')
+    const card = page.locator('.community-petcard')
+    await expect(page.getByRole('article').first()).toBeVisible()
+    for (const top of [320, 680]) {
+      await page.evaluate(y => window.scrollTo({ top: y, behavior: 'instant' }), top)
+      if (width >= 768) {
+        await expect(card).toBeInViewport({ ratio: 1 })
+        const gap = () => card.evaluate(el => el.getBoundingClientRect().top - document.querySelector('header')!.getBoundingClientRect().bottom)
+        await expect.poll(gap).toBeCloseTo(12, 0)
+      } else await expect(card).toBeHidden()
+    }
+    await page.evaluate(() => window.scrollBy({ top: -32, behavior: 'instant' }))
+    await expect(bar).toBeInViewport()
+    if (width >= 768) await expect(card).toBeInViewport({ ratio: 1 })
+    else await expect(card).toBeHidden()
+    const bounds = () => bar.locator('.seed-chip__root').evaluateAll(items => items.map(el => {
+      const { x, y, width } = el.getBoundingClientRect()
+      return [x, y, width]
+    }))
+    const initial = await bounds()
+    for (const index of [1, 2, 0]) {
+      await bar.locator('.seed-chip__root').nth(index).click()
+      await expect(bar.getByRole('radio').nth(index)).toBeChecked()
+      expect(await bounds()).toEqual(initial)
+    }
+  })
+}
+
 test('visitors see undiscovered pets desaturated while detailed stories stay locked', async ({ page }) => {
   await page.goto('/')
   const card = page.getByRole('button', { name: '멜로 자세히 보기', exact: true })

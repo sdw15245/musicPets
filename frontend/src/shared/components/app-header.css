@@ -6,10 +6,15 @@
 .notification-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: var(--seed-radius-full); background: var(--mp-unread); box-shadow: 0 0 0 2px var(--seed-color-bg-layer-default); }
 .app-header .landing-nav-account { margin: 0; }
 /* One sub-navigation for the taste pages: a segmented control, as in most commercial dashboards. */
+/* Reserve the same width when a tab or feed filter changes the page height. */
+html:has(.result-page) { scrollbar-gutter: stable; }
+@media (min-width: 768px) {
+  html:has(.community-page) { scrollbar-gutter: stable; }
+}
 .taste-nav { display: inline-flex; gap: var(--seed-dimension-x1); max-width: 100%; margin: var(--seed-dimension-x6) 0 var(--seed-dimension-x8); padding: var(--seed-dimension-x1); overflow-x: auto; border-radius: var(--seed-radius-full); background: var(--mp-canvas-strong); scrollbar-width: none; }
 .taste-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--seed-dimension-x4); border-radius: var(--seed-radius-full); color: var(--seed-color-fg-neutral-muted); font: var(--mp-type-label); text-decoration: none; white-space: nowrap; transition: background-color var(--seed-duration-d3) var(--seed-timing-function-easing), color var(--seed-duration-d3) var(--seed-timing-function-easing); }
 .taste-nav a:hover { color: var(--seed-color-fg-neutral); }
-.taste-nav a[aria-current] { color: var(--seed-color-fg-neutral); background: var(--seed-color-bg-layer-default); box-shadow: 0 1px 3px rgb(20 18 14 / 10%); font-weight: var(--seed-font-weight-bold); }
+.taste-nav a[aria-current] { color: var(--seed-color-fg-neutral); background: var(--seed-color-bg-layer-default); box-shadow: 0 1px 3px rgb(20 18 14 / 10%); }
 /* With viewport-fit=cover, landscape cutouts can also overlap wide layouts. */
 body { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
 .app-header-surface { padding-top: env(safe-area-inset-top); }

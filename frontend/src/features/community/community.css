@@ -60,16 +60,11 @@
 
 /* ── Sidebar pet card (wide screens) ──────────────────── */
 .community-sidebar {
-  position: sticky;
-  top: 28px;
   display: flex;
   flex-direction: column;
   gap: var(--seed-dimension-x4);
   width: 100%;
   height: auto;
-  max-height: calc(100dvh - 56px);
-  overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 .community-petcard {
@@ -79,6 +74,10 @@
   background: var(--mp-canvas);
   box-shadow: none;
   text-align: center;
+}
+.community-sidebar[data-personal-pet] {
+  position: sticky;
+  top: calc(var(--feed-header-height) + var(--seed-dimension-x3));
 }
 
 .community-petportrait {
@@ -163,8 +162,7 @@
   min-width: 0;
 }
 
-/* Same corner as the search and sort toolbar below it, whose right edge it shares. */
-.community-feedheading > button { flex-shrink: 0; border-radius: var(--seed-radius-r3); }
+.community-compose-tool { grid-area: compose; justify-self: end; white-space: nowrap; border-radius: var(--seed-radius-r3); }
 
 .community-feedheading h1 {
   font: var(--mp-type-screen-title);
@@ -181,15 +179,25 @@
 }
 
 .community-filterbar {
+  position: sticky;
+  z-index: 5;
+  background: var(--seed-color-bg-layer-default);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 200px auto;
-  grid-template-areas: "filters search sort";
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 200px) auto auto;
+  grid-template-areas: "filters search sort compose";
   align-items: center;
   gap: var(--seed-dimension-x3) var(--seed-dimension-x2);
-  padding-bottom: var(--seed-dimension-x3);
+  padding-block: var(--seed-dimension-x2) var(--seed-dimension-x3);
+}
+.community-filterbar:is([data-revealed], :has(.community-search input:focus, :focus-visible, .community-sort[aria-expanded="true"], input[aria-expanded="true"])) {
+  top: var(--feed-header-height);
 }
 
 .community-filterbar > .seed-feed-filters { grid-area: filters; min-width: 0; }
+.community-feed:has([role="radiogroup"]) .community-posts {
+  min-height: calc(100svh - var(--feed-header-height, 0px));
+  align-content: start;
+}
 .community-filter-locked { align-self: center; color: var(--ink-soft); font: var(--mp-type-caption); }
 
 .seed-feed-filters {
@@ -198,10 +206,6 @@
   gap: var(--seed-dimension-x2);
 }
 
-/*
- * Search and sort read as one toolbar: the same filled pill, height and corner, side by side, with the sort's
- * edge on the same line as the "한 곡 올리기" button above.
- */
 .community-sort {
   grid-area: sort;
   justify-self: end;
@@ -265,12 +269,11 @@
 }
 
 @container (max-width: 620px) {
-  .community-filterbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "filters filters" "sort search"; }
+  .community-filterbar { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "filters filters filters" "sort search compose"; }
   .community-sort { justify-self: start; }
   .community-search-toggle { display: inline-flex; }
   .community-search-control:not(.is-expanded) .community-search { display: none; }
   .community-search-control.has-value .community-search-toggle { display: none; }
-  .community-filterbar:has(.community-search-control.is-expanded) { grid-template-columns: auto minmax(0, 1fr); }
 }
 
 .community-empty-search {
@@ -819,7 +822,7 @@
     color: var(--seed-color-fg-neutral-muted);
   }
   .community-filterbar .seed-chip__label { padding: 0; color: inherit; }
-  .community-filterbar .seed-feed-filters [data-checked] { color: var(--seed-color-fg-neutral); font-weight: var(--seed-font-weight-bold); }
+  .community-filterbar .seed-feed-filters [data-checked] { color: var(--seed-color-fg-neutral); }
   .community-filterbar .seed-chip__root[data-checked]::after {
     content: "";
     position: absolute;

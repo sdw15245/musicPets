@@ -36,7 +36,7 @@ test('a swipe pauses rotation and a tap resumes it without moving a mouse', asyn
   await page.clock.pauseAt(now)
   await page.goto('/')
   const preview = page.getByRole('region', { name: '음악 펫 결과 예시' })
-  await expect(preview.getByRole('img', { name: '멜로' })).toBeVisible()
+  await expect(preview.getByRole('img', { name: '리토' })).toBeVisible()
   await page.screenshot({ path: info.outputPath('home-autoplay.png'), animations: 'disabled' })
   const touch = await page.context().newCDPSession(page)
   // A zero-duration gesture looks like a fling to Chrome, which consumes the next tap.
@@ -44,16 +44,16 @@ test('a swipe pauses rotation and a tap resumes it without moving a mouse', asyn
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 275, y: 220 }], timestamp: end - 0.4 })
   await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 95, y: 230 }], timestamp: end - 0.1 })
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  await expect(preview.getByRole('img', { name: '루바' })).toBeVisible()
+  await expect(preview.getByRole('img', { name: '멜로' })).toBeVisible()
   await preview.locator('.preview-pet').evaluate(async pet => {
     await Promise.all(pet.getAnimations().map(animation => animation.finished))
   })
   await page.clock.runFor(6000)
-  await expect(preview.getByRole('img', { name: '루바' })).toBeVisible()
+  await expect(preview.getByRole('img', { name: '멜로' })).toBeVisible()
   await preview.getByRole('button', { name: '자동 전환 시작하기' }).tap()
   await expect(preview.getByRole('button', { name: '자동 전환 멈추기' })).toBeVisible()
   await page.clock.runFor(5000)
-  await expect(preview.getByRole('img', { name: '코다' })).toBeVisible()
+  await expect(preview.getByRole('img', { name: '루바' })).toBeVisible()
 })
 
 test('the mobile feed action clears the tabs and desktop restores the header menu', async ({ page }) => {

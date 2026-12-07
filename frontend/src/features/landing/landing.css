@@ -50,7 +50,7 @@
 
 /* The three badges follow the card edge, with a shallower arc on narrow desktops. */
 .hero-genre-chips { display: none; }
-@media (min-width: 1024px) and (not (any-pointer: coarse)) {
+@media (min-width: 1024px) {
   .hero-genre-chips {
     position: absolute;
     inset-block: 0;
@@ -202,6 +202,26 @@
 }
 @media (max-width: 960px) {
   .music-hero { gap: var(--seed-dimension-x8); }
+}
+@media (768px <= width < 1024px) {
+  .music-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 49%); }
+  .hero-genre-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--seed-dimension-x2);
+    margin-bottom: var(--seed-dimension-x4);
+    pointer-events: none;
+  }
+  .hero-genre-chips .hero-genre-chip {
+    position: static;
+    translate: none;
+    animation: none;
+  }
+}
+@media (min-width: 768px) and (any-pointer: coarse) {
+  .hero-result-preview .preview-carousel-controls button,
+  .hero-result-preview .preview-pager-item { min-width: 44px; min-height: 44px; }
 }
 @media (360px <= width <= 767px) {
   .remodeled-landing > :is(main, footer) { --mp-page-gutter: var(--seed-dimension-x5); }

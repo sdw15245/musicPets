@@ -1,6 +1,10 @@
 import { expect, test } from './test'
 import { signedInPreview } from './community-fixture'
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/analysis/history', route => route.fulfill({ json: [] }))
+})
+
 const record = {
   id: 'pet-story', analyzedAt: '2026-11-09T00:00:00Z',
   genres: { vector: { pop: .4, indie: .28, electronic: .12, rock: .1, 'r-and-b': .1 }, trackCount: 20, tagCount: 30, unmappedTags: [], timeRange: 'short_term' },
@@ -37,7 +41,7 @@ test('opening the pet story leaves the pet portrait where it stood', async ({ pa
     })
     const closed = await place()
     await overview.getByText('멜로의 이야기').click()
-    await expect(overview.getByText('멜로의 방에는')).toBeVisible()
+    await expect(overview.getByText('잠깐, 여기 한 번만 더.')).toBeVisible()
     expect(await place(), `${width}px`).toEqual(closed)
   }
 })

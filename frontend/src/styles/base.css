@@ -375,4 +375,5 @@ button:disabled {
 .pet-story[open] summary::after { rotate: -135deg; margin-top: 3px; }
 .pet-story summary:hover { color: var(--seed-color-fg-neutral); }
 .pet-story summary:focus-visible { outline: 2px solid var(--seed-color-stroke-focus-ring); outline-offset: 2px; }
+.pet-story p, .pet-detail-body p { white-space: pre-line; }
 .pet-story p { max-width: 64ch; margin: var(--seed-dimension-x2) 0; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }

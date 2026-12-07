@@ -21,6 +21,8 @@ test('collection portraits stay anchored when a story opens and closes', async (
       image.getBoundingClientRect().top - image.closest('.pet-collection-row')!.getBoundingClientRect().top))
     const before = await offsets()
     await row.getByText('펫 이야기', { exact: true }).click()
+    await expect(row.getByText('꽂힌 후렴은 무한 반복')).toBeVisible()
+    await expect(row.locator('.pet-story p')).toHaveCSS('white-space', 'pre-line')
     await expect(row.getByText(characters[0].story, { exact: true })).toBeVisible()
     const open = await offsets()
     open.forEach((top, index) => expect(Math.abs(top - before[index])).toBeLessThanOrEqual(1))

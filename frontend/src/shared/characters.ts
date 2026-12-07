@@ -8,7 +8,9 @@ export { currentCharacterText } from './characterCatalog'
 const images = import.meta.glob<string>('../assets/characters/*.webp', { eager: true, import: 'default', query: '?no-inline' })
 const image = (slug: string, size: 192 | 640) => images[`../assets/characters/${slug}-${size}.webp`]
 
-export const characters = catalog.map(pet => ({
+// Lead with Rito in the UI while preserving the matching catalog's order.
+const displayCatalog = [...catalog.filter(pet => pet.slug === 'sulk-cat'), ...catalog.filter(pet => pet.slug !== 'sulk-cat')]
+export const characters = displayCatalog.map(pet => ({
   ...pet,
   imageUrl: image(pet.slug, 640) ?? pet.imageUrl,
   /** For avatars and thumbnails up to 96 CSS px. */

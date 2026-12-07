@@ -3,26 +3,27 @@ import { expect, test } from './test'
 for (const hasTouch of [true, false]) {
   test.describe(hasTouch ? 'touch tablet' : 'desktop', () => {
     test.use({ hasTouch })
-    test('landing genre chips follow the input device at the same width', async ({ page }) => {
+    test('landing genre chips follow the displayed pet on wide and compact screens', async ({ page }) => {
       await page.setViewportSize({ width: 1366, height: 1024 })
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.goto('/')
       const chips = page.locator('.hero-genre-chips')
       await expect(page.getByRole('list', { name: '대표 장르' })).toBeVisible()
-      if (hasTouch) {
-        await expect(chips).toBeHidden()
-        await page.setViewportSize({ width: 1024, height: 1366 })
-        await expect(chips).toBeHidden()
-      } else {
+      const badges = chips.locator('.hero-genre-chip')
+      const preview = page.locator('.taste-preview')
+      const genres = preview.locator('.preview-genres li > span:first-child')
+      await expect(preview.getByRole('heading', { name: '리토' })).toBeVisible()
+      for (const width of [1366, 1024, 834, 768]) {
+        await page.setViewportSize({ width, height: 1024 })
         await expect(chips).toBeVisible()
-        const badges = chips.locator('.hero-genre-chip')
-        const genres = page.locator('.preview-genres li > span:first-child')
         await expect(badges).toHaveCount(3)
         await expect(badges).toHaveText(await genres.allTextContents())
-        await page.getByRole('button', { name: '다음 펫 보기' }).click()
-        await expect(page.getByRole('img', { name: '루바', exact: true }).first()).toBeVisible()
-        await expect(badges).toHaveText(await genres.allTextContents())
       }
+      await preview.getByRole('button', { name: '다음 펫 보기' }).click()
+      await expect(preview.getByRole('heading', { name: '멜로' })).toBeVisible()
+      await expect(badges).toHaveText(await genres.allTextContents())
+      await page.setViewportSize({ width: 390, height: 844 })
+      await expect(chips).toBeHidden()
     })
   })
 }
@@ -67,6 +68,6 @@ test('the narrow landing keeps analysis, carousel and navigation available', asy
   await expect(page.locator('.music-hero-actions').getByRole('link', { name: '내 음악 취향 분석하기' })).toHaveAttribute('href', '/analyze')
   const preview = page.getByRole('region', { name: '음악 펫 결과 예시' })
   await preview.getByRole('button', { name: '다음 펫 보기' }).click()
-  await expect(preview.getByRole('img', { name: '루바', exact: true })).toBeVisible()
+  await expect(preview.getByRole('img', { name: '멜로', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

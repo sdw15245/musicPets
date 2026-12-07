@@ -11,7 +11,8 @@ const steps = [
   { n: 2, t: '내 취향을 알아봐요', d: '어떤 장르를 즐기는지 살펴보고,\n다음에 들을 곡도 추천받아요.', icon: IconBarchartSquareLine },
   { n: 3, t: '닮은 펫을 만나요', d: '내 음악 취향과\n가장 가까운 펫을 찾아요.', icon: IconPawprintLine },
 ] as const
-const example = characters[0]
+// The listening-history example shows a pop and indie playlist.
+const example = characters.find(pet => pet.slug === 'mochi') ?? characters[0]
 const exampleGenres = Object.entries(example.vector).sort((a, b) => b[1] - a[1]).slice(0, 3)
 
 function HowItWorksSection() {

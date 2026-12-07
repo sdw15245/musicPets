@@ -1,3 +1,4 @@
+import characters from '../../shared/characters.json' with { type: 'json' }
 import { readFile } from 'node:fs/promises'
 import { expect, test } from './test'
 import { mockAuth } from './auth-fixture'
@@ -5,13 +6,14 @@ import { mockAuth } from './auth-fixture'
 const result = {
   id: 'share-result', analyzedAt: '2026-10-29T00:00:00Z',
   genres: { vector: { pop: .5, indie: .3, electronic: .2 }, unmappedTags: [], tagCount: 10, trackCount: 20 },
-  character: { slug: 'mochi', name: '멜로', description: '아늑한 몽상가', imageUrl: '/characters/mochi.png', score: .92 },
+  character: { slug: 'mochi', name: '멜로', description: characters[0].description, imageUrl: '/characters/mochi.png', score: .92 },
   profile: { mainstream: 60, obscurity: 40, comment: '편안한 멜로디를 즐겨 들어요.' },
   recommendations: [], recommendationsAvailable: true, warnings: [],
 }
 
 test.beforeEach(async ({ page }) => {
   await mockAuth(page, 'test-access')
+  await page.route('**/api/analysis/history', route => route.fulfill({ json: [] }))
   await page.route('**/api/me', route => route.fulfill({ json: { id: 1, spotifyId: 'test', displayName: 'Test', email: '' } }))
   await page.route('**/api/analysis/latest', route => route.fulfill({ json: result }))
 })
@@ -241,13 +243,13 @@ test('saved interpretation is shared and the pet story is separate from personal
   await expect(page.locator('.analysis-identity').getByText(result.character.description, { exact: true })).toBeVisible()
   await expect(page.getByText(result.profile.comment, { exact: true })).toBeVisible()
   await page.getByText('멜로의 이야기', { exact: true }).click()
-  await expect(page.getByText(/멜로의 방에는 좋아하는 노래/)).toBeVisible()
+  await expect(page.getByText(characters[0].story)).toBeVisible()
   await page.getByRole('button', { name: '결과 공유하기', exact: true }).click()
   await expect(page.getByRole('img', { name: /취향 해설이 담긴 음악 취향 공유 이미지/ })).toBeVisible()
   const drawn = await page.evaluate(() => (window as Window & { __sharedText: string[] }).__sharedText.join('\n'))
   expect(drawn).toContain(result.profile.comment)
   expect(drawn).toContain(result.character.description)
-  expect(drawn).not.toContain('멜로의 방에는')
+  expect(drawn).not.toContain(characters[0].story.split('\n')[0])
 })
 
 test('expanding the pet story keeps the portrait anchored on desktop and mobile', async ({ page }) => {
@@ -264,7 +266,7 @@ test('expanding the pet story keeps the portrait anchored on desktop and mobile'
     })
     const before = await position()
     await page.getByText('멜로의 이야기', { exact: true }).click()
-    await expect(page.getByText(/멜로의 방에는 좋아하는 노래/)).toBeVisible()
+    await expect(page.getByText(characters[0].story)).toBeVisible()
     const expanded = await position()
     expect(Math.abs(expanded.x - before.x)).toBeLessThanOrEqual(1)
     expect(Math.abs(expanded.y - before.y)).toBeLessThanOrEqual(1)

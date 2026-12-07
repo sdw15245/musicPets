@@ -127,8 +127,7 @@ export default function TastePreview({ analysis, mobile, onShow }: TastePreviewP
     {pet ? <div key={pet.slug} className="preview-pet">
       <div className="pet-stage preview-stage"><img className="pet-photo" src={catalogPet?.imageUrl ?? pet.imageUrl} alt={pet.name} width={640} height={640} /></div>
       <div className="preview-identity">
-        {mobile ? <p className="preview-pet-label">{analysis ? '나의 음악 펫' : '음악 펫 예시'}</p>
-          : showCarousel && <p className="preview-pet-label">나를 닮은 음악 펫</p>}
+        {mobile && <p className="preview-pet-label">{analysis ? '나의 음악 펫' : '음악 펫 예시'}</p>}
         <div className="preview-name-row">
           <h2>{pet.name}</h2>
           {showCarousel && <p className="preview-pet-description">{example.description}</p>}

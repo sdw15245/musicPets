@@ -1,5 +1,31 @@
 import { expect, test } from './test'
 
+test('the introduction keeps its position while the preview loads and when reloading mid-page', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  let finishRefresh!: () => void
+  const pending = new Promise<void>(resolve => { finishRefresh = resolve })
+  await page.route('**/api/auth/refresh', async route => {
+    await pending
+    await route.fallback()
+  })
+  await page.goto('/')
+  await expect(page.locator('.taste-preview-placeholder')).toBeVisible()
+  const title = page.locator('#intro h2')
+  const titleTop = () => title.evaluate(element => element.getBoundingClientRect().top)
+  const pendingTop = await titleTop()
+  finishRefresh()
+  await expect(page.locator('.preview-pager')).toBeVisible()
+  expect(Math.abs(await titleTop() - pendingTop)).toBeLessThan(1)
+
+  await title.evaluate(element => element.scrollIntoView({ behavior: 'instant', block: 'center' }))
+  const restoredTop = await titleTop()
+  await page.reload()
+  await expect(page.locator('.how-step').first()).toHaveCSS('opacity', '1')
+  await expect(page.locator('.how-step').first()).toHaveCSS('animation-name', 'none')
+  await expect.poll(async () => Math.abs(await titleTop() - restoredTop)).toBeLessThan(1)
+})
+
 for (const hasTouch of [true, false]) {
   test.describe(hasTouch ? 'touch tablet' : 'desktop', () => {
     test.use({ hasTouch })

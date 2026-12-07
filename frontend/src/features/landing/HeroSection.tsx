@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Skeleton, useBreakpointValue } from '@seed-design/react'
+import { Skeleton } from '@seed-design/react'
+import { useMobileViewport } from '../../shared/useMobileViewport'
 import Button from '../../shared/components/ui/Button'
 import TastePreview, { type ShownTaste } from '../../shared/components/TastePreview'
 import HeroGenreChips from './HeroGenreChips'
@@ -14,7 +15,7 @@ interface HeroSectionProps {
 function HeroSection({ onNavigate, presentation }: HeroSectionProps) {
   const { personal, analysis, loadingPreview, failed, footnote, actionTo, actionLabel, prefetchAction } = presentation
   const [shown, setShown] = useState<ShownTaste | null>(null)
-  const mobile = useBreakpointValue({ base: true, md: false })
+  const mobile = useMobileViewport()
   // Only a card on screen has a pet to echo; placeholders leave the hero neutral.
   const echo = loadingPreview || failed ? null : shown
   const copy = (

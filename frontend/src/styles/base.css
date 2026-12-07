@@ -212,23 +212,6 @@ button:disabled {
   opacity: .5;
 }
 
-.reveal {
-  opacity: 0;
-  transform: translateY(var(--seed-dimension-x2));
-  transition: opacity var(--seed-duration-d4) var(--seed-timing-function-enter),
-    transform var(--seed-duration-d4) var(--seed-timing-function-enter);
-}
-
-.reveal.is-visible {
-  opacity: 1;
-  transform: none;
-}
-
-.reveal:focus-within {
-  opacity: 1;
-  transform: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -247,10 +230,6 @@ button:disabled {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
-  }
-  .reveal {
-    opacity: 1;
-    transform: none;
   }
 }
 

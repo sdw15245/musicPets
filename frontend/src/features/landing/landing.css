@@ -35,6 +35,28 @@
   padding-block: var(--seed-dimension-x12) var(--seed-dimension-x16);
 }
 .music-hero-copy { min-width: 0; }
+@media (min-width: 768px) {
+  .music-hero-copy { align-self: start; padding-top: clamp(64px, 9vw, 120px); }
+  .hero-result-preview {
+    display: grid;
+    align-items: start;
+    align-self: start;
+    container-type: inline-size;
+  }
+  /* Reserve the portrait plus room for the pet name, genre rows and carousel controls. */
+  .hero-result-preview::before, .hero-result-preview > .taste-preview { grid-area: 1 / 1; }
+  .hero-result-preview::before {
+    content: "";
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    box-sizing: content-box;
+    padding-bottom: 16rem;
+    pointer-events: none;
+  }
+  @container (max-width: 360px) {
+    .hero-result-preview::before { aspect-ratio: 1; }
+  }
+}
 .music-hero h1 {
   margin: 0 0 var(--seed-dimension-x3);
   font: var(--mp-type-display);
@@ -126,6 +148,10 @@
 .remodeled-landing .wf-sub { color: var(--seed-color-fg-neutral-muted); font: var(--mp-type-article-body); }
 .steps-section { background: var(--mp-canvas); }
 .characters-section { background: var(--seed-color-bg-layer-default); }
+@media (min-width: 768px) {
+  .characters-section .section-head .wf-sub { max-width: none; }
+  .characters-section .wf-sub > span { display: block; }
+}
 
 /* Pet catalog: portrait-first cards, three across, the sixth slot invites you to find yours. */
 .character-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--seed-dimension-x5); }
@@ -204,13 +230,16 @@
   .music-hero { gap: var(--seed-dimension-x8); }
 }
 @media (768px <= width < 1024px) {
+  .cta-section .wf-sub { min-block-size: 2lh; }
   .music-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 49%); }
+  .hero-result-preview { padding-top: calc(var(--seed-line-height-t5) + 2 * var(--seed-dimension-x1_5) + var(--seed-dimension-x4)); }
   .hero-genre-chips {
+    position: absolute;
+    inset: 0 0 auto;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--seed-dimension-x2);
-    margin-bottom: var(--seed-dimension-x4);
     pointer-events: none;
   }
   .hero-genre-chips .hero-genre-chip {
@@ -218,6 +247,9 @@
     translate: none;
     animation: none;
   }
+}
+@media (max-width: 479px) {
+  .music-hero-copy > p:not(.hero-footnote) { min-block-size: 2lh; }
 }
 @media (min-width: 768px) and (any-pointer: coarse) {
   .hero-result-preview .preview-carousel-controls button,

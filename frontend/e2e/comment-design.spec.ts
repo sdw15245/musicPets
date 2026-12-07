@@ -15,6 +15,7 @@ for (const width of [1440, 390]) {
     await input.fill('늦은 저녁에 듣기 좋은 곡이네요. 기타 소리가 특히 좋아요.')
     await post.getByRole('button', { name: '댓글 등록', exact: true }).click()
     const root = post.locator('.comment-list > .post-comment').first()
+    await expect(post.locator('.comment-list:not(:empty) + .comment-composer')).toHaveCSS('margin-top', '0px')
     const more = root.getByRole('button', { name: '댓글 더보기', exact: true }).first()
     await expect(more).toBeVisible()
     await expect(root.getByRole('button', { name: '댓글 수정', exact: true })).toHaveCount(0)

@@ -149,15 +149,7 @@
   font: var(--mp-type-caption);
 }
 
-/*
- * Entrance: steps 1 → 2 → 3 rise in order the first time the flow scrolls into view (data-revealed in
- * HowItWorksSection). Each connector draws toward the next step, and step 2's genre bars fill as it lands.
- * Reduced motion skips all of it and shows the finished layout.
- */
-/*
- * Timing: a 400ms gap keeps the three steps readable as a sequence (a 50–100ms list stagger reads as one block),
- * and 700ms with ease-out-cubic keeps each large card's rise visible; the whole flow settles in about 1.5s.
- */
+/* On first entry, fade in each step in place and draw its connector and genre bars. */
 @media (prefers-reduced-motion: no-preference) {
   .how-flow { --how-step-gap: 400ms; --how-ease: cubic-bezier(.22, .61, .36, 1); }
   .how-flow[data-revealed="false"] .how-step { opacity: 0; }
@@ -175,7 +167,7 @@
   .how-flow[data-revealed="true"] .how-genre-preview li:nth-child(2) > div > span { animation-delay: calc(var(--how-step-gap) + 450ms); }
   .how-flow[data-revealed="true"] .how-genre-preview li:nth-child(3) > div > span { animation-delay: calc(var(--how-step-gap) + 550ms); }
 }
-@keyframes how-step-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes how-step-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes how-connector-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes how-bar-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 

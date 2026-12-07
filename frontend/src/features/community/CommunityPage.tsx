@@ -5,7 +5,8 @@ import RequestErrorNotice from '../../shared/components/ui/RequestErrorNotice'
 import { useSuccessNotice } from '../../shared/components/ui/useSuccessNotice'
 import { RadioChipGroup, RadioChip, RadioChipLabel } from '../../shared/components/ui/RadioChip'
 import Button from '../../shared/components/ui/Button'
-import { AlertDialog, FloatingActionButton, Portal, useBreakpointValue } from '@seed-design/react'
+import { AlertDialog, FloatingActionButton, Portal, ResponsivePair } from '@seed-design/react'
+import { useMobileViewport } from '../../shared/useMobileViewport'
 import { IconPlusLine } from '@karrotmarket/react-monochrome-icon'
 import { ResultSection } from 'seed-design/ui/result-section'
 import FeedSortMenu, { type FeedSort } from './FeedSortMenu'
@@ -32,7 +33,7 @@ interface ContentProps {
 }
 
 function CommunityContent({ profile, initialTrack }: ContentProps) {
-  const mobileFeed = useBreakpointValue({ base: true, md: false })
+  const mobileFeed = useMobileViewport()
   const toolbarRef = useFeedToolbar()
   const filtersStart = useRef<HTMLDivElement>(null)
   const { signedIn } = profile
@@ -169,11 +170,11 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
           </Link>}
           <div ref={filtersStart} aria-hidden="true" />
           <div className="community-filterbar" ref={toolbarRef}>{canFilter ? <RadioChipGroup className="seed-feed-filters" aria-label="취향 필터" value={filter} onValueChange={(value) => setFilter(value as PetFilter)}>
-            <RadioChip value="all" inputProps={{ 'aria-label': '전체 음악' }}><RadioChipLabel>{mobileFeed ? '전체' : '전체 음악'}</RadioChipLabel></RadioChip>
-            <RadioChip value="same" inputProps={{ 'aria-label': samePetLabel }}><RadioChipLabel>{mobileFeed ? requestedPet?.name ?? '같은 펫' : samePetLabel}</RadioChipLabel></RadioChip>
-            <RadioChip value="other"><RadioChipLabel>다른 펫</RadioChipLabel></RadioChip>
+            <RadioChip variant="outlineWeak" value="all" inputProps={{ 'aria-label': '전체 음악' }}><RadioChipLabel>{mobileFeed ? '전체' : '전체 음악'}</RadioChipLabel></RadioChip>
+            <RadioChip variant="outlineWeak" value="same" inputProps={{ 'aria-label': samePetLabel }}><RadioChipLabel>{mobileFeed ? requestedPet?.name ?? '같은 펫' : samePetLabel}</RadioChipLabel></RadioChip>
+            <RadioChip variant="outlineWeak" value="other"><RadioChipLabel>다른 펫</RadioChipLabel></RadioChip>
           </RadioChipGroup> : (signedIn || !mobileFeed) && <p className="seed-feed-filters community-filter-locked">{signedIn ? '음악 취향을 분석하면 펫별로 음악을 둘러볼 수 있어요.' : '로그인하고 분석하면 펫별로 음악을 둘러볼 수 있어요.'}</p>}
-            <FeedSortMenu value={sort} onChange={setSort} quiet={mobileFeed} />
+            <FeedSortMenu value={sort} onChange={setSort} />
               <CommunitySearch owner={signedIn ? profile.owner : null} inputRef={searchInputRef} value={searchInput} onSearch={updateSearch} onValueChange={value => {
                   setSearchDraft(current => current.pending ? { ...current, value } : { query, value, pending: false })
                   if (!value.trim() && query) updateSearch('')
@@ -230,8 +231,10 @@ function CommunityContent({ profile, initialTrack }: ContentProps) {
         <Portal><AlertDialog.Positioner><AlertDialog.Backdrop /><AlertDialog.Content>
           <AlertDialog.Header><AlertDialog.Title>로그인하고 함께해요</AlertDialog.Title><AlertDialog.Description>로그인하면 글과 댓글을 쓰고 공감할 수 있어요.</AlertDialog.Description></AlertDialog.Header>
           <AlertDialog.Footer>
-            <AlertDialog.Action asChild><Button>계속 둘러보기</Button></AlertDialog.Action>
-            <Button asChild variant="brandSolid"><Link to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}>Spotify 연결하기</Link></Button>
+            <ResponsivePair gap="x2">
+              <AlertDialog.Action asChild><Button>계속 둘러보기</Button></AlertDialog.Action>
+              <Button asChild variant="brandSolid"><Link to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}>Spotify 연결하기</Link></Button>
+            </ResponsivePair>
           </AlertDialog.Footer>
         </AlertDialog.Content></AlertDialog.Positioner></Portal>
       </AlertDialog.Root>

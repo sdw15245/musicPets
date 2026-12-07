@@ -209,6 +209,8 @@
 .community-sort {
   grid-area: sort;
   justify-self: end;
+  min-height: 44px;
+  padding-inline: var(--seed-dimension-x2);
   gap: var(--seed-dimension-x1);
   border-radius: var(--seed-radius-r3);
   white-space: nowrap;
@@ -590,6 +592,7 @@
   border-top: 1px solid var(--seed-color-stroke-neutral-muted);
 }
 .comment-composer > .comment-form { margin: 0; }
+.comment-list:not(:empty) + .comment-composer { margin-top: 0; }
 
 .comment-form {
   display: grid;
@@ -832,7 +835,6 @@
   }
   .community-filterbar .community-sort {
     margin-inline-start: auto;
-    min-height: 44px;
     padding-inline: 4px;
     gap: 2px;
     font: var(--mp-type-caption);
@@ -850,7 +852,7 @@
     bottom: calc(var(--seed-dimension-x4) + var(--mp-tab-space));
   }
   /* While typing a comment or search, the keyboard lifts the button onto the field being edited. */
-  .community-page:has(:is(textarea, input[type="text"], input:not([type])):focus) .community-compose-fab { display: none; }
+  .community-page:has(.comment-form:focus-within, :is(textarea, input[type="text"], input:not([type])):focus) .community-compose-fab { display: none; }
 
   .community-post { padding: var(--seed-dimension-x4); }
   .post-caption-link { display: block; color: inherit; min-height: 44px; }

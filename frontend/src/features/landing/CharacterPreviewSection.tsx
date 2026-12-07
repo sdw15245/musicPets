@@ -29,7 +29,8 @@ function CharacterPreviewSection({ presentation }: { presentation: LandingPresen
           </div>
           <div>
             <p className="wf-sub">
-              펫마다 좋아하는 음악이 달라요. 내 취향과 닮은 펫을 만나면 그 펫의 이야기가 열려요.
+              펫마다 좋아하는 음악이 달라요.{' '}
+              <span>내 취향과 닮은 펫을 만나면 그 펫의 이야기가 열려요.</span>
             </p>
           </div>
         </div>

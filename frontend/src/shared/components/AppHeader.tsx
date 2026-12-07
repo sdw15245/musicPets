@@ -1,4 +1,5 @@
-import { Icon, Skeleton, useBreakpointValue } from '@seed-design/react'
+import { Icon, Skeleton } from '@seed-design/react'
+import { useMobileViewport } from '../useMobileViewport'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -53,7 +54,7 @@ export default function AppHeader({ children, pending = false }: { children?: Re
   const { pathname, search } = useLocation()
   const unread = useUnreadCount(!pending)
   const tasteActive = ['/result', '/history', '/pets'].some(path => pathname === path || pathname.startsWith(path + '/'))
-  const mobile = useBreakpointValue({ base: true, md: false })
+  const mobile = useMobileViewport()
   const activeTab = tasteActive ? '/result' : pathname.startsWith('/community/') ? '/community' : pathname
   const detailList = pathname.startsWith('/community/posts/') ? '/community' : pathname.startsWith('/history/') ? '/history' : null
   const header = <header className="app-header-surface">

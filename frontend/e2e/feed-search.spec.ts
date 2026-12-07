@@ -53,6 +53,18 @@ test('empty community gives guests a login action and members a writing action',
   await page.goto('/community')
   await page.getByRole('button', { name: '로그인하고 한 곡 올리기', exact: true }).click()
   await expect(page.getByRole('alertdialog')).toContainText('로그인하고 함께해요')
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    const dialog = page.getByRole('alertdialog')
+    await expect.poll(async () => {
+      const first = await dialog.getByRole('button', { name: '계속 둘러보기' }).boundingBox()
+      const next = await dialog.getByRole('link', { name: 'Spotify 연결하기' }).boundingBox()
+      if (!first || !next) return 0
+      const horizontal = Math.max(next.x - (first.x + first.width), first.x - (next.x + next.width))
+      const vertical = Math.max(next.y - (first.y + first.height), first.y - (next.y + next.height))
+      return Math.round(Math.max(horizontal, vertical))
+    }).toBe(8)
+  }
   await page.getByRole('button', { name: '계속 둘러보기' }).click()
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.getByRole('button', { name: /한 곡 올리기/ })).toHaveCount(1)

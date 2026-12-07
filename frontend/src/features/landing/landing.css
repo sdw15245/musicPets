@@ -247,7 +247,6 @@
     text-align: center;
   }
   .music-hero h1 { margin: 0 0 var(--seed-dimension-x2_5); font-size: clamp(var(--seed-font-size-t11), calc(1rem + 2.4svh), var(--seed-font-size-t13)); line-height: 1.17; }
-  .music-hero h1 em { color: inherit; }
   .music-hero-copy > p { font: var(--mp-type-article-body); text-wrap: balance; }
   .music-hero-actions { justify-content: center; gap: var(--seed-dimension-x2); margin-top: clamp(var(--seed-dimension-x4), 3svh, var(--seed-dimension-x7)); }
   .music-hero-actions > a { flex: 0 0 100%; min-height: 52px; }

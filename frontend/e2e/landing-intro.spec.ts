@@ -5,6 +5,7 @@ for (const hasTouch of [true, false]) {
     test.use({ hasTouch })
     test('landing genre chips follow the input device at the same width', async ({ page }) => {
       await page.setViewportSize({ width: 1366, height: 1024 })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.goto('/')
       const chips = page.locator('.hero-genre-chips')
       await expect(page.getByRole('list', { name: '대표 장르' })).toBeVisible()
@@ -14,10 +15,37 @@ for (const hasTouch of [true, false]) {
         await expect(chips).toBeHidden()
       } else {
         await expect(chips).toBeVisible()
+        const badges = chips.locator('.hero-genre-chip')
+        const genres = page.locator('.preview-genres li > span:first-child')
+        await expect(badges).toHaveCount(3)
+        await expect(badges).toHaveText(await genres.allTextContents())
+        await page.getByRole('button', { name: '다음 펫 보기' }).click()
+        await expect(page.getByRole('img', { name: '루바', exact: true }).first()).toBeVisible()
+        await expect(badges).toHaveText(await genres.allTextContents())
       }
     })
   })
 }
+
+test('genre badges and equalizers follow playback and reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const badge = page.locator('.hero-genre-chip').first()
+  const bar = badge.locator('svg path').first()
+  for (const element of [badge, bar]) {
+    await expect(element).not.toHaveCSS('animation-name', 'none')
+    await expect(element).toHaveCSS('animation-play-state', /^running(, running)*$/)
+  }
+  await page.getByRole('button', { name: '자동 전환 멈추기' }).click()
+  await page.mouse.move(0, 0)
+  for (const element of [badge, bar]) {
+    await expect(element).toHaveCSS('animation-play-state', /^paused(, paused)*$/)
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const element of [badge, bar]) {
+    await expect(element).toHaveCSS('animation-name', 'none')
+  }
+})
 
 test('landing navigation reaches the original introduction without a pinned scroll sequence', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })

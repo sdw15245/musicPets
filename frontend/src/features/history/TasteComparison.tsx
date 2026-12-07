@@ -75,7 +75,7 @@ export default function TasteComparison({ records }: { records: AnalysisResult[]
       <ol id={listId} className="comparison-genres" aria-label="장르 비중 변화">
         {visible.map(change => <li key={change.genre}>
           <div className="comparison-genre-heading"><h3>{change.name}</h3><span className="comparison-difference" data-trend={change.difference > 0 ? 'up' : change.difference < 0 ? 'down' : undefined}>
-            {change.difference === 0 ? '변화 없음' : `${Math.abs(change.difference).toFixed(1)}%p ${change.difference > 0 ? '증가' : '감소'}`}
+            {change.difference === 0 ? '변화 없음' : `${change.difference > 0 ? '+' : '−'}${Math.abs(change.difference).toFixed(1)}%p ${change.difference > 0 ? '증가' : '감소'}`}
           </span></div>
           <div className="comparison-bars">
             <div className="comparison-bar-row"><span>이전 <strong>{change.before.toFixed(1)}%</strong></span><span className="comparison-bar-track" aria-hidden="true"><span style={{ width: change.before / scale * 100 + '%' }} /></span></div>

@@ -56,11 +56,11 @@ export default function HistoryPage() {
         <Link className="history-record-link" to={'/history/' + encodeURIComponent(record.id)} aria-label={analysisDate(record.analyzedAt) + ' 기록 자세히 보기'}>
           {record.character ? <span className="history-record-image pet-stage" data-pet={record.character.slug}><img src={pet?.thumbUrl ?? record.character.imageUrl} alt="" width={56} height={56} /></span> : <span className="history-record-placeholder" aria-hidden="true">—</span>}
           <div className="history-record-main">
+            <time className="history-record-date" dateTime={record.analyzedAt} title={analysisDate(record.analyzedAt)}>{recordDate(record.analyzedAt)}</time>
             <div className="history-record-title"><h2>{record.character?.name ?? '아직 만나지 못한 펫'}</h2>{index === 0 && <span className="history-latest">최근 기록</span>}</div>
             <p className="history-record-summary">{recordSummary(record)}</p>
             <p className="history-record-period">{analysisPeriodLabel(record)} · {record.genres.trackCount}곡 분석</p>
           </div>
-          <time className="history-record-date" dateTime={record.analyzedAt} title={analysisDate(record.analyzedAt)}>{recordDate(record.analyzedAt)}</time>
           <IconChevronRightLine className="history-record-arrow" size={20} aria-hidden="true" />
         </Link>
         <ActionsMenu label="분석 기록 더보기" menuLabel="분석 기록 관리" actions={[

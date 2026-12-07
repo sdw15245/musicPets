@@ -9,6 +9,17 @@ const record = {
   recommendations: [], recommendedArtists: [], recommendationsAvailable: true, warnings: [],
 }
 
+test('a saved match without overlapping leading genres omits the explanation', async ({ page }) => {
+  await signedInPreview(page)
+  await page.route('**/api/analysis/latest', route => route.fulfill({
+    json: { ...record, genres: { ...record.genres, vector: { jazz: .8, folk: .2 } } },
+  }))
+  await page.goto('/result')
+  const overview = page.getByRole('region', { name: '음악 취향 요약' })
+  await expect(overview.getByRole('heading', { name: '멜로' })).toBeVisible()
+  await expect(overview.locator('.analysis-match-reason')).toHaveCount(0)
+})
+
 test('opening the pet story leaves the pet portrait where it stood', async ({ page }) => {
   await signedInPreview(page)
   await page.route('**/api/analysis/latest', route => route.fulfill({ json: record }))
@@ -18,6 +29,7 @@ test('opening the pet story leaves the pet portrait where it stood', async ({ pa
     const overview = page.getByRole('region', { name: '음악 취향 요약' })
     const photo = overview.getByRole('img', { name: '멜로' })
     await expect(photo).toBeVisible()
+    await expect(overview.getByText('내 음악과 멜로의 취향 모두에서 팝 비중이 높아요.')).toBeVisible()
     // Page coordinates: opening the story may scroll the page, which is fine; the photo itself must not move.
     const place = () => photo.evaluate(element => {
       const box = element.getBoundingClientRect()

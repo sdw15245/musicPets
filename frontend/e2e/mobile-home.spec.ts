@@ -16,6 +16,8 @@ test('the portrait and primary action fit above the tabs, including on short pho
     const button = await action.boundingBox()
     expect(portrait!.y + portrait!.height).toBeLessThan(button!.y)
     expect(button!.y + button!.height).toBeLessThanOrEqual((await tabs.boundingBox())!.y)
+    const browse = await page.getByRole('button', { name: '펫 둘러보기' }).boundingBox()
+    expect(browse!.y + browse!.height).toBeLessThanOrEqual((await tabs.boundingBox())!.y)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await page.screenshot({ path: info.outputPath(`home-${width}.png`) })
   }

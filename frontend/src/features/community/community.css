@@ -300,7 +300,7 @@
 /* ── Post card ────────────────────────────────────────── */
 .community-posts {
   display: grid;
-  gap: 18px;
+  gap: var(--seed-dimension-x6);
 }
 
 .community-post {
@@ -372,7 +372,7 @@
 
 .post-body {
   display: grid;
-  gap: var(--seed-dimension-x4);
+  gap: var(--seed-dimension-x3);
   align-items: start;
   margin-bottom: var(--seed-dimension-x4);
 }
@@ -474,18 +474,7 @@
 
 .post-tags:empty { display: none; }
 
-.post-tag {
-  width: fit-content;
-  max-width: 100%;
-  margin: 0;
-  padding: 4px 8px;
-  border-radius: 5px;
-  background: var(--seed-color-bg-neutral-muted);
-  color: var(--seed-color-fg-neutral-muted);
-  font-size: var(--seed-font-size-t4);
-  line-height: var(--seed-line-height-t4);
-  overflow-wrap: anywhere;
-}
+.post-tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 
 .seed-post-actions {
   display: flex;

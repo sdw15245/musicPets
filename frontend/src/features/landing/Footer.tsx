@@ -4,10 +4,10 @@ function Footer() {
   return (
     <footer className="wf-footer">
       <BrandLogo compact />
-      <div className="footer-links">
-        <a className="nav-link" href="#top">소개</a>
+      <nav className="footer-links" aria-label="푸터">
+        <a className="nav-link" href="#top">맨 위로</a>
         <a className="nav-link" href="mailto:hello@musicpets.app">문의</a>
-      </div>
+      </nav>
       <div>© 2026 MusicPets</div>
     </footer>
   )

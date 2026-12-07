@@ -59,8 +59,6 @@
 .comparison-genre-heading h3 { margin: 0; font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); }
 .comparison-difference { padding: var(--seed-dimension-x0_5) var(--seed-dimension-x2); border-radius: var(--seed-radius-full); color: var(--ink-soft); background: var(--mp-canvas); font: var(--mp-type-caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .comparison-difference[data-trend="up"] { color: var(--seed-color-fg-neutral); background: color-mix(in srgb, var(--pet-accent) 16%, var(--seed-color-bg-layer-default)); }
-.comparison-difference[data-trend="up"]::before { content: '↑ '; }
-.comparison-difference[data-trend="down"]::before { content: '↓ '; }
 .comparison-bars { display: grid; gap: var(--seed-dimension-x1_5); }
 .comparison-bar-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--seed-dimension-x4); align-items: center; }
 .comparison-bar-row > span:first-child { display: flex; justify-content: space-between; gap: var(--seed-dimension-x2); font: var(--mp-type-caption); color: var(--ink-soft); white-space: nowrap; }

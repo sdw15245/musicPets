@@ -200,5 +200,5 @@
   .how-step-icon { width: var(--seed-dimension-x10); height: var(--seed-dimension-x10); background: var(--mp-canvas); box-shadow: none; }
   .how-step h3 { margin-top: var(--seed-dimension-x4); }
   .how-step-description { margin-bottom: var(--seed-dimension-x4); }
-  .how-example { min-height: 0; padding: var(--seed-dimension-x4); background: var(--mp-canvas); box-shadow: none; }
+  .how-example { min-height: 0; padding: var(--seed-dimension-x4) 0 0; border-top: 1px solid var(--mp-hairline); border-radius: 0; background: transparent; box-shadow: none; }
 }

@@ -74,7 +74,7 @@ function PostCard({ post, linkCaption, liked, onLike, onDelete, onEdit, onRequir
         {/* One song and one sentence: the sentence is the person, the song is what they share. */}
         <div className="post-story">
           <p className="post-caption">{linkCaption ? <Link to={postPath} className="post-caption-link">{post.caption}</Link> : post.caption}</p>
-          <div className="post-tags">{post.tags.map(tag => <span className="post-tag" key={tag}>#{tag}</span>)}</div>
+          <div className="post-tags">{post.tags.map(tag => <Badge className="post-tag" key={tag} size="large" tone="neutral" variant="weak">#{tag}</Badge>)}</div>
         </div>
         <PostTrack track={post.track} />
       </div>

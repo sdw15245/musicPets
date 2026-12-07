@@ -35,6 +35,7 @@
 .analysis-notices p + p { margin-top: var(--seed-dimension-x1); }
 .analysis-pet-label { margin: 0 0 var(--seed-dimension-x1); color: var(--seed-color-fg-neutral-muted); font: var(--mp-type-label); }
 .analysis-overview .analysis-pet-title { margin: 0; font: var(--seed-font-weight-bold) var(--seed-font-size-t12)/var(--seed-line-height-t12) var(--seed-font-family); letter-spacing: var(--mp-tracking-display); overflow-wrap: anywhere; word-break: keep-all; }
+.analysis-match-reason { margin: var(--seed-dimension-x3) 0 0; color: var(--ink); font: var(--mp-type-body); overflow-wrap: anywhere; }
 .analysis-pet-description { margin: var(--seed-dimension-x1) 0 0; color: var(--seed-color-fg-neutral-muted); font: var(--mp-type-label); }
 .analysis-metric-label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--seed-dimension-x1); font: var(--mp-type-caption); color: var(--seed-color-fg-neutral-muted); }
 /* Score, help and meter on one measured row: the number is the headline, the meter its picture. */
@@ -160,14 +161,14 @@
     animation: pet-result-in 600ms var(--seed-timing-function-enter-expressive) 160ms both;
   }
   .is-new-result :is(.analysis-period, .analysis-notices, .analysis-pet-label, .analysis-pet-title, .analysis-pet-description,
-    .analysis-match, .profile-card, .analysis-overview-actions), .is-new-result > .pet-story {
+    .analysis-match, .analysis-match-reason, .profile-card, .analysis-overview-actions), .is-new-result > .pet-story {
     animation: result-line-in var(--seed-duration-d6) var(--seed-timing-function-enter) var(--result-line-delay, 420ms) both;
   }
   .is-new-result .analysis-pet-label { --result-line-delay: 480ms; }
   .is-new-result .analysis-pet-title { --result-line-delay: 540ms; }
   .is-new-result .analysis-pet-description { --result-line-delay: 600ms; }
   /* MatchScore (AnalysisOverview.tsx) starts counting at this same moment. */
-  .is-new-result .analysis-match { --result-line-delay: 680ms; }
+  .is-new-result :is(.analysis-match, .analysis-match-reason) { --result-line-delay: 680ms; }
   .is-new-result .profile-card { --result-line-delay: 760ms; }
   .is-new-result .analysis-overview-actions, .is-new-result > .pet-story { --result-line-delay: 840ms; }
   /* A comment that arrives after the reveal fades in on its own. */

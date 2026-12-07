@@ -2,7 +2,7 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge } from 'seed-design/ui/badge'
-import { IconArrowRightLine } from '@karrotmarket/react-monochrome-icon'
+import { IconArrowRightLine, IconPawprintLine } from '@karrotmarket/react-monochrome-icon'
 import type { LandingPresentation } from './useLandingPresentation'
 import { useMyCharacters } from '../../shared/unlockedCharacters'
 import { characters } from '../../shared/characters'
@@ -60,8 +60,8 @@ function CharacterPreviewSection({ presentation }: { presentation: LandingPresen
             )
           })}
           <Link className="character-cta" to={presentation.actionTo} onPointerEnter={presentation.prefetchAction} onFocus={presentation.prefetchAction}>
-            <span><strong>{presentation.personal ? '내 펫을 다시 만나볼까요?' : '나와 닮은 펫은 누구일까요?'}</strong>
-              <p>{presentation.personal ? '저장된 결과에서 나의 펫과 취향을 확인해요.' : '최근 즐겨 들은 음악으로 나와 가장 닮은 펫을 찾아요.'}</p></span>
+            <IconPawprintLine className="character-cta-paw" size={48} aria-hidden="true" />
+            <strong>{presentation.personal ? '내 펫을 다시 만나볼까요?' : '나와 닮은 펫은 누구일까요?'}</strong>
             <span className="character-cta-action">{presentation.personal ? '내 취향 보기' : '내 펫 찾기'} <IconArrowRightLine size={18} aria-hidden="true" /></span>
           </Link>
         </div>

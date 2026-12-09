@@ -4,7 +4,6 @@ import { useViewer } from '../auth/useViewer'
 import { useMe } from '../auth/useAuth'
 import { MeSchema } from '../auth/schemas'
 import { api } from '../../shared/api/client'
-import { normalizeError } from '../../shared/api/error'
 import { queryKeys } from '../../shared/api/queryKeys'
 
 export function useProfile() {
@@ -14,12 +13,7 @@ export function useProfile() {
   const me = useMe()
   const queryClient = useQueryClient()
   const mutation = useMutation({
-    mutationFn: async (name: string) => {
-      try {
-        const response = await api.put('/api/me', { name })
-        return MeSchema.parse(response.data)
-      } catch (error) { throw normalizeError(error) }
-    },
+    mutationFn: (name: string) => api.put('/api/me', { name }, { schema: MeSchema }),
     onSuccess: data => { queryClient.setQueryData(queryKeys.auth.me(sessionId), data) },
   })
   const petSlug = me.data?.analyzedPet ?? null

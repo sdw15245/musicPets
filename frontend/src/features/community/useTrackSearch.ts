@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import * as z from 'zod/mini'
 import { api } from '../../shared/api/client'
-import { isSpotifyReauthorizationRequired, normalizeError } from '../../shared/api/error'
+import { ApiError, isSpotifyReauthorizationRequired } from '../../shared/api/error'
 import { useAuthStore } from '../auth/useAuthStore'
 import { CommunityTrackSchema } from './schemas'
+
+const TracksSchema = z.array(CommunityTrackSchema)
 
 /**
  * Spotify track search for the composer. `requestBlock` keeps the last rate-limit or reconnect failure after the query
@@ -17,17 +19,16 @@ export function useTrackSearch(query: string) {
     queryKey: ['track-search', sessionId, query], enabled: !!query,
     queryFn: async ({ signal }) => {
       try {
-        const response = await api.get('/api/tracks/search', { params: { q: query }, signal })
-        const tracks = z.array(CommunityTrackSchema).parse(response.data)
+        const tracks = await api.get('/api/tracks/search', { schema: TracksSchema, params: { q: query }, signal })
         if (!signal.aborted) setRequestBlock(null)
         return tracks
       } catch (error) {
-        const failure = normalizeError(error)
-        if (!signal.aborted && (failure.status === 429 || isSpotifyReauthorizationRequired(failure))) setRequestBlock(failure)
-        throw failure
+        // The client rejects with ApiError; a rate limit or lost Spotify link pauses automatic searching.
+        if (!signal.aborted && error instanceof ApiError && (error.status === 429 || isSpotifyReauthorizationRequired(error))) setRequestBlock(error)
+        throw error
       }
     },
-    retry: false, staleTime: 60_000, refetchOnWindowFocus: false, refetchOnReconnect: false,
+    staleTime: 60_000, refetchOnWindowFocus: false, refetchOnReconnect: false,
   })
   return { search, requestBlock }
 }

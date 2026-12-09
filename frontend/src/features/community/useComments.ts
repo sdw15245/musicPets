@@ -1,11 +1,11 @@
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import * as z from 'zod/mini'
+import type * as z from 'zod/mini'
 import { api } from '../../shared/api/client'
-import { normalizeError } from '../../shared/api/error'
+import { nextPage, pageSchema } from '../../shared/api/pagination'
 import { useGuestPlaceholder, useViewer } from '../auth/useViewer'
 import { CommentSchema } from './schemas'
 
-const PageSchema = z.object({ items: z.array(CommentSchema), page: z.number(), hasMore: z.boolean() })
+const PageSchema = pageSchema(CommentSchema)
 
 export function useComments(postId: string, focusId?: string) {
   const viewer = useViewer()
@@ -15,14 +15,10 @@ export function useComments(postId: string, focusId?: string) {
     enabled: viewer.ready,
     placeholderData,
     initialPageParam: 0,
-    queryFn: async ({ pageParam, signal }) => {
-      try {
-        const response = await api.get(`/api/posts/${postId}/comments`, { params: { page: pageParam, focus: pageParam === 0 ? focusId : undefined }, signal })
-        return PageSchema.parse(response.data)
-      } catch (error) { throw normalizeError(error) }
-    },
-    getNextPageParam: last => last.hasMore ? last.page + 1 : undefined,
-    retry: false,
+    queryFn: ({ pageParam, signal }) => api.get(`/api/posts/${postId}/comments`, {
+      schema: PageSchema, params: { page: pageParam, focus: pageParam === 0 ? focusId : undefined }, signal,
+    }),
+    getNextPageParam: nextPage,
   })
 }
 
@@ -33,19 +29,16 @@ export function useCommentMutations(postId: string) {
     client.invalidateQueries({ queryKey: ['posts'] }),
   ])
   const save = useMutation({
-    mutationFn: async ({ id, body, parentId = null }: { id?: string; body: string; parentId?: string | null }) => {
-      try {
-        const url = `/api/posts/${postId}/comments`
-        const response = id ? await api.put(`${url}/${id}`, { body }) : await api.post(url, { body, parentId })
-        return CommentSchema.parse(response.data)
-      } catch (error) { throw normalizeError(error) }
+    mutationFn: ({ id, body, parentId = null }: { id?: string; body: string; parentId?: string | null }) => {
+      const url = `/api/posts/${postId}/comments`
+      return id
+        ? api.put(`${url}/${id}`, { body }, { schema: CommentSchema })
+        : api.post(url, { body, parentId }, { schema: CommentSchema })
     },
     onSuccess: refresh,
   })
   const remove = useMutation({
-    mutationFn: async (id: string) => {
-      try { await api.delete(`/api/posts/${postId}/comments/${id}`) } catch (error) { throw normalizeError(error) }
-    },
+    mutationFn: async (id: string) => { await api.delete(`/api/posts/${postId}/comments/${id}`) },
     onSuccess: refresh,
   })
   return { save, remove }

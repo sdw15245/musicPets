@@ -2,7 +2,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../shared/api/client'
 import { queryKeys } from '../../shared/api/queryKeys'
-import { normalizeError } from '../../shared/api/error'
 import { MeSchema, type Me } from './schemas'
 import { useAuthStore } from './useAuthStore'
 import { logoutSession } from './session'
@@ -15,14 +14,7 @@ export function useMe() {
 
   return useQuery<Me>({
     queryKey: queryKeys.auth.me(sessionId),
-    queryFn: async () => {
-      try {
-        const { data } = await api.get('/api/me')
-        return MeSchema.parse(data)
-      } catch (e) {
-        throw normalizeError(e)
-      }
-    },
+    queryFn: () => api.get('/api/me', { schema: MeSchema }),
     enabled: !!accessToken,
   })
 }

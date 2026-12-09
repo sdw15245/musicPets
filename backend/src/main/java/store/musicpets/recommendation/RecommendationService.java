@@ -1,20 +1,23 @@
 package store.musicpets.recommendation;
 
 import store.musicpets.lastfm.LastfmService;
-
 import store.musicpets.spotify.ArtistNames;
 import store.musicpets.spotify.SpotifyService;
+import store.musicpets.spotify.SpotifyService.ArtistHit;
 import store.musicpets.spotify.SpotifyService.TopTrack;
 
 import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** 청취 기록을 바탕으로 아티스트를 추천한다. */
 @Service
@@ -31,11 +34,20 @@ public class RecommendationService {
 
     public record RecommendedArtist(String name, String uri, String imageUrl, List<String> basedOn) {}
     private record ArtistSeed(String name, int count) {}
-    private static final class ArtistCandidate {
-        final String name;
-        final Map<String, Double> evidence = new LinkedHashMap<>();
-        ArtistCandidate(String name) { this.name = name; }
-        double score() { return evidence.values().stream().mapToDouble(Double::doubleValue).sum(); }
+    private static final class ArtistCandidate<T> {
+        final T artist;
+        final Map<String, Double> scoresBySeed = new LinkedHashMap<>();
+
+        ArtistCandidate(T artist) { this.artist = artist; }
+
+        void recordMatch(String seed, double score) { scoresBySeed.merge(seed, score, Math::max); }
+
+        double score() { return scoresBySeed.values().stream().mapToDouble(Double::doubleValue).sum(); }
+
+        List<String> basedOn() {
+            return scoresBySeed.entrySet().stream().sorted(Map.Entry.<String, Double>comparingByValue().reversed())
+                    .map(Map.Entry::getKey).toList();
+        }
     }
 
     public List<RecommendedArtist> recommendArtists(Long userId, List<TopTrack> tracks) {
@@ -48,14 +60,20 @@ public class RecommendationService {
                 if (artist.name() == null || artist.name().isBlank()) continue;
                 String nameKey = ArtistNames.key(artist.name());
                 knownNames.add(nameKey);
-                if (artist.id() != null && !artist.id().isBlank()) knownIds.add(artist.id());
-                String identity = artist.id() == null || artist.id().isBlank() ? nameKey : artist.id();
-                if (counted.add(identity)) counts.compute(identity, (k, old) ->
-                        new ArtistSeed(old == null ? artist.name().trim() : old.name(), old == null ? 1 : old.count() + 1));
+                String identity = nameKey;
+                if (artist.id() != null && !artist.id().isBlank()) {
+                    identity = artist.id();
+                    knownIds.add(identity);
+                }
+                if (counted.add(identity)) {
+                    counts.compute(identity, (key, seed) -> seed == null
+                            ? new ArtistSeed(artist.name().trim(), 1)
+                            : new ArtistSeed(seed.name(), seed.count() + 1));
+                }
             }
         }
-        var seeds = counts.values().stream().sorted(java.util.Comparator.comparingInt(ArtistSeed::count).reversed()).limit(5).toList();
-        Map<String, ArtistCandidate> candidates = new LinkedHashMap<>();
+        var seeds = counts.values().stream().sorted(Comparator.comparingInt(ArtistSeed::count).reversed()).limit(5).toList();
+        Map<String, ArtistCandidate<String>> candidates = new LinkedHashMap<>();
         int similarCount = 0;
         int failedSeeds = 0;
         RuntimeException seedFailure = null;
@@ -74,36 +92,39 @@ public class RecommendationService {
                 similarCount++;
                 String nameKey = ArtistNames.key(similar.name());
                 if (knownNames.contains(nameKey) || !Double.isFinite(similar.match()) || similar.match() <= 0) continue;
-                candidates.computeIfAbsent(nameKey, k -> new ArtistCandidate(similar.name().trim()))
-                        .evidence.merge(seed.name(), similar.match(), Math::max);
+                candidates.computeIfAbsent(nameKey, k -> new ArtistCandidate<>(similar.name().trim()))
+                        .recordMatch(seed.name(), similar.match());
             }
         }
         if (seedFailure != null && failedSeeds == seeds.size()) throw seedFailure;
-        Map<String, ArtistCandidate> resolved = new LinkedHashMap<>();
-        Map<String, SpotifyService.ArtistHit> hits = new LinkedHashMap<>();
-        var ranked = candidates.values().stream().sorted(java.util.Comparator.comparingDouble(ArtistCandidate::score).reversed()).limit(15).toList();
-        for (ArtistCandidate candidate : ranked) {
-            checkInterrupted();
-            var hit = spotify.searchArtist(userId, candidate.name);
-            if (hit == null || hit.id() == null || hit.uri() == null || knownIds.contains(hit.id())
-                    || knownNames.contains(ArtistNames.key(hit.name()))) continue;
-            hits.putIfAbsent(hit.id(), hit);
-            var combined = resolved.computeIfAbsent(hit.id(), k -> new ArtistCandidate(hit.name()));
-            candidate.evidence.forEach((seed, score) -> combined.evidence.merge(seed, score, Math::max));
-        }
-        var result = resolved.entrySet().stream()
-                .sorted((a, b) -> Double.compare(b.getValue().score(), a.getValue().score())).limit(3)
-                .map(entry -> {
-                    var hit = hits.get(entry.getKey());
-                    var evidence = entry.getValue().evidence.entrySet().stream()
-                            .sorted(Map.Entry.<String, Double>comparingByValue().reversed()).map(Map.Entry::getKey).toList();
-                    return new RecommendedArtist(hit.name(), hit.uri(), hit.imageUrl(), evidence);
-                }).toList();
+        var result = resolveSpotifyArtists(userId, candidates.values(), knownNames, knownIds);
         String outcome = !result.isEmpty() ? "ready" : seeds.isEmpty() ? "no_seeds"
                 : similarCount == 0 ? "no_similar_artists" : candidates.isEmpty() ? "only_known_artists" : "no_spotify_match";
         log.info("artist_recommendation_summary seeds={} failed_seeds={} similar_artists={} candidates={} results={} outcome={}",
                 seeds.size(), failedSeeds, similarCount, candidates.size(), result.size(), outcome);
         return result;
+    }
+
+    private List<RecommendedArtist> resolveSpotifyArtists(Long userId, Collection<ArtistCandidate<String>> candidates,
+                                                         Set<String> knownNames, Set<String> knownIds) {
+        Map<String, ArtistCandidate<ArtistHit>> resolved = new LinkedHashMap<>();
+        for (var candidate : topCandidates(candidates, 15).toList()) {
+            checkInterrupted();
+            var hit = spotify.searchArtist(userId, candidate.artist);
+            if (hit == null || hit.id() == null || hit.uri() == null || knownIds.contains(hit.id())
+                    || knownNames.contains(ArtistNames.key(hit.name()))) continue;
+            var combined = resolved.computeIfAbsent(hit.id(), id -> new ArtistCandidate<>(hit));
+            candidate.scoresBySeed.forEach(combined::recordMatch);
+        }
+        return topCandidates(resolved.values(), 3).map(candidate -> {
+            var hit = candidate.artist;
+            return new RecommendedArtist(hit.name(), hit.uri(), hit.imageUrl(), candidate.basedOn());
+        }).toList();
+    }
+
+    private static <T> Stream<ArtistCandidate<T>> topCandidates(Collection<ArtistCandidate<T>> candidates, int limit) {
+        return candidates.stream().sorted(Comparator.comparingDouble(ArtistCandidate<T>::score).reversed())
+                .limit(limit);
     }
 
     private static void checkInterrupted() {

@@ -77,6 +77,22 @@ class ArtistRecommendationsTest {
         assertThat(service.recommendArtists(7L, List.of(new TopTrack("Song", "Seed")))).hasSize(1);
     }
 
+    @Test void aliasesKeepTheFirstSpotifyHitAndUseTheBestScoreFromEachSeed() {
+        when(lastfm.getSimilarArtists("A", 10)).thenReturn(List.of(
+                new SimilarArtist("First alias", .9), new SimilarArtist("Other alias", .7), new SimilarArtist("Solo", .8)));
+        when(lastfm.getSimilarArtists("B", 10)).thenReturn(List.of(
+                new SimilarArtist("Other alias", .1), new SimilarArtist("Solo", .3)));
+        when(spotify.searchArtist(7L, "First alias")).thenReturn(new ArtistHit("same", "First", "spotify:artist:same", "first.jpg"));
+        when(spotify.searchArtist(7L, "Other alias")).thenReturn(new ArtistHit("same", "Later", "spotify:artist:same", "later.jpg"));
+        when(spotify.searchArtist(7L, "Solo")).thenReturn(hit("solo", "Solo"));
+
+        var result = service.recommendArtists(7L, List.of(new TopTrack("One", "A"), new TopTrack("Two", "B")));
+
+        assertThat(result).extracting(RecommendationService.RecommendedArtist::name).containsExactly("Solo", "First");
+        assertThat(result.get(1).imageUrl()).isEqualTo("first.jpg");
+        assertThat(result.get(1).basedOn()).containsExactly("A", "B");
+    }
+
     @Test void emptyInputAndCancellationNeverCallProviders() {
         assertThat(service.recommendArtists(7L, List.of())).isEmpty();
         Thread.currentThread().interrupt();

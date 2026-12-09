@@ -10,6 +10,7 @@ import ErrorNotice from '../../shared/components/ui/ErrorNotice'
 import RequestErrorNotice from '../../shared/components/ui/RequestErrorNotice'
 import RequestLimitNotice from '../../shared/components/ui/RequestLimitNotice'
 import { useRequestLimit } from '../../shared/api/useRequestLimit'
+import { scrollBehavior } from '../../shared/motion'
 import LoadingStatus from '../../shared/components/ui/LoadingStatus'
 import { useSuccessNotice } from '../../shared/components/ui/useSuccessNotice'
 import { Link } from 'react-router-dom'
@@ -86,7 +87,7 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
     if (!target || target.closest('[hidden]')) return
     focusedTarget.current = focusCommentId
     target.focus({ preventScroll: true })
-    target.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    target.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
   }, [focusCommentId, postId, feed.data])
   const missingTarget = !!focusCommentId && (feed.error instanceof ApiError && feed.error.status === 404
     || feed.isSuccess && !comments.some(comment => comment.id === focusCommentId && !comment.deleted))
@@ -101,7 +102,7 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
     if (!confirmation || !element || revealedRevision.current === confirmation.revision) return
     revealedRevision.current = confirmation.revision
     if (element.closest('[hidden]')) return
-    element.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    element.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() })
   }, [confirmation, feed.data])
   const confirmComment = (id: string) => setConfirmation(current => ({ id, revision: (current?.revision ?? 0) + 1 }))
   const setDraft = (key: string, body: string) => setDrafts(current => ({ ...current, [key]: body }))
@@ -187,7 +188,7 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
     {feed.isPending && <LoadingStatus>댓글을 불러오고 있어요.</LoadingStatus>}
     {missingTarget && <p role="status">알림의 댓글을 찾을 수 없어요. 삭제된 댓글일 수 있어요.</p>}
     {focusCommentId && <Button asChild variant="ghost" size="small"><Link to={`/community/posts/${postId}?comments=1`}>전체 댓글 보기</Link></Button>}
-    {feed.isError && !missingTarget && <RequestErrorNotice error={feed.error} action={blocked => <Button size="small" disabled={blocked} loading={feed.isFetching} onClick={() => void feed.refetch()}>댓글 다시 불러오기</Button>}>댓글을 불러오지 못했어요.</RequestErrorNotice>}
+    {feed.isError && !missingTarget && <RequestErrorNotice error={feed.error} retry={feed} retryLabel="댓글 다시 불러오기" retrySize="small">댓글을 불러오지 못했어요.</RequestErrorNotice>}
     {!feed.isPending && !feed.isError && !comments.length && <p>첫 댓글을 남겨보세요.</p>}
     <ul className="comment-list">{comments.filter(comment => !comment.parentId).map(render)}</ul>
     {feed.hasNextPage && <Button size="small" loading={feed.isFetchingNextPage} disabled={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>댓글 더 보기</Button>}

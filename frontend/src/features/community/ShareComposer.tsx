@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ResponsiveDialog, AlertDialog, Field, TextField, Portal, ResponsivePair, Chip } from '@seed-design/react'
+import { ResponsiveDialog, AlertDialog, Field, TextField, Portal, ResponsivePair, Chip, Icon } from '@seed-design/react'
 import Button from '../../shared/components/ui/Button'
 import TrackArtwork from './TrackArtwork'
 import SpotifyLogo from '../../shared/components/SpotifyLogo'
@@ -16,7 +16,6 @@ import ErrorNotice from '../../shared/components/ui/ErrorNotice'
 
 interface ShareComposerProps {
   open: boolean
-  initialTrack?: CommunityTrack
   initialPost?: CommunityPost
   authorName: string
   pet?: Pet
@@ -25,8 +24,8 @@ interface ShareComposerProps {
   onPublish: (track: CommunityTrack, caption: string, tags: string[]) => Promise<void>
 }
 
-function ShareComposer({ open, initialTrack, initialPost, authorName, pet, onClose, onPublish, onExitComplete }: ShareComposerProps) {
-  const [track, setTrack] = useState<CommunityTrack | undefined>(initialPost?.track ?? initialTrack)
+function ShareComposer({ open, initialPost, authorName, pet, onClose, onPublish, onExitComplete }: ShareComposerProps) {
+  const [track, setTrack] = useState<CommunityTrack | undefined>(initialPost?.track)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
   const limit = useRequestLimit([submitError])
@@ -75,7 +74,7 @@ function ShareComposer({ open, initialTrack, initialPost, authorName, pet, onClo
     <Portal>
       <ResponsiveDialog.Positioner className="share-dialog-layer">
         <ResponsiveDialog.Backdrop />
-        <ResponsiveDialog.Content className="seed-share-dialog" onAnimationEnd={event => {
+        <ResponsiveDialog.Content className="share-dialog" onAnimationEnd={event => {
           // A breakpoint switch replaces the focus scope; restore the persistent trigger on exit.
           if (!open && event.target === event.currentTarget) onExitComplete()
         }}>
@@ -84,7 +83,7 @@ function ShareComposer({ open, initialTrack, initialPost, authorName, pet, onClo
             <ResponsiveDialog.Description>음악을 고르고, 나누고 싶은 이야기를 남겨주세요.</ResponsiveDialog.Description>
           </ResponsiveDialog.Header>
           <ResponsiveDialog.Body className="share-dialog-body">
-            <form id="share-form" className="seed-share-form" onSubmit={async (event) => {
+            <form id="share-form" className="share-form" onSubmit={async (event) => {
               event.preventDefault()
               if (submitting || limit?.blocked) return
               if (tagInput.trim()) { setTagError('입력 중인 태그를 추가하거나 지워주세요.'); tagInputRef.current?.focus(); return }
@@ -94,7 +93,7 @@ function ShareComposer({ open, initialTrack, initialPost, authorName, pet, onClo
               catch (error) { setSubmitError(normalizeError(error)) }
               finally { setSubmitting(false) }
             }}>
-              <section className="seed-share-section" aria-label="음악 선택" inert={submitting}>
+              <section className="share-section" aria-label="음악 선택" inert={submitting}>
                 <h3>나누고 싶은 음악</h3>
                 {track ? <div className="share-selected">
                   <TrackArtwork track={track} />
@@ -104,7 +103,7 @@ function ShareComposer({ open, initialTrack, initialPost, authorName, pet, onClo
                   <Button type="button" size="small" variant="ghost" onClick={() => setTrack(undefined)}>다른 곡 고르기</Button>
                 </div> : <TrackSearch onSelect={setTrack} />}
               </section>
-              <section className="seed-share-section" aria-label="음악 이야기" inert={submitting}>
+              <section className="share-section" aria-label="음악 이야기" inert={submitting}>
                 <Field.Root>
                   <Field.Header><Field.Label>이 곡을 나누고 싶은 이유</Field.Label></Field.Header>
                   <TextField.Root value={caption} onValueChange={setCaption}>
@@ -131,7 +130,7 @@ function ShareComposer({ open, initialTrack, initialPost, authorName, pet, onClo
                   </Field.Footer>
                   <div ref={tagListRef} className="share-tags" aria-label="추가한 태그">
                     {tags.map(value => <Chip.Button key={value} type="button" size="small" variant="outlineWeak" aria-label={`#${value} 삭제`} onClick={() => { setTags(tags.filter(tag => tag !== value)); setTagError('') }}>
-                      <Chip.Label>#{value}</Chip.Label><IconXmarkLine size={16} aria-hidden="true" />
+                      <Chip.Label>#{value}</Chip.Label><Chip.SuffixIcon><Icon svg={<IconXmarkLine />} /></Chip.SuffixIcon>
                     </Chip.Button>)}
                   </div>
                 </Field.Root>
@@ -141,14 +140,14 @@ function ShareComposer({ open, initialTrack, initialPost, authorName, pet, onClo
               ? <SpotifyReconnectNotice /> : !!submitError && <ErrorNotice>글을 저장하지 못했어요. 입력한 내용은 유지돼요. 잠시 후 다시 시도해주세요.</ErrorNotice>}
           </ResponsiveDialog.Body>
           <ResponsiveDialog.Footer className="share-dialog-footer">
-            <div className="seed-share-footer">
+            <div className="share-footer">
               <div className="share-identity">
                 {pet && <img src={pet.thumbUrl} alt={pet.name} />}
                 <span>{authorName} 이름으로 {initialPost ? '수정해요.' : '공유돼요.'}
                   <small>오늘의 음악에 공개돼요.</small>
                 </span>
               </div>
-              <ResponsivePair gap="x2" className="seed-dialog-actions">
+              <ResponsivePair gap="x2" className="share-dialog-actions">
                 <ResponsiveDialog.Action asChild><Button type="button" disabled={submitting}>닫기</Button></ResponsiveDialog.Action>
                 <Button form="share-form" type="submit" variant="brandSolid" loading={submitting} disabled={!track || !spotifyTrackId(track.uri) || !caption.trim() || submitting || limit?.blocked}>{initialPost ? '수정 완료' : '공유하기'}</Button>
               </ResponsivePair>

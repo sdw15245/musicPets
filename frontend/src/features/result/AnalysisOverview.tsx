@@ -1,18 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useBreakpointValue } from '@seed-design/react'
 import type { AnalysisResult } from '../analysis/schemas'
 import { analysisPeriodLabel } from '../analysis/analysisPeriod'
 import { genreLabel } from '../analysis/genreLabels'
 import AnalysisDetailStatus from './AnalysisDetailStatus'
 import AnalysisMetricHelp from './AnalysisMetricHelp'
 import { characters } from '../../shared/characters'
+import { prefersReducedMotion } from '../../shared/motion'
+import { useMobileViewport } from '../../shared/useMobileViewport'
 
 // The reveal brings the score's line in at 680ms (`.is-new-result .analysis-match` in result.css).
 const matchLineDelay = 680
 
 /** Counts up once when a fresh result arrives; saved results and reduced motion show the value at once. */
 function MatchScore({ value, animate }: { value: number; animate: boolean }) {
-  const [shown, setShown] = useState(() => animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : value)
+  const [shown, setShown] = useState(() => animate && !prefersReducedMotion() ? 0 : value)
   useEffect(() => {
     if (shown === value) return
     const start = performance.now() + matchLineDelay
@@ -48,7 +49,7 @@ export default function AnalysisOverview({ data, historical = false, reveal = fa
   const reason = sharedGenre && pet
     ? <p className="analysis-match-reason">내 음악과 {pet.name}의 취향 모두에서 {genreLabel(sharedGenre)} 비중이 높아요.</p>
     : null
-  const mobile = useBreakpointValue({ base: true, md: false })
+  const mobile = useMobileViewport()
   const identity = <div className="analysis-identity">
     {pet ? <>
       <p className="analysis-pet-label">나를 닮은 음악 펫</p>

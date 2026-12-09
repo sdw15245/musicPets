@@ -6,7 +6,7 @@ const result = {
   genres: { vector: { pop: 1 }, unmappedTags: [], tagCount: 1, trackCount: 1 },
   character: { slug: 'pip', name: '루바', description: '음악 친구', imageUrl: '/characters/pip.png', score: .9 },
   profile: { mainstream: 60, obscurity: 40, comment: '서버에 저장된 취향 설명' },
-  recommendations: [], recommendationsAvailable: true, warnings: [],
+  recommendedArtists: [], recommendationsAvailable: true, warnings: [],
 }
 
 test.beforeEach(async ({ page }) => signedInPreview(page, null))
@@ -68,9 +68,10 @@ test('logging out replaces the personal hero summary with clearly labeled exampl
   await expect(examples).toContainText('결과 예시')
   await expect(page.getByText(result.profile.comment, { exact: true })).toHaveCount(0)
   await expect(page.locator('.music-hero').getByRole('link', { name: '내 음악 취향 분석하기' })).toBeVisible()
+  // Examples open on 리토, then follow 멜로 and 루바.
   await examples.getByRole('button', { name: '다음 펫 보기' }).click()
   await examples.getByRole('button', { name: '다음 펫 보기' }).click()
-  await expect(examples.getByRole('heading', { name: '코다', exact: true })).toBeVisible()
+  await expect(examples.getByRole('heading', { name: '루바', exact: true })).toBeVisible()
 })
 
 test('failed result retrieval offers read retry without silently starting a new analysis', async ({ page }) => {

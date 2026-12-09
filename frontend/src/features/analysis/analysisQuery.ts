@@ -16,7 +16,7 @@ export function analysisQuery(sessionId: string) {
       const startedAt = performance.now()
       try {
         const { data } = await api.post('/api/analysis', undefined, {
-          timeout: 180_000, headers: { 'X-Analysis-Mode': 'progressive' },
+          timeout: 180_000,
         })
         const result = AnalysisSchema.parse(data)
         // 결과를 먼저 저장하고 최소 공개 대기 중에도 상세 요청은 진행한다.

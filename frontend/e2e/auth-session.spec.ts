@@ -154,7 +154,7 @@ test('a refresh that finishes after logout cannot restore the old login', async 
   // Trigger an API 401 after the header has loaded, while keeping logout usable.
   await page.route('**/api/posts?**', route => route.fulfill({ status: 401, json: {} }))
   await page.getByRole('button', { name: '프로필' }).click()
-  await page.getByRole('menuitem', { name: '내 프로필' }).click()
+  await page.getByRole('menuitem', { name: '프로필 보기' }).click()
   await expect.poll(() => refreshCalls).toBe(2)
   await page.getByRole('button', { name: '프로필' }).click()
   await page.getByRole('menuitem', { name: '로그아웃' }).click()

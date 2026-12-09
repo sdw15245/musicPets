@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { mediaQueries } from '@seed-design/css/breakpoints'
 
-// Match the layout on the first paint when the controls change at md.
+// Below SEED's md breakpoint. Use this rather than SEED `useBreakpointValue`: that store reports `base` until its first
+// subscriber attaches after paint, so a desktop screen would briefly render the phone layout.
 const desktop = window.matchMedia(mediaQueries.md)
 const isMobile = () => !desktop.matches
 function subscribe(notify: () => void) {

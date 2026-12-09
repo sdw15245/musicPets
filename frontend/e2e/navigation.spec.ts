@@ -10,7 +10,7 @@ test('new result navigation starts at the top while back and landing anchors pre
     genres: { vector: { pop: 1 }, tagCount: 5, trackCount: 10, unmappedTags: [] },
     character: { slug: 'mochi', name: '멜로', description: '아늑한 몽상가', imageUrl: '/characters/mochi.png', score: .9 },
     profile: { mainstream: 60, obscurity: 40, comment: '편안한 팝을 즐겨 들어요.' },
-    recommendations: [], recommendationsAvailable: true, warnings: [],
+    recommendedArtists: [], recommendationsAvailable: true, warnings: [],
   } }))
   await page.goto('/')
   await expect(page.getByRole('region', { name: '나의 음악 취향 요약' })).toBeVisible()

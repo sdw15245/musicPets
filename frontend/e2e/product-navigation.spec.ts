@@ -11,8 +11,8 @@ test('personal destinations stay accessible without a crowded account menu or li
   await page.goto('/community')
   await expect(page.getByRole('button', { name: /보관하기/ })).toHaveCount(0)
   await page.getByRole('button', { name: '프로필', exact: true }).click()
-  await expect(page.getByRole('menuitem')).toHaveText(['내 프로필', '로그아웃'])
-  await page.getByRole('menuitem', { name: '내 프로필', exact: true }).click()
+  await expect(page.getByRole('menuitem')).toHaveText(['프로필 보기', '로그아웃'])
+  await page.getByRole('menuitem', { name: '프로필 보기', exact: true }).click()
   await expect(page.getByRole('heading', { name: '내 프로필', exact: true })).toBeVisible()
   await page.getByRole('navigation', { name: '메인 메뉴' }).getByRole('link', { name: '내 취향', exact: true }).click()
   await expect(page).toHaveURL('/result')
@@ -44,7 +44,7 @@ for (const responseMs of [0, 800, 3000]) test(`analysis reveal waits only for th
     id: 'immediate', analyzedAt: now.toISOString(),
     genres: { vector: { pop: 1 }, trackCount: 10, tagCount: 10, unmappedTags: [] },
     character: null, profile: { mainstream: 50, obscurity: 50, comment: '테스트 취향 해설' },
-    recommendations: [], recommendationsAvailable: true, warnings: [],
+    recommendedArtists: [], recommendationsAvailable: true, warnings: [],
   } }) })
   const response = page.waitForResponse('**/api/analysis')
   await page.goto('/analyze')

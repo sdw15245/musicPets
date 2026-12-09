@@ -74,8 +74,8 @@ export async function mockCommunity(page: Page) {
       }
       if (url.searchParams.get('view') === 'mine') selected = selected.filter(post => post.own)
       const pet = url.searchParams.get('pet') ?? 'mochi'
-      if (url.searchParams.get('filter') === 'same') selected = selected.filter(post => post.petSlug === pet)
-      if (url.searchParams.get('filter') === 'other') selected = selected.filter(post => post.petSlug && post.petSlug !== pet)
+      if (url.searchParams.get('filter') === 'same') selected = selected.filter(post => post.avatarSlug === pet)
+      if (url.searchParams.get('filter') === 'other') selected = selected.filter(post => post.avatarSlug && post.avatarSlug !== pet)
       const query = (url.searchParams.get('q') ?? '').trim().replace(/^#+/, '').trim().toLowerCase()
       if (query) selected = selected.filter(post => post.caption.toLowerCase().includes(query) || post.tags.some(tag => tag.toLowerCase().includes(query)))
       if (url.searchParams.get('sort') === 'popular') selected.sort((a, b) => b.likes - a.likes)
@@ -87,8 +87,8 @@ export async function mockCommunity(page: Page) {
     // 현재 작성창에 표시된 프로필을 테스트 응답에 사용한다.
     const author = (await page.locator('.share-identity').innerText()).split(' 이름으로')[0].trim()
     const post: CommunityPost & { token: string } = {
-      id: id ?? String(nextId++), author, token, avatarSlug: null,
-      petSlug: token.includes('test-access') ? 'pip' : null,
+      id: id ?? String(nextId++), author, token,
+      avatarSlug: token.includes('test-access') ? 'pip' : null,
       track: sampleTracks.find(track => track.uri === body.trackUri)!, caption: body.caption,
       tags: body.tags, createdAt: new Date().toISOString(), likes: 0, own: true, liked: false,
       commentCount: comments.filter(comment => comment.postId === id && !comment.deleted).length,

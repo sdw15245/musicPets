@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useLayoutEffect, useState, type CSSProperties } from 'react'
 import { characters } from '../../shared/characters'
 import { IconBarchartSquareLine, IconHeadphoneLine, IconPawprintLine } from '@karrotmarket/react-monochrome-icon'
 import SpotifyLogo from '../../shared/components/SpotifyLogo'
@@ -8,18 +8,31 @@ import './how-it-works.css'
 
 const steps = [
   { n: 1, t: 'Spotify를 연결해요', d: '최근 4주에 즐겨 들은 곡을\n최대 20곡까지 가져와 분석해요.', icon: IconHeadphoneLine },
-  { n: 2, t: '내 취향을 알아봐요', d: '어떤 장르를 즐기는지 살펴보고,\n다음에 들을 곡도 추천받아요.', icon: IconBarchartSquareLine },
+  { n: 2, t: '내 취향을 알아봐요', d: '자주 듣는 장르를 살펴보고,\n취향에 맞는 아티스트를 만나요.', icon: IconBarchartSquareLine },
   { n: 3, t: '닮은 펫을 만나요', d: '내 음악 취향과\n가장 가까운 펫을 찾아요.', icon: IconPawprintLine },
 ] as const
 // The listening-history example shows a pop and indie playlist.
 const example = characters.find(pet => pet.slug === 'mochi') ?? characters[0]
 const exampleGenres = Object.entries(example.vector).sort((a, b) => b[1] - a[1]).slice(0, 3)
 
-function HowItWorksSection() {
-  // A restored document should show the steps immediately, even halfway down the page.
-  const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
-  const animateSteps = navigation?.type !== 'reload'
+interface HowItWorksSectionProps {
+  /** The scroll position LandingPage restores after a reload of this landing, or null. */
+  reloadedScroll?: number | null
+}
+
+function HowItWorksSection({ reloadedScroll = null }: HowItWorksSectionProps) {
+  // The steps wait below the fold and enter one after another once the flow's top passes 80% of the screen
+  // (how-it-works.css). If the page first paints with the flow already above that line, as when a reload returns
+  // further down, the steps show at once instead of replaying over what the reader was looking at.
+  const [animateSteps, setAnimateSteps] = useState(true)
   const { sectionRef: flowRef, revealed } = useRevealOnView<HTMLOListElement>(animateSteps, 0, '0px 0px -20% 0px')
+  useLayoutEffect(() => {
+    const flow = flowRef.current
+    if (!flow) return
+    // Measured before the first paint. LandingPage restores a reload in its own layout effect, after this one runs.
+    const top = flow.getBoundingClientRect().top + window.scrollY - (reloadedScroll ?? window.scrollY)
+    setAnimateSteps(top > window.innerHeight * .8)
+  }, [flowRef, reloadedScroll])
   return (
     <section className="steps-section section-pad">
       <div className="section-shell">

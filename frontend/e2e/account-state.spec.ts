@@ -31,7 +31,7 @@ test('analysis unlocks belong to an account and unowned legacy records are retai
     genres: { vector: { pop: 1 }, tagCount: 1, trackCount: 1, unmappedTags: [] },
     character: { slug: 'pip', name: '루바', description: '신난 장난꾸러기', imageUrl: '/characters/pip.png', score: .9 },
     profile: { mainstream: 50, obscurity: 50, comment: '음악 취향' },
-    recommendations: [], recommendationsAvailable: true, warnings: [],
+    recommendedArtists: [], recommendationsAvailable: true, warnings: [],
   } }) })
   await page.goto('/')
   await page.evaluate(() => localStorage.setItem('unlocked-characters', JSON.stringify({ version: 0, state: { unlocked: ['mochi'] } })))

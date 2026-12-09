@@ -12,7 +12,7 @@ test('automatic search shows empty results and manual retry failures preserve th
   })
   await page.goto('/community')
   await page.getByRole('button', { name: '오늘의 한 곡 올리기' }).click()
-  const input = page.getByRole('textbox', { name: '곡 검색' })
+  const input = page.getByRole('searchbox', { name: '곡 검색' })
   await input.fill('없는 곡')
   await expect(page.getByText('검색 결과가 없어요. 다른 제목이나 아티스트로 찾아보세요.')).toBeVisible()
   expect(calls).toBe(1)
@@ -35,7 +35,7 @@ test('failed publish keeps composer, successful retry waits for API, failed dele
   // This scenario exercises member publishing, after session restoration completes.
   await expect(page.getByRole('button', { name: '프로필', exact: true })).toBeEnabled()
   await page.getByRole('button', { name: '오늘의 한 곡 올리기' }).click()
-  await page.getByRole('textbox', { name: '곡 검색' }).fill('seasons')
+  await page.getByRole('searchbox', { name: '곡 검색' }).fill('seasons')
   await page.getByRole('button', { name: '검색', exact: true }).click()
   await page.getByRole('button', { name: 'seasons — wave to earth' }).click()
   await page.getByRole('textbox', { name: '이 곡을 나누고 싶은 이유' }).fill('API 저장 테스트')

@@ -12,8 +12,7 @@ export const CommunityTrackSchema = z.object({
 export const CommunityPostSchema = z.object({
   id: z.string(),
   author: z.string(),
-  avatarSlug: z.optional(z.nullable(z.string())),
-  petSlug: z.nullable(z.string()),
+  avatarSlug: z.nullable(z.string()),
   track: CommunityTrackSchema,
   caption: z.string().check(z.minLength(1), z.maxLength(280)),
   tags: z.array(z.string()),
@@ -22,12 +21,6 @@ export const CommunityPostSchema = z.object({
   commentCount: z.int().check(z.nonnegative()),
   liked: z._default(z.boolean(), false),
   own: z._default(z.boolean(), false),
-})
-
-export const ShareDraftSchema = z.object({
-  shareTrack: CommunityTrackSchema,
-  petSlug: z.nullable(z.string()),
-  sourceSessionId: z.string(),
 })
 
 export type CommunityTrack = z.infer<typeof CommunityTrackSchema>

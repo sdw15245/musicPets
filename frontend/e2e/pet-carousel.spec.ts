@@ -2,7 +2,8 @@ import { expect, test } from './test'
 
 test.beforeEach(async ({ page }) => {
   const now = new Date('2026-10-09T00:00:00Z')
-  await page.clock.install({ time: now })
+  // install starts the clock running, so pauseAt must be later than it, even on a busy machine.
+  await page.clock.install({ time: new Date(now.getTime() - 60_000) })
   await page.clock.pauseAt(now)
 })
 

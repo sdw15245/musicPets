@@ -8,7 +8,7 @@ const result = {
   genres: { vector: { pop: .5, indie: .3, electronic: .2 }, unmappedTags: [], tagCount: 10, trackCount: 20 },
   character: { slug: 'mochi', name: '멜로', description: characters[0].description, imageUrl: '/characters/mochi.png', score: .92 },
   profile: { mainstream: 60, obscurity: 40, comment: '편안한 멜로디를 즐겨 들어요.' },
-  recommendations: [], recommendationsAvailable: true, warnings: [],
+  recommendedArtists: [], recommendationsAvailable: true, warnings: [],
 }
 
 test.beforeEach(async ({ page }) => {
@@ -60,7 +60,7 @@ test('mobile results place the name and score on the portrait with a single peri
     }
     await expect(page.getByText(/최근 .* · 20곡 분석/, { exact: true })).toHaveCount(1)
     await expect(page.getByRole('button', { name: '다시 분석하기', exact: true })).toHaveCount(1)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: info.outputPath(`pet-result-${width}.png`) })
   }
 })
@@ -86,7 +86,8 @@ test('share preview and action buttons are centered in the dialog', async ({ pag
         const { left, right, top } = element.getBoundingClientRect()
         return { left, right, top }
       }))
-    expect(buttons).toHaveLength(3)
+    // The header's close button closes the dialog; the footer keeps PNG 저장하기 and 공유하기.
+    expect(buttons).toHaveLength(2)
     for (const top of new Set(buttons.map(button => button.top))) {
       const row = buttons.filter(button => button.top === top)
       const first = row[0]

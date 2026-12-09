@@ -9,7 +9,7 @@ test('selected Rive renders locally and moves during the analysis reveal wait', 
     await hold
     await route.fulfill({ json: { id: 'rive', analyzedAt: '2026-11-08T00:00:00Z',
       genres: { vector: {}, trackCount: 20, tagCount: 0, unmappedTags: [] }, character: null,
-      profile: { mainstream: 0, obscurity: 0, comment: '완료' }, recommendations: [], recommendationsAvailable: true, warnings: [],
+      profile: { mainstream: 0, obscurity: 0, comment: '완료' }, recommendedArtists: [], recommendationsAvailable: true, warnings: [],
     } })
   })
   await page.goto('/analyze')

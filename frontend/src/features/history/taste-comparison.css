@@ -23,22 +23,13 @@
 
 /* Two record tiles, before and after, each with its pet on stage. */
 .comparison-periods { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--seed-dimension-x3); align-items: stretch; margin-block: var(--seed-dimension-x5); }
-.comparison-period { display: grid; align-content: start; gap: var(--seed-dimension-x3); min-width: 0; padding: var(--seed-dimension-x4); border-radius: var(--mp-radius-tile); background: var(--mp-canvas); }
-.comparison-period > label, .comparison-period-label { font: var(--mp-type-overline); letter-spacing: 0.02em; color: var(--ink-soft); }
-.comparison-period select, .comparison-period > time { width: 100%; min-height: 44px; box-sizing: border-box; font: var(--mp-type-label); }
-.comparison-period select {
-  padding: var(--seed-dimension-x2) var(--seed-dimension-x10) var(--seed-dimension-x2) var(--seed-dimension-x3);
-  appearance: none;
-  color: var(--ink);
-  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%231a1c20' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 18px;
-  border: 0;
-  border-radius: var(--seed-radius-r3);
-  box-shadow: inset 0 0 0 1px var(--mp-hairline);
-  cursor: pointer;
-}
-.comparison-period select:hover { box-shadow: inset 0 0 0 1px var(--seed-color-stroke-neutral-weak); }
-.comparison-period select:focus-visible { outline: 2px solid var(--seed-color-stroke-focus-ring); outline-offset: 2px; }
-.comparison-period > time { display: flex; align-items: center; padding-inline: var(--seed-dimension-x3); border-radius: var(--seed-radius-r3); color: var(--ink-soft); background: rgb(255 255 255 / 60%); overflow-wrap: anywhere; }
+/* A capped column: the Select's one-line value ellipsizes instead of widening the tile at large text sizes. */
+.comparison-period { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--seed-dimension-x3); min-width: 0; padding: var(--seed-dimension-x4); border-radius: var(--mp-radius-tile); background: var(--mp-canvas); }
+/* The previous record is a SEED Select Field (label, 8px, 52px trigger). The recent tile repeats that layout — the same
+   label type and spacing, a date box as tall as the trigger — so the two tiles line up. */
+.comparison-recent-date { display: flex; flex-direction: column; gap: var(--seed-dimension-x2); }
+.comparison-period-label { padding-inline: var(--seed-dimension-x0_5); color: var(--seed-color-fg-neutral); font-size: var(--seed-font-size-t5); line-height: var(--seed-line-height-t5); font-weight: var(--seed-font-weight-medium); }
+.comparison-recent-date > time { width: 100%; min-height: var(--seed-dimension-x13); box-sizing: border-box; font: var(--mp-type-label); display: flex; align-items: center; padding-inline: var(--seed-dimension-x3); border-radius: var(--seed-radius-r3); color: var(--ink-soft); background: rgb(255 255 255 / 60%); overflow-wrap: anywhere; }
 .comparison-arrow { display: grid; place-items: center; color: var(--ink-soft); }
 .comparison-pet { display: flex; gap: var(--seed-dimension-x3); align-items: center; min-width: 0; }
 .comparison-pet-image { flex-shrink: 0; width: 56px; height: 56px; border-radius: var(--seed-radius-r3); }
@@ -47,7 +38,7 @@
 .comparison-pet-copy strong { font: var(--mp-type-section-title); letter-spacing: var(--mp-tracking-title); overflow-wrap: anywhere; }
 .comparison-track-count { color: var(--ink-soft); font: var(--mp-type-caption); }
 
-.comparison-highlight { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--seed-dimension-x2) var(--seed-dimension-x5); padding: var(--seed-dimension-x4) var(--seed-dimension-x5); border-radius: var(--mp-radius-tile); color: var(--seed-color-fg-neutral-inverted); background: var(--seed-color-bg-neutral-inverted); }
+.comparison-highlight { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--seed-dimension-x2) var(--seed-dimension-x5); padding: var(--seed-dimension-x4) var(--seed-dimension-x5); border-radius: var(--mp-radius-tile); color: var(--seed-color-fg-on-neutral-solid); background: var(--seed-color-bg-neutral-solid); }
 .comparison-highlight p { margin: 0; font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); }
 .comparison-highlight > strong { font: var(--seed-font-weight-bold) var(--seed-font-size-t8)/var(--seed-line-height-t8) var(--seed-font-family); font-variant-numeric: tabular-nums; }
 .comparison-highlight > strong > span { margin-left: var(--seed-dimension-x1); font: var(--mp-type-caption); color: rgb(255 255 255 / 70%); }

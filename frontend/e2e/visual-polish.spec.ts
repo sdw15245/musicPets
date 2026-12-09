@@ -57,7 +57,7 @@ for (const width of [1440, 834, 390]) {
     await page.keyboard.press('Escape')
     await header.click({ position: { x: 1, y: 1 } })
     if (width === 1440) {
-      await tools.getByRole('textbox').focus()
+      await tools.getByRole('searchbox').focus()
       await scroll(40)
       await expect.poll(offset).toBeCloseTo(0, 0)
       await header.click({ position: { x: 1, y: 1 } })
@@ -76,26 +76,35 @@ for (const width of [390, 834, 1440]) {
     const bar = page.locator('.community-filterbar')
     const card = page.locator('.community-petcard')
     await expect(page.getByRole('article').first()).toBeVisible()
+    // The browser sends one scroll event per frame, so jumps made in the same frame would merge into one event and the
+    // feed would never see the downward scroll before the upward one. Wait a frame after each jump.
+    const scroll = (top: number, relative = false) => page.evaluate(([y, by]) => new Promise<void>(resolve => {
+      window[by ? 'scrollBy' : 'scrollTo']({ top: y, behavior: 'instant' })
+      requestAnimationFrame(() => resolve())
+    }), [top, relative] as const)
     for (const top of [320, 680]) {
-      await page.evaluate(y => window.scrollTo({ top: y, behavior: 'instant' }), top)
+      await scroll(top)
       if (width >= 768) {
         await expect(card).toBeInViewport({ ratio: 1 })
         const gap = () => card.evaluate(el => el.getBoundingClientRect().top - document.querySelector('header')!.getBoundingClientRect().bottom)
         await expect.poll(gap).toBeCloseTo(12, 0)
       } else await expect(card).toBeHidden()
     }
-    await page.evaluate(() => window.scrollBy({ top: -32, behavior: 'instant' }))
+    await scroll(-32, true)
     await expect(bar).toBeInViewport()
     if (width >= 768) await expect(card).toBeInViewport({ ratio: 1 })
     else await expect(card).toBeHidden()
-    const bounds = () => bar.locator('.seed-chip__root').evaluateAll(items => items.map(el => {
+    // Phones show the filter as tabs, wider screens as chips.
+    const items = width < 768 ? bar.getByRole('tab') : bar.locator('.seed-chip__root')
+    const bounds = () => items.evaluateAll(elements => elements.map(el => {
       const { x, y, width } = el.getBoundingClientRect()
       return [x, y, width]
     }))
     const initial = await bounds()
     for (const index of [1, 2, 0]) {
-      await bar.locator('.seed-chip__root').nth(index).click()
-      await expect(bar.getByRole('radio').nth(index)).toBeChecked()
+      await items.nth(index).click()
+      if (width < 768) await expect(items.nth(index)).toHaveAttribute('aria-selected', 'true')
+      else await expect(bar.getByRole('radio').nth(index)).toBeChecked()
       expect(await bounds()).toEqual(initial)
     }
   })

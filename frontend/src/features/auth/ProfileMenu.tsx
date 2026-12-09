@@ -21,7 +21,7 @@ export default function ProfileMenu() {
       <Menu.Positioner className="landing-account-positioner"><Menu.Content ref={contentRef}><Menu.ScrollArea>
         <Menu.Group>
           <Menu.GroupLabel className="landing-account-name">{profile.name}</Menu.GroupLabel>
-          <Menu.Item asChild><Link to="/mypage"><Menu.ItemBody><Menu.ItemLabel>내 프로필</Menu.ItemLabel></Menu.ItemBody></Link></Menu.Item>
+          <Menu.Item asChild><Link to="/mypage"><Menu.ItemBody><Menu.ItemLabel>프로필 보기</Menu.ItemLabel></Menu.ItemBody></Link></Menu.Item>
           <Menu.Item onClick={() => logout.mutate(undefined, { onError: () => snackbar.create({
             render: () => <Snackbar variant="critical" message="로그아웃하지 못했어요. 다시 시도해주세요." />,
           }) })} disabled={logout.isPending}><Menu.ItemBody><Menu.ItemLabel>로그아웃</Menu.ItemLabel></Menu.ItemBody></Menu.Item>

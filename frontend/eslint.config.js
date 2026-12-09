@@ -20,4 +20,12 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // SEED CLI snippets are kept as downloaded so `seed-design add` can update them; their style follows SEED.
+    files: ['src/seed-design/ui/**/*.tsx'],
+    rules: {
+      '@typescript-eslint/no-empty-object-type': 'off',
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 ])

@@ -34,7 +34,7 @@ test('selecting a song and sharing persists through the API and the author can d
   await page.goto('/community')
   await page.getByRole('button', { name: '오늘의 한 곡 올리기', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('textbox', { name: '곡 검색' }).fill('seasons')
+  await dialog.getByRole('searchbox', { name: '곡 검색' }).fill('seasons')
   await dialog.getByRole('button', { name: '검색', exact: true }).click()
   await dialog.getByRole('button', { name: 'seasons — wave to earth' }).click()
   await dialog.getByRole('textbox', { name: '이 곡을 나누고 싶은 이유' }).fill('   ')
@@ -65,7 +65,7 @@ test('composer is keyboard accessible and community fits a mobile screen', async
   await page.screenshot({ path: testInfo.outputPath('community-mobile.png'), fullPage: true })
 })
 
-test('an actual analysis recommendation and pet carry into the share composer', async ({ page }) => {
+test('an analysis links to the matching pet community without rerunning', async ({ page }) => {
   await page.route('**/api/me', route => route.fulfill({ json: { id: 1, spotifyId: 'music-friend', displayName: '음악 친구', email: '', analyzedPet: 'pip' } }))
   await mockAuth(page, 'test-access')
   let calls = 0
@@ -76,25 +76,16 @@ test('an actual analysis recommendation and pet carry into the share composer', 
       genres: { vector: { pop: 1 }, unmappedTags: [], tagCount: 1, trackCount: 1 },
       character: { slug: 'pip', name: '루바', description: '신난 장난꾸러기', imageUrl: '/characters/pip.png', score: 0.9 },
       profile: { mainstream: 60, obscurity: 40, comment: '경쾌한 음악 취향' },
-      recommendations: [{ name: '나의 추천곡', artist: '추천 아티스트', uri: 'spotify:track:5VBjyOQzqlPNgdRPMM6prF', imageUrl: '' }],
+      recommendedArtists: [],
       recommendationsAvailable: true, warnings: [],
     } })
   })
   await page.goto('/analyze')
   await expect(page).toHaveURL(/\/result$/)
-  const titleBox = await page.getByText('나의 추천곡', { exact: true }).boundingBox()
-  const shareBox = await page.getByRole('link', { name: '나의 추천곡 이 곡으로 글 쓰기' }).boundingBox()
-  expect(shareBox!.x).toBeGreaterThanOrEqual(titleBox!.x)
-  await page.getByRole('link', { name: '나의 추천곡 이 곡으로 글 쓰기' }).click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('나의 추천곡')
-  await expect(dialog.getByRole('img', { name: '루바' })).toBeVisible()
-  await dialog.getByRole('textbox', { name: '이 곡을 나누고 싶은 이유' }).fill('추천받은 곡을 공유해요.')
-  await dialog.getByRole('button', { name: '공유하기', exact: true }).click()
-  const published = page.getByRole('article').first()
-  await expect(published).toContainText('추천받은 곡을 공유해요.')
-  await expect(published.locator('.post-byline').getByText('나', { exact: true })).toBeVisible()
-  await expect(published.locator('.post-byline').getByText('루바', { exact: true })).toHaveCount(0)
+  const community = page.getByRole('link', { name: '같은 펫의 음악 보기' })
+  await expect(community).toHaveAttribute('href', '/community?pet=pip')
+  await community.click()
+  await expect(page).toHaveURL(/\/community\?.*pet=pip/)
   expect(calls).toBe(1)
 })
 

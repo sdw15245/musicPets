@@ -3,7 +3,7 @@
 .result-heading h1 { font: var(--mp-type-screen-title); letter-spacing: var(--mp-tracking-title); margin: 0; }
 .result-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--seed-dimension-x4); margin-bottom: var(--seed-dimension-x4); }
 .result-toolbar time { color: var(--seed-color-fg-neutral-muted); font: var(--mp-type-caption); }
-.result-share-actions { display: flex; flex-wrap: wrap; gap: var(--seed-dimension-x2); align-items: center; justify-content: center; }
+.result-share-actions { width: 100%; }
 
 /*
  * Result overview: the pet's stage on the left, its reading on paper on the right.
@@ -105,17 +105,13 @@
 .reco-empty > div { flex: 1 1 230px; }
 .reco-empty p { margin: 0; }
 .reco-empty .reco-empty-title { font: var(--mp-type-label); color: var(--seed-color-fg-neutral); margin-bottom: var(--seed-dimension-x2); }
-.reco-list { list-style: none; padding: 0; margin: 0 0 var(--seed-dimension-x6); }
-.reco-row { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: var(--seed-dimension-x4); row-gap: var(--seed-dimension-x1); align-items: start; padding-block: var(--seed-dimension-x4); }
-.reco-track-actions { grid-column: 2; }
-.reco-row + .reco-row { border-top: 1px solid var(--mp-hairline); }
-.reco-row > .community-art { width: 56px; min-width: 0; flex-basis: 56px; height: 56px; border-radius: var(--seed-radius-r2); object-fit: contain; }
-.reco-meta { min-width: 0; }
-.reco-name { font: var(--mp-type-label); margin: 0; overflow-wrap: anywhere; }
-.reco-artist { font: var(--mp-type-caption); color: var(--seed-color-fg-neutral-muted); margin: var(--seed-dimension-x1) 0; }
-.reco-listen { display: inline-flex; align-items: center; gap: var(--seed-dimension-x1); font: var(--mp-type-caption); min-height: 44px; }
-.reco-listen .spotify-logo { margin: 0; }
-.reco-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--seed-dimension-x3); }
+/* SEED Lists inside a result card. Rows bring List's own gutter, so the list reaches out by that gutter: row text lines
+   up with the card heading, inset dividers with the row text, and the hover highlight stays inside the card padding. */
+.result-card-list { margin: 0 calc(-1 * var(--seed-dimension-spacing-x-global-gutter)); overflow-wrap: anywhere; }
+.result-card-list .community-art { flex-basis: 56px; width: 56px; height: 56px; border-radius: var(--seed-radius-r2); }
+/* Track and artist names stay bold, like the other record headings. */
+.result-list-title { font-weight: var(--seed-font-weight-bold); }
+/* The row is static: its two actions share a line under the artist, above List's full-row focus overlay. */
 .genre-breakdown { margin: var(--seed-dimension-x4) 0 0; padding: 0; list-style: none; max-width: 800px; }
 .genre-breakdown li + li { border-top: 1px solid var(--mp-hairline); }
 .genre-breakdown summary { display: grid; grid-template-columns: 88px minmax(32px, 1fr) 64px; align-items: center; gap: var(--seed-dimension-x4); padding-block: var(--seed-dimension-x3_5, 14px); cursor: pointer; font: var(--mp-type-label); list-style: none; }
@@ -296,7 +292,6 @@
   .result-details-grid, .result-listening-details { gap: var(--seed-dimension-x3); margin-top: var(--seed-dimension-x3); }
   .result-listening-details { margin-top: 0; }
   .result-recommendations, .genre-explorer, .popularity-summary, .personal-detail-card { padding: var(--seed-dimension-x5) var(--seed-dimension-x5) var(--seed-dimension-x4); }
-  .reco-row { grid-template-columns: 48px minmax(0, 1fr); column-gap: var(--seed-dimension-x3); }
-  .reco-row > .community-art { width: 48px; flex-basis: 48px; height: 48px; }
+  .result-card-list .community-art { flex-basis: 48px; width: 48px; height: 48px; }
   .genre-breakdown summary { grid-template-columns: minmax(0, 80px) minmax(24px, 1fr) max-content; gap: var(--seed-dimension-x3); }
 }

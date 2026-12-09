@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { SelectContent, SelectGroup, SelectItem, SelectRoot, SelectTrigger } from 'seed-design/ui/select'
 import Button from '../../shared/components/ui/Button'
 import type { AnalysisResult } from '../analysis/schemas'
 import { analysisPeriod, analysisPeriodLabel } from '../analysis/analysisPeriod'
@@ -25,7 +26,6 @@ function PetSummary({ record }: { record: AnalysisResult }) {
 export default function TasteComparison({ records }: { records: AnalysisResult[] }) {
   const [selected, setSelected] = useState(records[1].id)
   const [expanded, setExpanded] = useState(false)
-  const selectId = useId()
   const listId = useId()
   const latest = records[0]
   const previous = records.find(record => record.id === selected && record.id !== latest.id) ?? records[1]
@@ -51,18 +51,26 @@ export default function TasteComparison({ records }: { records: AnalysisResult[]
       <p className="comparison-pet-change">{samePet ? `${latest.character!.name}를 다시 만났어요` : `${previous.character?.name ?? '펫 없음'} → ${latest.character?.name ?? '펫 없음'}`}</p>
     </header>
     <div className="comparison-periods">
+      {/* Each tile reads label → date → pet. The previous record's label is the SEED Select's own Field Label, so the
+          chosen date always says what it is; the recent tile's static date copies that layout. */}
       <div className="comparison-period">
-        <label htmlFor={selectId}>이전 기록</label>
+        <SelectRoot label="이전 기록" value={[previous.id]} onValueChange={([value]) => { if (!value) return; setSelected(value); setExpanded(false) }}>
+          <SelectTrigger />
+          <SelectContent>
+            <SelectGroup>
+              {records.slice(1).map(record => <SelectItem key={record.id} value={record.id} label={analysisDate(record.analyzedAt)} />)}
+            </SelectGroup>
+          </SelectContent>
+        </SelectRoot>
         <PetSummary record={previous} />
-        <select id={selectId} aria-label="비교할 이전 기록" value={previous.id} onChange={event => { setSelected(event.target.value); setExpanded(false) }}>
-          {records.slice(1).map(record => <option value={record.id} key={record.id}>{analysisDate(record.analyzedAt)}</option>)}
-        </select>
       </div>
       <span className="comparison-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M13 6l6 6-6 6" /></svg></span>
       <div className="comparison-period is-recent">
-        <span className="comparison-period-label">최근 기록</span>
+        <div className="comparison-recent-date">
+          <span className="comparison-period-label">최근 기록</span>
+          <time dateTime={latest.analyzedAt}>{analysisDate(latest.analyzedAt)}</time>
+        </div>
         <PetSummary record={latest} />
-        <time dateTime={latest.analyzedAt}>{analysisDate(latest.analyzedAt)}</time>
       </div>
     </div>
     {analysisPeriod(previous) !== analysisPeriod(latest) && <p className="comparison-note">두 기록의 분석 기간이 달라요.</p>}

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Avatar } from '@seed-design/react'
+import { Avatar, List as SeedList } from '@seed-design/react'
 import { IconMusicalnoteDoubleLine } from '@karrotmarket/react-monochrome-icon'
 import { ResultSection } from 'seed-design/ui/result-section'
 import PersonalLayout from '../mypage/PersonalLayout'
@@ -23,26 +23,31 @@ export default function NotificationsPage() {
       <Button size="small" variant="ghost" disabled={!count || read.isPending} loading={read.isPending && read.variables === null} onClick={() => read.mutate(null)}>모두 읽음</Button>
     </div>
     {feed.isPending && <MusicListSkeleton label="알림을 불러오고 있어요." />}
-    {feed.isError && <RequestErrorNotice error={feed.error} action={blocked => <Button disabled={blocked} loading={feed.isFetching} onClick={() => void feed.refetch()}>다시 불러오기</Button>}>알림을 불러오지 못했어요.</RequestErrorNotice>}
+    {feed.isError && <RequestErrorNotice error={feed.error} retry={feed}>알림을 불러오지 못했어요.</RequestErrorNotice>}
     {read.isError && <RequestErrorNotice error={read.error}>읽음으로 표시하지 못했어요. 다시 시도해주세요.</RequestErrorNotice>}
     {!feed.isPending && !feed.isError && !items.length && <ResultSection size="medium" title="새로운 알림이 없어요" description="내 글의 댓글과 공감, 내 댓글의 답글이 여기에 모여요." actions={<Button asChild><Link to="/community">커뮤니티 둘러보기</Link></Button>} />}
-    {/* Unread rows are tinted and dotted; opening one marks it read, so rows need no per-item buttons. */}
-    <ul className="notification-list">{items.map(item => {
+    {/* SEED List rows: the router Link is the row's clickable content (List.Content asChild), so the whole row opens the post.
+        Unread rows use List's highlight and a dot; opening one marks it read, so rows need no per-item buttons. */}
+    <SeedList.Root className="notification-list">{items.map(item => {
       const pet = getPet(item.avatarSlug)
-      return <li className="notification-card" data-unread={!item.read} key={item.id}>
-        <Link className="notification-link" to={'/community/posts/' + item.postId + '?comments=1' + (item.commentId ? '&comment=' + encodeURIComponent(item.commentId) : '')} onClick={() => { if (!item.read) read.mutate(item.id) }}>
+      return <SeedList.Item className="notification-card" data-unread={!item.read} key={item.id} alignItems="flex-start" highlighted={!item.read}>
+        <SeedList.Prefix>
           <Avatar.Root size="48" style={{ backgroundColor: pet?.color }}>{pet && <Avatar.Image src={pet.thumbUrl} alt="" />}<Avatar.Fallback>{item.actor.slice(0, 1)}</Avatar.Fallback></Avatar.Root>
-          <span className="notification-copy"><span><strong>{item.actor}</strong>{messages[item.kind]}</span>
-            {item.commentPreview && <span className="notification-comment-preview">{item.commentPreview}</span>}
-            <span className="notification-meta">
+        </SeedList.Prefix>
+        <SeedList.Content asChild>
+          <Link className="notification-link" to={'/community/posts/' + item.postId + '?comments=1' + (item.commentId ? '&comment=' + encodeURIComponent(item.commentId) : '')} onClick={() => { if (!item.read) read.mutate(item.id) }}>
+            <SeedList.Title><strong>{item.actor}</strong>{messages[item.kind]}</SeedList.Title>
+            {item.commentPreview && <SeedList.Detail className="notification-comment-preview">{item.commentPreview}</SeedList.Detail>}
+            <SeedList.Detail className="notification-meta">
               {item.postPreview && <span className="notification-post-preview"><IconMusicalnoteDoubleLine size={12} aria-hidden="true" />{item.postPreview}</span>}
               <time dateTime={item.createdAt} title={exactTime(item.createdAt)}>{activityTime(item.createdAt)}</time>
-            </span>
-          </span>
-          {!item.read && <><span className="notification-dot-unread" aria-hidden="true" /><span className="sr-only">읽지 않음</span></>}
-        </Link>
-      </li>
-    })}</ul>
+            </SeedList.Detail>
+            {!item.read && <span className="sr-only">읽지 않음</span>}
+          </Link>
+        </SeedList.Content>
+        {!item.read && <SeedList.Suffix><span className="notification-dot-unread" aria-hidden="true" /></SeedList.Suffix>}
+      </SeedList.Item>
+    })}</SeedList.Root>
     {feed.hasNextPage && <Button disabled={feed.isFetchingNextPage} loading={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>알림 더 보기</Button>}
   </PersonalLayout>
 }

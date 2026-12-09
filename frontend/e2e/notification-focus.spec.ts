@@ -27,7 +27,8 @@ test('reply notification shows context and opens the target thread beyond page z
   const notification = page.locator('.notification-link')
   await expect(notification).toContainText('Everything · 검정치마')
   await expect(notification).toContainText('그 앨범의 다른 곡도 좋아요.')
-  const unreadColor = await notification.locator('.notification-dot-unread').evaluate(dot => getComputedStyle(dot).backgroundColor)
+  // The dot is the List row's suffix, beside the link.
+  const unreadColor = await page.locator('.notification-card .notification-dot-unread').evaluate(dot => getComputedStyle(dot).backgroundColor)
   await expect(page.locator('.notification-dot')).toHaveCSS('background-color', unreadColor)
   await notification.click()
   await expect(page).toHaveURL(/comment=101/)

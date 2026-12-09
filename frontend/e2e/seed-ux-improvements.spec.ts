@@ -6,7 +6,7 @@ const result = {
   genres: { vector: { pop: .7, indie: .3 }, tagCount: 2, trackCount: 10, unmappedTags: [] },
   character: { slug: 'mochi', name: '멜로', description: '아늑한 몽상가', imageUrl: '/characters/mochi.png', score: .92 },
   profile: { mainstream: 60, obscurity: 40, comment: '팝과 인디의 분위기를 즐기는 취향이에요.' },
-  recommendations: [], recommendationsAvailable: true, warnings: [],
+  recommendedArtists: [], recommendationsAvailable: true, warnings: [],
 }
 
 test('saved result shortcuts and metric help explain the existing analysis without starting another', async ({ page }, info) => {
@@ -94,14 +94,14 @@ test.describe('touch screens', () => {
     await signedInPreview(page)
     await mockPlayers(page)
     await page.goto('/community')
-    await expect(page.getByRole('radio', { name: '나와 같은 펫', exact: true })).toBeEnabled()
+    await expect(page.getByRole('tab', { name: '나와 같은 펫', exact: true })).toBeEnabled()
     await expect(page.getByRole('article').first()).toBeVisible()
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     const trigger = page.getByRole('button', { name: '오늘의 한 곡 올리기' })
     await expect(trigger).toBeInViewport()
     await trigger.click()
     const dialog = page.getByRole('dialog', { name: '오늘의 한 곡', exact: true })
-    await dialog.getByRole('textbox', { name: '곡 검색', exact: true }).fill('seasons')
+    await dialog.getByRole('searchbox', { name: '곡 검색', exact: true }).fill('seasons')
     await dialog.getByRole('button', { name: '검색', exact: true }).click()
     await dialog.getByRole('button', { name: 'seasons — wave to earth' }).click()
     await dialog.getByRole('textbox', { name: '이 곡을 나누고 싶은 이유' }).fill('산책하며 듣는 노래')

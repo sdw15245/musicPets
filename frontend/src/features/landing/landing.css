@@ -91,7 +91,10 @@
   gap: var(--seed-dimension-x1_5);
   padding: var(--seed-dimension-x1_5) var(--seed-dimension-x3);
   border-radius: var(--seed-radius-r2);
-  background-color: color-mix(in srgb, var(--pet-accent) 9%, white);
+  /* A pet-tinted fill matched the hero glow behind it, so the chip lost its edge. A floating surface with a
+     pet-tinted shadow keeps the shape visible in every theme. */
+  background-color: var(--seed-color-bg-layer-floating);
+  box-shadow: var(--seed-shadow-s1), 0 4px 12px color-mix(in srgb, var(--pet-accent) 22%, transparent);
   color: color-mix(in srgb, var(--pet-accent) 35%, var(--seed-color-fg-neutral));
   font-size: var(--seed-font-size-t5);
   line-height: var(--seed-line-height-t5);
@@ -141,7 +144,7 @@
   .hero-genre-chips:not([data-moving]) :is(.hero-genre-chip, path) { animation-play-state: paused; }
 }
 
-.remodeled-landing .section-pad { padding-block: var(--seed-dimension-x20, 80px); }
+.remodeled-landing .section-pad { padding-block: var(--seed-dimension-x16); }
 .remodeled-landing .section-head { grid-template-columns: minmax(0, 1fr); gap: var(--seed-dimension-x2); margin-bottom: var(--seed-dimension-x8); }
 .remodeled-landing .wf-h2 { font: var(--seed-font-weight-bold) var(--seed-font-size-t12)/var(--seed-line-height-t12) var(--seed-font-family); letter-spacing: var(--mp-tracking-display); }
 .remodeled-landing .section-head .wf-sub { margin: 0; max-width: 56ch; }

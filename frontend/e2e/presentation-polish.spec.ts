@@ -6,7 +6,7 @@ const current = {
   genres: { vector: { indie: .322, 'r-and-b': .376, rock: .052 }, trackCount: 20, tagCount: 30, unmappedTags: [], timeRange: 'short_term' },
   character: { slug: 'sulk-cat', name: '리토', description: '', imageUrl: '/characters/sulk-cat.png', score: .8 },
   profile: { mainstream: 28, obscurity: 72, comment: '저장된 취향 해설' },
-  recommendations: [], recommendedArtists: [], recommendationsAvailable: true, warnings: [],
+  recommendedArtists: [], recommendationsAvailable: true, warnings: [],
 }
 const previous = { ...current, id: 'previous', analyzedAt: '2026-11-10T00:00:00Z',
   genres: { ...current.genres, vector: { indie: .353, 'r-and-b': .324, rock: .052 } } }
@@ -91,7 +91,7 @@ test('community search stays secondary and only expands on request in narrow fee
   await mockPlayers(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/community')
-  const input = page.getByRole('textbox', { name: '본문 또는 태그 검색' })
+  const input = page.getByRole('searchbox', { name: '본문 또는 태그 검색' })
   await expect(input).toBeVisible()
   expect((await page.locator('.community-search').boundingBox())!.width).toBeLessThanOrEqual(240)
   await page.locator('.community-filterbar').screenshot({ path: info.outputPath('search-desktop.png') })

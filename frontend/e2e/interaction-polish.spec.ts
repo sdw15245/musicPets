@@ -55,6 +55,43 @@ test('the landing steps wait off screen, then enter one after another in order',
   expect((await page.evaluate(() => window.musicPetsMotionEvents)).filter(name => name === 'how-step-in')).toHaveLength(3)
 })
 
+test('a reload replays the landing steps only while they are still below the fold', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const flow = page.getByRole('list', { name: '음악 펫을 만나는 과정' })
+  const steps = flow.locator(':scope > li')
+
+  // A reload returns to its position again once the web font arrives, unless the reader scrolls first; a
+  // programmatic scroll does not count, so each reload waits for the fonts before scrolling.
+  const reload = async () => {
+    await page.reload()
+    await page.evaluate(() => document.fonts.ready)
+  }
+
+  // Reloading at the top has not shown the steps yet, so they still wait for the scroll.
+  await page.goto('/')
+  await reload()
+  await expect(flow).toHaveAttribute('data-revealed', 'false')
+  await flow.scrollIntoViewIfNeeded()
+  await expect(flow).toHaveAttribute('data-revealed', 'true')
+
+  // Returning below them, the steps are on the page at once rather than hidden and played again.
+  await page.locator('#characters').scrollIntoViewIfNeeded()
+  await reload()
+  await expect.poll(() => flow.evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(0)
+  await expect(flow).not.toHaveAttribute('data-revealed')
+  for (const step of await steps.all()) await expect(step).toHaveCSS('opacity', '1')
+  expect((await page.evaluate(() => window.musicPetsMotionEvents)).filter(name => name === 'how-step-in')).toHaveLength(0)
+
+  // A reload of another page leaves the landing to enter as on a first visit.
+  await page.goto('/pets')
+  await page.reload()
+  await page.getByRole('banner').getByRole('link', { name: 'MusicPets', exact: true }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(flow).toHaveAttribute('data-revealed', 'false')
+  await flow.scrollIntoViewIfNeeded()
+  await expect(flow).toHaveAttribute('data-revealed', 'true')
+})
+
 test('result entry reveals the real values, and reduced motion keeps everything visible without animation', async ({ page }, info) => {
   await signedInPreview(page)
   await page.route('**/api/analysis/latest', route => route.fulfill({ json: {
@@ -62,7 +99,7 @@ test('result entry reveals the real values, and reduced motion keeps everything 
     genres: { vector: { pop: .5, indie: .3, rock: .2 }, unmappedTags: [], tagCount: 10, trackCount: 20 },
     character: { slug: 'mochi', name: '멜로', description: '아늑한 몽상가', imageUrl: '/characters/mochi.png', score: .92 },
     profile: { mainstream: 60, obscurity: 40, comment: '편안한 멜로디를 즐겨 들어요.' },
-    recommendations: [], recommendationsAvailable: true, warnings: [],
+    recommendedArtists: [], recommendationsAvailable: true, warnings: [],
   } }))
   await page.goto('/result')
   await expect(page.getByRole('heading', { name: '멜로', exact: true })).toBeVisible()

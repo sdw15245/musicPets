@@ -14,7 +14,7 @@ test('one Korean character searches automatically after composition, bursts are 
   await page.getByRole('button', { name: '오늘의 한 곡 올리기' }).click()
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
   await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'))
-  const input = page.getByRole('textbox', { name: '곡 검색' })
+  const input = page.getByRole('searchbox', { name: '곡 검색' })
   const expectResult = async () => {
     // 응답 후 React Query의 예약된 화면 갱신도 가상 시간으로 진행한다.
     await expect.poll(async () => {
@@ -63,7 +63,7 @@ test('a slow older search cannot replace the latest results and Enter searches i
   })
   await page.goto('/community')
   await page.getByRole('button', { name: '오늘의 한 곡 올리기' }).click()
-  const input = page.getByRole('textbox', { name: '곡 검색' })
+  const input = page.getByRole('searchbox', { name: '곡 검색' })
   await input.fill('옛')
   await expect.poll(() => queries).toEqual(['옛'])
   await input.fill('사랑')
@@ -86,9 +86,10 @@ test('Spotify cooldown survives clearing the input and automatic searches stay p
   await page.goto('/community')
   await page.getByRole('button', { name: '오늘의 한 곡 올리기' }).click()
   const start = new Date('2026-10-10T00:00:00Z')
-  await page.clock.install({ time: start })
+  // install starts the clock running, so pauseAt must be later than it, even on a busy machine.
+  await page.clock.install({ time: new Date(start.getTime() - 60_000) })
   await page.clock.pauseAt(start)
-  const input = page.getByRole('textbox', { name: '곡 검색' })
+  const input = page.getByRole('searchbox', { name: '곡 검색' })
   await input.fill('옛')
   await page.clock.runFor(500)
   await expect(page.getByRole('alert')).toContainText('Spotify 요청이 잠시 제한됐어요')

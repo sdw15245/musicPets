@@ -26,7 +26,7 @@ test('visitors can browse public pages without a login notice when the session s
   await page.goto('/')
   const request = await pending.request
   // Public sections remain available; only personalized hero content waits.
-  const home = page.getByText('음악으로 만나는 나의 취향', { exact: true })
+  const home = page.getByRole('heading', { name: '듣던 음악으로 나의 펫을 찾는 방법', exact: true })
   await expect(home).toBeVisible()
   await expect(page.getByText('로그인 정보를 확인하고 있어요.')).toHaveCount(0)
 

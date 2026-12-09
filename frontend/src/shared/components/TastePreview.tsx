@@ -5,8 +5,7 @@ import Button from './ui/Button'
 import { characters } from '../characters'
 import type { AnalysisResult } from '../../features/analysis/schemas'
 import { genreLabel } from '../../features/analysis/genreLabels'
-
-const reducedMotionQuery = '(prefers-reduced-motion: reduce)'
+import { reducedMotionQuery } from '../motion'
 
 function subscribeToAutoplayEnvironment(onChange: () => void) {
   const media = window.matchMedia(reducedMotionQuery)

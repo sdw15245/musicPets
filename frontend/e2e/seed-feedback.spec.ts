@@ -47,7 +47,7 @@ test('missing and failed album images show neutral music placeholders in search'
   await page.route('**/missing-test-cover.png', route => route.fulfill({ status: 404 }))
   await page.goto('/community')
   await page.getByRole('button', { name: '오늘의 한 곡 올리기' }).click()
-  await page.getByRole('textbox', { name: '곡 검색' }).fill('test')
+  await page.getByRole('searchbox', { name: '곡 검색' }).fill('test')
   const options = page.locator('.share-options')
   await expect(options.locator('.art-placeholder')).toHaveCount(2)
   await expect(options.locator('.community-art img')).toHaveCount(0)

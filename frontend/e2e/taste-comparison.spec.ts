@@ -5,7 +5,7 @@ const record = (id: string, date: string, vector: Record<string, number>, name =
   id, analyzedAt: date, genres: { vector, tagCount: 10, trackCount: 10, unmappedTags: [] },
   character: { slug: name === '리프' ? 'yuze' : name === '루바' ? 'pip' : 'mochi', name, description: '나를 닮은 펫', imageUrl: '/characters/mochi.png', score: .8 },
   profile: { mainstream: 50, obscurity: 50, comment: '저장된 취향 해설' },
-  recommendations: [], recommendationsAvailable: true, warnings: [],
+  recommendedArtists: [], recommendationsAvailable: true, warnings: [],
 })
 const records = [
   record('new', '2026-11-04T07:52:00Z', { indie: .384, 'r-and-b': .227, 'hip-hop': .226, rock: .066, 'k-pop': .0554, pop: .039, folk: .004 }),
@@ -19,9 +19,19 @@ test('comparison shows dated pairs, consistent rounded differences, and switches
   await page.goto('/history')
   await page.getByRole('button', { name: '취향 비교하기' }).click()
   const comparison = page.getByRole('region', { name: '취향 변화', exact: true })
-  const select = comparison.getByRole('combobox', { name: '비교할 이전 기록' })
-  await expect(select).toHaveValue('old')
-  await expect(select.locator('option')).toHaveCount(2)
+  // SEED Select: a combobox trigger that opens a listbox of the earlier records.
+  const select = comparison.getByRole('combobox', { name: '이전 기록', exact: true })
+  const options = page.getByRole('listbox').getByRole('option')
+  const choose = async (index: number) => {
+    await select.click()
+    await options.nth(index).click()
+    await expect(page.getByRole('listbox')).toBeHidden()
+  }
+  await select.click()
+  await expect(options).toHaveCount(2)
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Escape')
+  await expect(select).toBeFocused()
   await expect(comparison.getByText('인디 비중이 가장 크게 줄었어요.')).toBeVisible()
   await expect(comparison.getByRole('list', { name: '장르 비중 변화' }).getByRole('listitem')).toHaveCount(2)
   await comparison.getByRole('button', { name: '장르 비교 더 보기' }).click()
@@ -32,10 +42,10 @@ test('comparison shows dated pairs, consistent rounded differences, and switches
   await expect(kpop).toContainText('0.3%p 증가')
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   await page.screenshot({ path: info.outputPath('comparison-desktop.png'), fullPage: true })
-  await select.selectOption('older')
+  await choose(1)
   await expect(comparison.getByText('재즈 비중이 가장 크게 줄었어요.')).toBeVisible()
   await expect(comparison).toContainText('루바')
-  await select.selectOption('old')
+  await choose(0)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   await page.screenshot({ path: info.outputPath('comparison-mobile.png'), fullPage: true })
@@ -69,8 +79,8 @@ test('empty recommendations can retry without a new analysis and expired seeds e
   await page.goto('/result')
   await expect(page.getByText('확인할 수 있는 곡의 Last.fm 청취자 수만 대중성 계산에 사용했어요.')).toBeVisible()
   await expect(page.locator('.analysis-notices')).toHaveCount(0)
-  await page.getByRole('button', { name: '추천곡 다시 찾기' }).click()
-  await expect(page.getByText('이 분석의 추천곡을 다시 찾을 수 있는 시간이 지났어요.')).toBeVisible()
+  await page.getByRole('button', { name: '아티스트 다시 찾기' }).click()
+  await expect(page.getByText('새로 분석하면 아티스트를 다시 찾을 수 있어요.')).toBeVisible()
   expect(retries).toBe(1)
   expect(analyses).toBe(0)
   await expect(page.getByRole('button', { name: '음악 취향 새로 분석하기' })).toBeVisible()

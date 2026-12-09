@@ -23,17 +23,17 @@ test('Spotify rate limit waits before manual retry without automatic requests', 
   expect(calls).toBe(2)
 })
 
-for (const action of ['initial-recommendations', 'recommendations', 'save'] as const) {
+for (const action of ['initial-recommendations', 'recommendations'] as const) {
   test(`Spotify quota during ${action} keeps results and delays new requests`, async ({ page }) => {
     await page.clock.install()
     const limit = { error: 'SPOTIFY_QUOTA_EXCEEDED', message: 'Spotify 사용량 한도에 도달했어요.',
       retryAfterSeconds: 120, retryAt: new Date(Date.now() + 120_000).toISOString() }
-    await page.route('**/api/analysis', route => route.fulfill({ json: action === 'save' ? result : {
-      ...result, recommendations: [], recommendationsAvailable: false,
+    await page.route('**/api/analysis', route => route.fulfill({ json: {
+      ...result, recommendedArtists: [], recommendationsAvailable: false,
       recommendationLimit: action === 'initial-recommendations' ? limit : null,
     } }))
     let calls = 0
-    const endpoint = action === 'save' ? '**/api/analysis/recommendations/save' : '**/api/analysis/analysis-1/recommendations'
+    const endpoint = '**/api/analysis/analysis-1/recommendations'
     await page.route(endpoint, async route => {
       calls++
       await route.fulfill({ status: 429, json: limit })
@@ -41,12 +41,12 @@ for (const action of ['initial-recommendations', 'recommendations', 'save'] as c
     await page.goto('/analyze')
     await expect(page).toHaveURL(/\/result$/)
     if (action !== 'initial-recommendations') {
-      await page.getByRole('button', { name: action === 'save' ? 'Spotify에 저장' : '추천곡 다시 찾기' }).click()
+      await page.getByRole('button', { name: '아티스트 다시 찾기' }).click()
     }
     await expect(page.getByRole('heading', { name: 'Spotify 사용량 한도에 도달했어요' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '루바', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: '다시 분석하기' })).toBeDisabled()
-    await expect(page.getByRole('button', { name: action === 'save' ? 'Spotify에 저장' : '추천곡 다시 찾기' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: '아티스트 다시 찾기' })).toBeDisabled()
     await page.clock.fastForward(121_000)
     await expect(page.getByRole('button', { name: '다시 분석하기' })).toBeEnabled()
     expect(calls).toBe(action === 'initial-recommendations' ? 0 : 1)
@@ -61,11 +61,11 @@ const result = {
   },
   character: { slug: 'pip', name: '루바', description: '신난 장난꾸러기', imageUrl: '/characters/pip.png', score: 0.9 },
   profile: { mainstream: 60, obscurity: 40, comment: '전자음악을 즐겨 듣네요.' },
-  recommendations: [{ name: '추천 노래', artist: '추천 가수', uri: 'spotify:track:abc', imageUrl: '' }],
+  recommendedArtists: [{ name: '테스트 밴드', uri: 'spotify:artist:example123', imageUrl: '', basedOn: [] }],
   recommendationsAvailable: true, warnings: [],
 }
 
-const core = { ...result, profile: null, profilePending: true, recommendations: [],
+const core = { ...result, profile: null, profilePending: true, recommendedArtists: [],
   recommendationsPending: true, recommendationsAvailable: false }
 
 test('analysis loading uses honest status and immediately shows completed core with detail requests', async ({ page }, info) => {
@@ -125,13 +125,13 @@ test('pet and genres appear while details wait; recommendations can arrive befor
   let analyses = 0
   await page.route('**/api/analysis', route => {
     analyses++
-    expect(route.request().headers()['x-analysis-mode']).toBe('progressive')
+    expect(route.request().headers()['x-analysis-mode']).toBeUndefined()
     return route.fulfill({ json: core })
   })
-  let releaseSongs!: () => void
-  const songs = new Promise<void>(resolve => { releaseSongs = resolve })
+  let releaseArtists!: () => void
+  const artists = new Promise<void>(resolve => { releaseArtists = resolve })
   await page.route('**/api/analysis/analysis-1/recommendations/initial', async route => {
-    await songs
+    await artists
     await route.fulfill({ json: { ...result, profile: null, profilePending: true, recommendationsPending: false } })
   })
   let releaseComment!: () => void
@@ -145,7 +145,7 @@ test('pet and genres appear while details wait; recommendations can arrive befor
   await expect(page.getByRole('heading', { name: '루바', exact: true })).toBeVisible()
   await expect(page.locator('.genre-track').first()).toBeVisible()
   await expect(page.getByText('취향 설명을 쓰고 있어요.')).toBeVisible()
-  await expect(page.getByText('추천곡을 찾고 있어요.')).toBeVisible()
+  await expect(page.getByText('추천 아티스트를 찾고 있어요.')).toBeVisible()
   await expect(page.locator('.profile-card .seed-skeleton--tone_magic')).toHaveCount(3)
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 })
@@ -157,13 +157,13 @@ test('pet and genres appear while details wait; recommendations can arrive befor
   await page.emulateMedia({ reducedMotion: 'reduce' })
   expect(await page.locator('.seed-skeleton').first().evaluate(element =>
     getComputedStyle(element, '::after').animationName)).toBe('none')
-  releaseSongs()
-  await expect(page.getByText('추천 노래', { exact: true })).toBeVisible()
+  releaseArtists()
+  await expect(page.getByText('테스트 밴드', { exact: true })).toBeVisible()
   await expect(page.getByText('취향 설명을 쓰고 있어요.')).toBeVisible()
   releaseComment()
   await expect(page.getByText(result.profile.comment)).toBeVisible()
   await expect(page.locator('.profile-card .seed-skeleton')).toHaveCount(0)
-  await expect(page.getByText('추천 노래', { exact: true })).toBeVisible()
+  await expect(page.getByText('테스트 밴드', { exact: true })).toBeVisible()
   expect(analyses).toBe(1)
 })
 
@@ -179,47 +179,44 @@ test('a saved pet survives a comment outage and retry without rerunning analysis
   await page.goto('/result')
   await expect(page.getByText('취향 설명을 불러오지 못했어요.', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '루바', exact: true })).toBeVisible()
-  await expect(page.getByText('추천 노래', { exact: true })).toBeVisible()
+  await expect(page.getByText('테스트 밴드', { exact: true })).toBeVisible()
   await page.locator('.profile-card').getByRole('button', { name: '다시 시도' }).click()
   await expect(page.getByText(result.profile.comment)).toBeVisible()
   expect(comments).toBe(2)
   expect(analyses).toBe(0)
 })
 
-for (const action of ['recommendations', 'save'] as const) {
-  test(`pending ${action} blocks duplicate requests and restores controls after completion`, async ({ page }) => {
-    await page.route('**/api/analysis', route => route.fulfill({ json: action === 'save' ? result : {
-      ...result, recommendations: [], recommendationsAvailable: false,
-    } }))
-    let calls = 0
-    let release!: () => void
-    const pending = new Promise<void>(resolve => { release = resolve })
-    await page.route(action === 'save' ? '**/api/analysis/recommendations/save' : '**/api/analysis/analysis-1/recommendations', async route => {
-      calls++
-      await pending
-      await route.fulfill({ json: action === 'save' ? { playlistUrl: 'https://open.spotify.com/playlist/test' } : result })
-    })
-    await page.goto('/analyze')
-    await expect(page).toHaveURL(/\/result$/)
-    const button = page.getByRole('button', { name: action === 'save' ? /(Spotify에 저장|저장 중…)$/ : /(추천곡 다시 찾기|추천곡을 찾는 중…)$/ })
-    await button.click()
-    await expect(button).toBeDisabled()
-    await expect(button).toHaveAttribute('data-loading')
-    await button.evaluate(element => { (element as HTMLButtonElement).click(); (element as HTMLButtonElement).click() })
-    expect(calls).toBe(1)
-    release()
-    if (action === 'save') await expect(page.getByRole('link', { name: /플레이리스트 열기/ })).toBeVisible()
-    else await expect(page.getByText('추천 노래', { exact: true })).toBeVisible()
+test(`pending artist retry blocks duplicate requests and restores controls after completion`, async ({ page }) => {
+  await page.route('**/api/analysis', route => route.fulfill({ json: {
+    ...result, recommendedArtists: [], recommendationsAvailable: false,
+  } }))
+  let calls = 0
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/analysis/analysis-1/recommendations', async route => {
+    calls++
+    await pending
+    await route.fulfill({ json: result })
   })
-}
+  await page.goto('/analyze')
+  await expect(page).toHaveURL(/\/result$/)
+  const button = page.getByRole('button', { name: '아티스트 다시 찾기' })
+  await button.click()
+  await expect(button).toBeDisabled()
+  await expect(button).toHaveAttribute('data-loading')
+  await button.evaluate(element => { (element as HTMLButtonElement).click(); (element as HTMLButtonElement).click() })
+  expect(calls).toBe(1)
+  release()
+  await expect(page.getByText('테스트 밴드', { exact: true })).toBeVisible()
+})
 
 test('reconnecting from a saved result returns to that result without starting another analysis', async ({ page }) => {
-  await page.route('**/api/analysis/latest', route => route.fulfill({ json: result }))
+  await page.route('**/api/analysis/latest', route => route.fulfill({ json: { ...result, recommendedArtists: [] } }))
   let analyses = 0
   await page.route('**/api/analysis', route => { analyses++; return route.fulfill({ json: result }) })
-  await page.route('**/api/analysis/recommendations/save', route => route.fulfill({ status: 403, json: { error: 'SPOTIFY_REAUTH_REQUIRED' } }))
+  await page.route('**/api/analysis/analysis-1/recommendations', route => route.fulfill({ status: 403, json: { error: 'SPOTIFY_REAUTH_REQUIRED' } }))
   await page.goto('/result')
-  await page.getByRole('button', { name: 'Spotify에 저장' }).click()
+  await page.getByRole('button', { name: '아티스트 다시 찾기' }).click()
   const reconnect = page.getByRole('link', { name: 'Spotify 다시 연결' })
   await expect(reconnect).toHaveAttribute('href', '/login?next=%2Fresult')
   await reconnect.click()
@@ -294,13 +291,13 @@ test('core failure can retry and every result card reuses one analysis', async (
   await expect(page).toHaveURL(/\/result$/)
   await expect(page.getByRole('heading', { name: '루바', exact: true })).toBeVisible()
   await expect(page.getByText(result.profile.comment)).toBeVisible()
-  await expect(page.getByText('추천 노래')).toBeVisible()
+  await expect(page.getByText('테스트 밴드')).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('result.png'), fullPage: true })
   await expect(page.getByRole('link', { name: '내 프로필', exact: true })).toHaveCount(0)
   await page.getByRole('link', { name: 'MusicPets', exact: true }).click()
   await expect(page.locator('header').getByRole('link', { name: '내 음악 취향 분석하기', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: '프로필' }).click()
-  await page.getByRole('menuitem', { name: '내 프로필' }).click()
+  await page.getByRole('menuitem', { name: '프로필 보기' }).click()
   await expect(page).toHaveURL(/\/mypage$/)
   await expect(page.getByText(result.profile.comment)).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '내 펫', exact: true })).toHaveCount(0)
@@ -316,28 +313,17 @@ test('core failure can retry and every result card reuses one analysis', async (
   expect(calls).toBe(3)
 })
 
-test('recommendation retry and playlist save do not rerun analysis', async ({ page }) => {
+test('artist retry does not rerun analysis', async ({ page }) => {
   let analysisCalls = 0
   await page.route('**/api/analysis', async (route) => {
     analysisCalls++
-    await route.fulfill({ json: { ...result, recommendations: [], recommendationsAvailable: false } })
+    await route.fulfill({ json: { ...result, recommendedArtists: [], recommendationsAvailable: false } })
   })
   await page.route('**/api/analysis/analysis-1/recommendations', (route) => route.fulfill({ json: result }))
-  let saves = 0
-  await page.route('**/api/analysis/recommendations/save', async (route) => {
-    expect(route.request().postDataJSON().uris).toEqual(['spotify:track:abc'])
-    saves++
-    await route.fulfill(saves === 1 ? { status: 502, json: { message: '저장 실패' } }
-      : { json: { playlistUrl: 'https://open.spotify.com/playlist/test' } })
-  })
   await page.goto('/analyze')
   await expect(page).toHaveURL(/\/result$/)
-  await page.getByRole('button', { name: '추천곡 다시 찾기' }).click()
-  await expect(page.getByText('추천 노래')).toBeVisible()
-  await page.getByRole('button', { name: 'Spotify에 저장' }).click()
-  await expect(page.getByRole('alert')).toContainText('저장')
-  await page.getByRole('button', { name: 'Spotify에 저장' }).click()
-  await expect(page.getByRole('link', { name: /플레이리스트 열기/ })).toHaveAttribute('href', 'https://open.spotify.com/playlist/test')
+  await page.getByRole('button', { name: '아티스트 다시 찾기' }).click()
+  await expect(page.getByText('테스트 밴드')).toBeVisible()
   expect(analysisCalls).toBe(1)
 })
 
@@ -346,7 +332,7 @@ test('direct saved result access does not rerun analysis or unlock a character w
   await page.route('**/api/analysis', route => { analysisCalls++; return route.fulfill({ json: result }) })
   await page.route('**/api/analysis/latest', (route) => route.fulfill({ json: {
     ...result, character: null, genres: { ...result.genres, vector: {}, trackCount: 0, tagCount: 0 },
-    profile: { mainstream: null, obscurity: null, comment: '데이터가 부족해요.' }, recommendations: [],
+    profile: { mainstream: null, obscurity: null, comment: '데이터가 부족해요.' }, recommendedArtists: [],
   } }))
   await page.goto('/result')
   await expect(page.getByRole('heading', { name: '아직 음악 펫을 찾지 못했어요' })).toBeVisible()
@@ -389,24 +375,20 @@ test('expired Spotify grant offers reconnect and waits for another analysis clic
   expect(jwtRefreshCalls).toBe(2)
 })
 
-for (const action of ['recommendations', 'save'] as const) {
-  test(`expired Spotify grant during ${action} preserves results and offers reconnect`, async ({ page }) => {
-    await page.route('**/api/analysis', (route) => route.fulfill({ json: action === 'recommendations'
-      ? { ...result, recommendations: [], recommendationsAvailable: false } : result }))
-    const endpoint = action === 'recommendations'
-      ? '**/api/analysis/analysis-1/recommendations' : '**/api/analysis/recommendations/save'
-    let calls = 0
-    await page.route(endpoint, async (route) => {
-      calls++
-      await route.fulfill({ status: 403, json: { error: 'SPOTIFY_REAUTH_REQUIRED', message: 'Spotify에 다시 연결해주세요.' } })
-    })
-    await page.goto('/analyze')
-    await expect(page).toHaveURL(/\/result$/)
-    const buttonName = action === 'recommendations' ? '추천곡 다시 찾기' : 'Spotify에 저장'
-    await page.getByRole('button', { name: buttonName }).click()
-    await expect(page.getByRole('link', { name: 'Spotify 다시 연결' })).toBeVisible()
-    await expect(page.getByRole('button', { name: buttonName })).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: '루바', exact: true })).toBeVisible()
-    expect(calls).toBe(1)
+test(`expired Spotify grant during artist retry preserves results and offers reconnect`, async ({ page }) => {
+  await page.route('**/api/analysis', route => route.fulfill({ json: { ...result, recommendedArtists: [], recommendationsAvailable: false } }))
+  const endpoint = '**/api/analysis/analysis-1/recommendations'
+  let calls = 0
+  await page.route(endpoint, async (route) => {
+    calls++
+    await route.fulfill({ status: 403, json: { error: 'SPOTIFY_REAUTH_REQUIRED', message: 'Spotify에 다시 연결해주세요.' } })
   })
-}
+  await page.goto('/analyze')
+  await expect(page).toHaveURL(/\/result$/)
+  const buttonName = '아티스트 다시 찾기'
+  await page.getByRole('button', { name: buttonName }).click()
+  await expect(page.getByRole('link', { name: 'Spotify 다시 연결' })).toBeVisible()
+  await expect(page.getByRole('button', { name: buttonName })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '루바', exact: true })).toBeVisible()
+  expect(calls).toBe(1)
+})

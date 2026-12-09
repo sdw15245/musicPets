@@ -6,7 +6,7 @@ const result = {
   genres: { vector: { pop: 1 }, trackCount: 20, tagCount: 20, unmappedTags: [], timeRange: 'short_term' },
   character: { slug: 'mochi', name: '멜로', description: '', imageUrl: '/characters/mochi.png', score: .8 },
   profile: { mainstream: 50, obscurity: 50, comment: '대기 중 완성된 해설' },
-  recommendations: [], recommendedArtists: [], recommendationsAvailable: true, warnings: [],
+  recommendedArtists: [], recommendationsAvailable: true, warnings: [],
   profilePending: false, recommendationsPending: false,
 }
 

@@ -7,7 +7,7 @@ const record = {
     trackCount: 20, tagCount: 30, unmappedTags: [], timeRange: 'short_term' },
   character: { slug: 'mochi', name: '멜로', description: '', imageUrl: '/characters/mochi.png', score: .8 },
   profile: { mainstream: 50, obscurity: 50, comment: '저장된 해설' },
-  recommendations: [], recommendedArtists: [], recommendationsAvailable: true, warnings: [],
+  recommendedArtists: [], recommendationsAvailable: true, warnings: [],
 }
 
 test('current and historical results show only five ranked genres with original percentages', async ({ page }, info) => {

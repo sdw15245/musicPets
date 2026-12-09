@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { IconMusicalnoteDoubleLine } from '@karrotmarket/react-monochrome-icon'
 import type { Rive } from '@rive-app/canvas-lite'
+import { reducedMotionQuery } from '../../shared/motion'
 
 /** Download the renderer only during analysis. Failure never blocks the result. */
 export default function AnalysisAnimation() {
@@ -10,7 +11,7 @@ export default function AnalysisAnimation() {
     let disposed = false
     let player: Rive | undefined
     let observer: ResizeObserver | undefined
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const media = window.matchMedia(reducedMotionQuery)
     const playback = () => {
       if (document.hidden || media.matches) player?.pause()
       else player?.play()

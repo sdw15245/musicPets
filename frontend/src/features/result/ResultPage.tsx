@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import { useBreakpointValue } from '@seed-design/react'
 import { ResultSection } from 'seed-design/ui/result-section'
 import ResultLayout from './ResultLayout'
 import ResultSkeleton from './ResultSkeleton'
@@ -10,9 +9,10 @@ import RequestErrorNotice from '../../shared/components/ui/RequestErrorNotice'
 import { analysisQuery, latestAnalysisQuery } from '../analysis/analysisQuery'
 import type { AnalysisResult } from '../analysis/schemas'
 import { useAuthStore } from '../auth/useAuthStore'
+import { useMobileViewport } from '../../shared/useMobileViewport'
 import GenreExplorer from './GenreExplorer'
 import RecommendationsSection from './RecommendationsSection'
-import { useRetryRecommendations, useSavePlaylist } from './useResultActions'
+import { useRetryRecommendations } from './useResultActions'
 import { useRequestLimit } from '../../shared/api/useRequestLimit'
 import ResultShareDialog from './ResultShareDialog'
 import AnalysisOverview from './AnalysisOverview'
@@ -36,10 +36,9 @@ function ResultContent({ data, onRestart }: { data: AnalysisResult; onRestart: (
   const previous = previousAnalysis(data, history.data ?? [])
   const differentPeriod = !!previous && analysisPeriod(previous) !== analysisPeriod(data)
   const retry = useRetryRecommendations()
-  const save = useSavePlaylist()
-  const limit = useRequestLimit([retry.error, save.error], data.recommendationLimit)
+  const limit = useRequestLimit([retry.error], data.recommendationLimit)
   const notices = data.warnings.filter(warning => !isPopularityNotice(warning))
-  const mobile = useBreakpointValue({ base: true, md: false })
+  const mobile = useMobileViewport()
   const restart = <Button variant={mobile ? 'ghost' : 'neutralOutline'} size="small" disabled={limit?.blocked} onClick={onRestart}>다시 분석하기</Button>
   return <ResultLayout action={mobile && restart}>
     <div className="result-toolbar"><time dateTime={data.analyzedAt}>{analysisDate(data.analyzedAt)} 분석</time>
@@ -47,7 +46,7 @@ function ResultContent({ data, onRestart }: { data: AnalysisResult; onRestart: (
     </div>
     <AnalysisOverview data={data} reveal={reveal} showPeriod={!mobile} notices={notices} actions={<><ResultShareDialog data={data} /><CommunityBridge petSlug={data.character?.slug} petName={data.character?.name} /></>} />
     <div className="result-details-grid" data-pet={data.character?.slug}>
-      <RecommendationsSection data={data} retry={retry} save={save} limit={limit} onRestart={onRestart} />
+      <RecommendationsSection data={data} retry={retry} limit={limit} onRestart={onRestart} />
       <div className="result-listening-details">
         <GenreExplorer vector={data.genres.vector} trackCount={data.genres.trackCount} animate={reveal} previous={differentPeriod ? undefined : previous} differentPeriod={differentPeriod} />
         <PopularitySummary data={data} />
@@ -66,7 +65,7 @@ export default function ResultPage() {
     navigate('/analyze', { replace: true })
   }} />
   return <ResultLayout>
-    {query.isPending ? <ResultSkeleton /> : query.isError ? <RequestErrorNotice error={query.error} action={blocked => <Button disabled={blocked} onClick={() => void query.refetch()}>다시 불러오기</Button>}>저장된 결과를 불러오지 못했어요.</RequestErrorNotice> :
+    {query.isPending ? <ResultSkeleton /> : query.isError ? <RequestErrorNotice error={query.error} retry={query}>저장된 결과를 불러오지 못했어요.</RequestErrorNotice> :
       <ResultSection size="medium" title="아직 분석한 취향이 없어요" description="Spotify 청취 기록으로 나를 닮은 펫과 추천 아티스트를 찾아보세요." actions={<Button asChild variant="brandSolid"><Link to="/analyze">음악 취향 분석하기</Link></Button>} />}
   </ResultLayout>
 }

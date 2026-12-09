@@ -20,7 +20,7 @@ test('the home page defers community code until navigation requests it', async (
 
   await page.getByRole('banner').getByRole('link', { name: '커뮤니티', exact: true }).click()
   await expect(communityHeading(page)).toBeVisible()
-  await expect(page.getByRole('textbox', { name: '본문 또는 태그 검색' })).toBeVisible()
+  await expect(page.getByRole('searchbox', { name: '본문 또는 태그 검색' })).toBeVisible()
   expect(requests).toHaveLength(1)
 })
 
@@ -35,7 +35,7 @@ test('a direct visit shows loading feedback while its page module is downloading
   await expect(page.getByRole('status')).toHaveText('화면을 불러오고 있어요.')
   await page.screenshot({ path: info.outputPath('route-loading.png') })
   await request.continue()
-  await expect(page.getByRole('textbox', { name: '본문 또는 태그 검색' })).toBeVisible()
+  await expect(page.getByRole('searchbox', { name: '본문 또는 태그 검색' })).toBeVisible()
 })
 
 test('the mobile wordmark stays in place on home, loading and community screens', async ({ page }) => {
@@ -73,7 +73,7 @@ test('a failed page download offers a reload that recovers after connectivity re
     page.waitForEvent('domcontentloaded'),
     page.getByRole('button', { name: '새로고침', exact: true }).click(),
   ])
-  await expect(page.getByRole('textbox', { name: '본문 또는 태그 검색' })).toBeVisible({ timeout: 15000 })
+  await expect(page.getByRole('searchbox', { name: '본문 또는 태그 검색' })).toBeVisible({ timeout: 15000 })
 })
 
 test('signed-out visitors do not download the protected page module', async ({ page }) => {

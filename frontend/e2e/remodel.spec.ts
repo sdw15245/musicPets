@@ -12,7 +12,7 @@ test('genre explanations expand without changing the saved analysis', async ({ p
       genres: { vector: { pop: .4, indie: .3, jazz: .2, rock: .1 }, trackCount: 10, tagCount: 20, unmappedTags: [] },
       character: { slug: 'mochi', name: '멜로', description: '아늑한 몽상가', imageUrl: '/characters/mochi.png', score: .92 },
       profile: { mainstream: 60, obscurity: 40, comment: '익숙한 멜로디 속에서 나만의 분위기를 발견하는 취향이에요.' },
-      recommendations: [{ name: '검증용 추천곡', artist: '테스트 아티스트', uri: 'spotify:track:example123', imageUrl: '' }],
+      recommendedArtists: [{ name: '테스트 밴드', uri: 'spotify:artist:example123', imageUrl: '', basedOn: [] }],
       recommendationsAvailable: true, warnings: [],
     } })
   })
@@ -23,7 +23,7 @@ test('genre explanations expand without changing the saved analysis', async ({ p
   await indie.focus()
   await page.keyboard.press('Enter')
   await expect(indie.locator('..')).toHaveAttribute('open', '')
-  await expect(page.getByRole('link', { name: '검증용 추천곡 Spotify에서 듣기' })).toHaveAttribute('href', 'https://open.spotify.com/track/example123')
+  await expect(page.getByRole('link', { name: '테스트 밴드 Spotify에서 듣기' })).toHaveAttribute('href', 'https://open.spotify.com/artist/example123')
   expect(calls).toBe(1)
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
   await page.screenshot({ path: testInfo.outputPath('result-desktop.png'), fullPage: true })

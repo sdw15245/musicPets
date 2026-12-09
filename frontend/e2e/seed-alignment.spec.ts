@@ -40,7 +40,7 @@ test('draft survives dismissal and responsive dialog changes until explicitly di
   await page.goto('/community')
   const trigger = page.getByRole('button', { name: '오늘의 한 곡 올리기' })
   await trigger.click()
-  await page.getByRole('textbox', { name: '곡 검색' }).fill('seasons')
+  await page.getByRole('searchbox', { name: '곡 검색' }).fill('seasons')
   await page.getByRole('button', { name: '검색', exact: true }).click()
   await page.getByRole('button', { name: 'seasons — wave to earth' }).click()
   const caption = page.getByRole('textbox', { name: '이 곡을 나누고 싶은 이유' })
@@ -100,7 +100,7 @@ test('SEED text scaling enlarges content without horizontal page overflow', asyn
       await page.setViewportSize({ width, height: 900 })
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route} at ${width}px`).toBe(true)
       if (route === '/community' && width <= 768) {
-        const search = page.getByRole('textbox', { name: '본문 또는 태그 검색' })
+        const search = page.getByRole('searchbox', { name: '본문 또는 태그 검색' })
         await expect(search).toBeHidden()
         await page.getByRole('button', { name: '검색 열기', exact: true }).click()
         await expect(search).toBeVisible()

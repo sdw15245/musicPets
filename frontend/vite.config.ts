@@ -1,6 +1,5 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
 import { seedDesignPlugin } from '@seed-design/vite-plugin'
 import { PRODUCTION_API_ORIGIN } from './src/shared/api/origins.ts'
 
@@ -32,6 +31,6 @@ export default defineConfig({
     },
   },
   server: { host: '127.0.0.1' },
-  plugins: [react(), tailwindcss(), seedDesignPlugin({ colorMode: 'light-only', fontScaling: true }), apiPreconnect()],
+  plugins: [react(), seedDesignPlugin({ colorMode: 'light-only', fontScaling: true }), apiPreconnect()],
   resolve: { tsconfigPaths: true },
 })

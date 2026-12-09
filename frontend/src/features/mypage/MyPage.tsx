@@ -1,7 +1,6 @@
-import AppHeader from '../../shared/components/AppHeader'
 import { Link } from 'react-router-dom'
 import Button from '../../shared/components/ui/Button'
-import './mypage.css'
+import MyPageFrame from './MyPageFrame'
 import './personal.css'
 import ProfileEditor from '../profile/ProfileEditor'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
@@ -68,7 +67,7 @@ function RecentPosts() {
       {posts.length > 0 && <Link className="mypage-more-link" to="/community?view=mine" aria-label="내 글 전체 보기">전체 보기<IconChevronRightLine size={16} aria-hidden="true" /></Link>}
     </div>
     {feed.isPending && <MusicListSkeleton compact label="내 글을 불러오고 있어요." />}
-    {feed.isError && <RequestErrorNotice error={feed.error} action={blocked => <Button size="small" disabled={blocked} loading={feed.isFetching} onClick={() => void feed.refetch()}>내 글 다시 불러오기</Button>}>내 글을 불러오지 못했어요.</RequestErrorNotice>}
+    {feed.isError && <RequestErrorNotice error={feed.error} retry={feed} retryLabel="내 글 다시 불러오기" retrySize="small">내 글을 불러오지 못했어요.</RequestErrorNotice>}
     {!feed.isPending && !feed.isError && !posts.length && <ResultSection size="medium"
       asset={<IconMusicalnoteDoubleLine size={32} aria-hidden="true" />}
       title="아직 공유한 음악이 없어요" description="좋아하는 한 곡과 짧은 이야기를 남겨보세요."
@@ -89,18 +88,14 @@ function RecentPosts() {
 
 export default function MyPage() {
   const profile = useProfile()
-  return <div className="mypage">
-    <AppHeader />
-    <main className="mypage-overview" aria-labelledby="mypage-title">
-      <h1 id="mypage-title">내 프로필</h1>
+  return <MyPageFrame>
       <div className="mypage-layout">
         <section className="mypage-profile-card" aria-label="내 프로필">
           {profile.loading ? <ProfileSkeleton />
-            : profile.error ? <div className="mypage-profile-body"><RequestErrorNotice error={profile.error} action={blocked => <Button disabled={blocked} onClick={() => void profile.reload()}>다시 불러오기</Button>}>프로필을 불러오지 못했어요.</RequestErrorNotice></div>
+            : profile.error ? <div className="mypage-profile-body"><RequestErrorNotice error={profile.error} retry={{ refetch: profile.reload }}>프로필을 불러오지 못했어요.</RequestErrorNotice></div>
             : <ProfileSummary key={profile.owner} profile={profile} />}
         </section>
         <RecentPosts />
       </div>
-    </main>
-  </div>
+  </MyPageFrame>
 }

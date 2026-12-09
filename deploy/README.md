@@ -152,11 +152,25 @@ sudo certbot renew --cert-name api.musicpets.store --dry-run --run-deploy-hooks 
 - 실패하면 이전 태그로 되돌려 같은 명령을 실행합니다.
 - DB 스키마 변경을 포함한 릴리스는 이전 앱과의 호환성을 먼저 확인합니다.
   이미지 되돌리기만으로 DB 마이그레이션이 취소되지는 않습니다.
-- Spotify 토큰은 `JWT_SECRET`에서 파생한 키로 암호화해 저장하며, 새 이미지가 시작할 때 남은 평문 토큰을 암호화합니다.
+- Spotify 토큰은 `JWT_SECRET`에서 파생한 키로 암호화해 저장합니다. 앱은 시작할 때 토큰 테이블을 읽지 않습니다.
   토큰 암호화 이전 이미지로 되돌리면 저장된 토큰을 읽지 못하므로 사용자가 Spotify로 다시 로그인해야 합니다.
   운영 `JWT_SECRET`을 바꿔도 같은 이유로 모든 사용자가 다시 로그인합니다. 별도의 환경변수는 추가하지 않습니다.
 - 배포마다 Compose 전체를 down하지 않습니다. 단일 백엔드 교체에는 짧은 중단이 있습니다.
 - 운영 전 DB 백업·복구 및 인증서 자동 갱신을 검증합니다. Docker 볼륨 자체는 백업이 아닙니다.
+
+## 기존 환경에서 처음 업그레이드할 때
+
+1. 게시글의 `avatarSlug`와 분석 결과의 `recommendedArtists`를 읽는 프론트를 먼저 배포합니다. 이전 프론트는 `petSlug`와 `recommendations`를 필수로 검사하므로 백엔드 교체 후 열려 있는 구버전 화면은 새로고침해야 합니다. 롤백은 백엔드부터 진행합니다.
+2. 백엔드 교체 전이나 예전 백업을 복원할 때 아래 쿼리로 암호화 형식이 아닌 행의 수만 확인합니다. 접두사 검사는 키의 일치 여부까지 검증하지 않습니다.
+
+```sql
+SELECT COUNT(*) AS unsealed_rows
+FROM spotify_tokens
+WHERE BINARY access_token NOT LIKE 'v1:%'
+   OR (refresh_token IS NOT NULL AND BINARY refresh_token NOT LIKE 'v1:%');
+```
+
+3. 결과가 0이면 기존 `JWT_SECRET`을 유지해 배포합니다. 평문이 남았다면 백업 후 기존 자동 이관 버전(예: 커밋 `f929c4d`)을 같은 키로 먼저 실행하고 0인지 다시 확인합니다. 알 수 없는 형식은 원인을 확인한 뒤 진행합니다. 새 앱은 읽을 수 없는 토큰 사용 시 Spotify 재연결을 요청합니다.
 
 ## 운영 시 유의 사항
 

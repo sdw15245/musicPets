@@ -2,14 +2,6 @@
 import * as z from 'zod/mini'
 import { resolveCharacter, currentCharacterText } from '../../shared/characterCatalog'
 
-export const RecommendedTrackSchema = z.object({
-  name: z.string(),
-  artist: z.string(),
-  uri: z.string(),
-  imageUrl: z.string(),
-})
-
-export const SavePlaylistSchema = z.object({ playlistUrl: z.string() })
 export const RecommendedArtistSchema = z.object({
   name: z.string(), uri: z.string().check(z.regex(/^spotify:artist:[a-zA-Z0-9]+$/)),
   imageUrl: z.string(), basedOn: z.array(z.string()),
@@ -37,7 +29,6 @@ export const AnalysisSchema = z.pipe(z.object({
   })),
   profilePending: z.optional(z.boolean()),
   recommendationsPending: z.optional(z.boolean()),
-  recommendations: z.array(RecommendedTrackSchema),
   recommendedArtists: z.nullish(z.array(RecommendedArtistSchema)),
   recommendationsAvailable: z.boolean(),
   recommendationLimit: z.nullish(z.object({
@@ -47,6 +38,7 @@ export const AnalysisSchema = z.pipe(z.object({
   warnings: z.array(z.string()),
 }), z.transform(data => ({
   ...data,
+  recommendedArtists: data.recommendedArtists ?? [],
   character: data.character ? { ...data.character, name: resolveCharacter(data.character.slug)?.name ?? data.character.name } : null,
   profile: data.profile ? { ...data.profile, comment: currentCharacterText(data.profile.comment) } : data.profile,
 })))

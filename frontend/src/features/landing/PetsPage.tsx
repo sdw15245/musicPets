@@ -13,7 +13,7 @@ export default function PetsPage() {
   const met = characters.filter(pet => unlocked.includes(pet.slug) || unlocked.includes(pet.name))
   return <PersonalLayout taste title="만난 펫">
     {me.isPending ? <MusicListSkeleton label="만난 펫을 불러오고 있어요." /> : me.isError ?
-      <RequestErrorNotice error={me.error} action={blocked => <Button disabled={blocked} onClick={() => void me.refetch()}>다시 불러오기</Button>}>만난 펫을 불러오지 못했어요.</RequestErrorNotice> : <>
+      <RequestErrorNotice error={me.error} retry={me}>만난 펫을 불러오지 못했어요.</RequestErrorNotice> : <>
       <div className="pets-overview">
         <p className="pets-count">{met.length ? <><strong>{met.length}마리</strong>와 만났어요.</> : '첫 음악 펫을 만나보세요.'}</p>
         {/* Same quiet outline as the result toolbar's re-analyze; the first analysis stays the primary action. */}

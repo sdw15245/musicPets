@@ -30,7 +30,7 @@ Spotify에서 최근 4주 동안 즐겨 들은 곡으로 음악 취향을 분석
 
 | 영역 | 사용 기술 |
 | --- | --- |
-| Frontend | ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white) ![React Router](https://img.shields.io/badge/React_Router_7-CA4245?logo=reactrouter&logoColor=white) ![TanStack Query](https://img.shields.io/badge/TanStack_Query_5-FF4154?logo=reactquery&logoColor=white) ![Zustand](https://img.shields.io/badge/Zustand-443E38) ![Zod](https://img.shields.io/badge/Zod-3E67B1?logo=zod&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_4-06B6D4?logo=tailwindcss&logoColor=white) ![SEED Design](https://img.shields.io/badge/SEED_Design-FF6F0F) ![Rive](https://img.shields.io/badge/Rive-1D1D1D) |
+| Frontend | ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white) ![React Router](https://img.shields.io/badge/React_Router_7-CA4245?logo=reactrouter&logoColor=white) ![TanStack Query](https://img.shields.io/badge/TanStack_Query_5-FF4154?logo=reactquery&logoColor=white) ![Zustand](https://img.shields.io/badge/Zustand-443E38) ![Zod](https://img.shields.io/badge/Zod-3E67B1?logo=zod&logoColor=white) ![SEED Design](https://img.shields.io/badge/SEED_Design-FF6F0F) ![Rive](https://img.shields.io/badge/Rive-1D1D1D) |
 | Backend | ![Java](https://img.shields.io/badge/Java_21-ED8B00?logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring_Boot_3.5-6DB33F?logo=springboot&logoColor=white) ![Spring Security](https://img.shields.io/badge/Spring_Security-6DB33F?logo=springsecurity&logoColor=white) ![JPA](https://img.shields.io/badge/Spring_Data_JPA-59666C?logo=hibernate&logoColor=white) ![JWT](https://img.shields.io/badge/JWT-000000?logo=jsonwebtokens&logoColor=white) ![Flyway](https://img.shields.io/badge/Flyway-CC0200?logo=flyway&logoColor=white) |
 | Data | ![MySQL](https://img.shields.io/badge/MySQL_8.0-4479A1?logo=mysql&logoColor=white) ![Redis](https://img.shields.io/badge/Redis_7.4-DC382D?logo=redis&logoColor=white) |
 | External API | ![Spotify](https://img.shields.io/badge/Spotify_Web_API-1DB954?logo=spotify&logoColor=white) ![Last.fm](https://img.shields.io/badge/Last.fm-D51007?logo=lastdotfm&logoColor=white) ![Gemini](https://img.shields.io/badge/Gemini-8E75B2?logo=googlegemini&logoColor=white) |
@@ -267,7 +267,7 @@ erDiagram
   }
 ```
 
-- 스키마는 Flyway SQL(V1~V4)로 관리하고 Hibernate는 `ddl-auto=validate`로 검사만 합니다. 절차는 [MIGRATIONS.md](backend/MIGRATIONS.md)에 있습니다.
+- 스키마는 Flyway SQL로 관리하고 Hibernate는 `ddl-auto=validate`로 검사합니다. 버전별 변경 내용은 [MIGRATIONS.md](backend/MIGRATIONS.md)에 있습니다.
 - `post_likes`는 `(post_id, user_id)` 유니크로 중복 공감을 막고, 인기순 정렬은 `posts.like_count`와 인덱스로 처리합니다.
 - `tag_normalizations`는 Gemini가 분류한 태그를 사용자와 관계없이 재사용하는 사전입니다.
 

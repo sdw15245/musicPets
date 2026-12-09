@@ -8,7 +8,7 @@ const legacy = {
   genres: { vector: { 'hip-hop': .6, 'r-and-b': .4 }, tagCount: 10, trackCount: 20, unmappedTags: [] },
   character: { slug: 'sulk-cat', name: '삐냥', description: '', imageUrl: '/characters/sulk-cat.png', score: .8 },
   profile: { mainstream: 40, obscurity: 60, comment: '삐냥은 R&B를 좋아해요. 삐냥과 닮았어요.' },
-  recommendations: [], recommendationsAvailable: true, warnings: [],
+  recommendedArtists: [], recommendationsAvailable: true, warnings: [],
 }
 
 test('saved API results use current pet names without changing identity, scores or unknown pets', () => {

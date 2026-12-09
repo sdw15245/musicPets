@@ -1,11 +1,11 @@
-import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import * as z from 'zod/mini'
 import { api } from '../../shared/api/client'
 import { normalizeError } from '../../shared/api/error'
 import { useGuestPlaceholder, useViewer } from '../auth/useViewer'
 import { CommunityPostSchema } from './schemas'
-import type { FeedView } from './model'
+import type { CommunityPost, FeedView } from './model'
 import type { FeedSort } from './FeedSortMenu'
 
 const PageSchema = z.object({ items: z.array(CommunityPostSchema), page: z.number(), hasMore: z.boolean() })
@@ -31,6 +31,19 @@ export function usePosts(view: FeedView, filter: string, pet: string | undefined
     },
     getNextPageParam: last => last.hasMore ? last.page + 1 : undefined,
     retry: false,
+  })
+}
+
+/** One post for its own page; ids that are not numbers never reach the API. */
+export function usePost(id: string) {
+  const viewer = useViewer()
+  const placeholderData = useGuestPlaceholder<CommunityPost>(viewer.key, [...postKeys, 'guest', 'detail', id])
+  return useQuery<CommunityPost>({
+    queryKey: [...postKeys, viewer.key, 'detail', id], retry: false, enabled: viewer.ready && /^\d+$/.test(id), placeholderData,
+    queryFn: async ({ signal }) => {
+      try { return CommunityPostSchema.parse((await api.get('/api/posts/' + id, { signal })).data) }
+      catch (error) { throw normalizeError(error) }
+    },
   })
 }
 

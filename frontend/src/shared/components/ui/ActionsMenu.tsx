@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { IconDot3HorizontalLine } from '@karrotmarket/react-monochrome-icon'
 import Button from './Button'
 import { useMenuFocus } from './useMenuFocus'
+import { afterAnimations } from '../../motion'
 
 export interface MenuAction {
   label: string
@@ -23,10 +24,7 @@ export default function ActionsMenu({ label, menuLabel, actions, disabled = fals
   const pendingAction = useRef<((trigger: HTMLButtonElement) => void) | null>(null)
   useEffect(() => {
     if (open || !pendingAction.current) return
-    let cancelled = false
-    const frame = requestAnimationFrame(async () => {
-      await Promise.all((contentRef.current?.getAnimations() ?? []).map(animation => animation.finished.catch(() => {})))
-      if (cancelled) return
+    return afterAnimations(() => contentRef.current, () => {
       const action = pendingAction.current
       pendingAction.current = null
       const trigger = triggerRef.current
@@ -35,7 +33,6 @@ export default function ActionsMenu({ label, menuLabel, actions, disabled = fals
       trigger.focus({ preventScroll: true })
       action?.(trigger)
     })
-    return () => { cancelled = true; cancelAnimationFrame(frame) }
   }, [open, contentRef, triggerRef])
   const select = (action: MenuAction['onSelect']) => {
     if (disabled) return

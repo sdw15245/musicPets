@@ -1,5 +1,5 @@
 /* Pretendard is linked from index.html so it loads alongside this bundle instead of after it. */
-@import "tailwindcss";
+@import "./reset.css";
 
 @font-face {
   font-family: 'DNFBitBitv2';
@@ -238,44 +238,12 @@ button:disabled {
   outline-offset: 3px;
 }
 
+/* SEED Search Input draws no focus ring: mark the whole filled field, not the bare input inside it. */
+.seed-search-input__root:focus-within { box-shadow: inset 0 0 0 1px var(--seed-color-stroke-focus-ring); }
+.seed-search-input__value:focus-visible { outline: none; }
+
 :where(.seed-action-button, .seed-chip__root, .seed-reaction-button):disabled {
   opacity: 1;
-}
-
-.seed-genre-choices {
-  display: grid;
-  gap: var(--seed-dimension-x2);
-  align-content: start;
-  max-height: 336px;
-  overflow-y: auto;
-  padding: var(--seed-dimension-x1);
-  margin: calc(-1 * var(--seed-dimension-x1));
-}
-
-.seed-genre-choices > label {
-  justify-content: flex-start;
-  width: 100%;
-}
-
-.seed-genre-choices strong {
-  margin-left: auto;
-  color: var(--seed-color-fg-neutral);
-  font-size: var(--seed-font-size-t3);
-  font-variant-numeric: tabular-nums;
-  line-height: var(--seed-line-height-t3);
-}
-
-.seed-tag-field {
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-
-.seed-tag-field legend {
-  font-size: var(--seed-font-size-t4);
-  font-weight: var(--seed-font-weight-bold);
-  margin-bottom: var(--seed-dimension-x3);
-  line-height: var(--seed-line-height-t4);
 }
 
 :where(h1, h2, h3, strong, b) {
@@ -284,10 +252,6 @@ button:disabled {
 
 .state-card > .wf-h3 {
   font: var(--mp-type-screen-title);
-}
-
-.seed-genre-choices .seed-chip__label {
-  min-width: 0;
 }
 
 .seed-action-button {

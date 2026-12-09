@@ -18,11 +18,22 @@ test('the introduction keeps its position while the preview loads and when reloa
   await expect(page.locator('.preview-pager')).toBeVisible()
   expect(Math.abs(await titleTop() - pendingTop)).toBeLessThan(1)
 
+  // Measure the position the reload must return to once the first visit's font is in place: arriving later, it would
+  // move this view (and the position saved on leaving) through the same scroll anchoring.
+  await page.evaluate(() => document.fonts.ready)
   await title.evaluate(element => element.scrollIntoView({ behavior: 'instant', block: 'center' }))
   const restoredTop = await titleTop()
+  // The web font arriving after the restore shifts the hero text near the top of the viewport by a few pixels, and
+  // scroll anchoring follows it. Hold the font back on the reload so it always arrives late, and check the position
+  // once it has been applied.
+  await page.route(/pretendard.*\.woff2/i, async route => {
+    await new Promise(resolve => setTimeout(resolve, 600))
+    await route.continue()
+  })
   await page.reload()
   await expect(page.locator('.how-step').first()).toHaveCSS('opacity', '1')
   await expect(page.locator('.how-step').first()).toHaveCSS('animation-name', 'none')
+  await page.evaluate(() => document.fonts.ready)
   await expect.poll(async () => Math.abs(await titleTop() - restoredTop)).toBeLessThan(1)
 })
 

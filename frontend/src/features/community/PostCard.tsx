@@ -36,7 +36,7 @@ function PostCard({ post, linkCaption, liked, onLike, onDelete, onEdit, onRequir
   const [deleteError, setDeleteError] = useState('')
   const [deleteCause, setDeleteCause] = useState<unknown>(null)
   const postPath = `/community/posts/${encodeURIComponent(post.id)}`
-  const avatar = getPet(post.avatarSlug === undefined ? post.petSlug : post.avatarSlug)
+  const avatar = getPet(post.avatarSlug)
   const likeCount = post.likes
   const dateLabel = post.createdAt ? activityTime(post.createdAt) : '오늘의 추천 · 샘플'
   const authorAvatar = <Avatar.Root size="48" style={{ backgroundColor: avatar?.color }} aria-hidden="true">
@@ -78,7 +78,7 @@ function PostCard({ post, linkCaption, liked, onLike, onDelete, onEdit, onRequir
         </div>
         <PostTrack track={post.track} />
       </div>
-      <footer className="seed-post-actions">
+      <footer className="post-actions">
         <ReactionButton aria-label={`공감 ${likeCount}`} pressed={liked} loading={liking} disabled={liking} onPressedChange={async () => {
           if (await onLike()) setLikeFeedback(value => value + 1)
         }}>

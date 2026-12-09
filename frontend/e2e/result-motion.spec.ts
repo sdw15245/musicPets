@@ -6,7 +6,7 @@ const record = {
   genres: { vector: { pop: .6, indie: .4 }, trackCount: 20, tagCount: 30, unmappedTags: [], timeRange: 'short_term' },
   character: { slug: 'mochi', name: '멜로', description: '', imageUrl: '/characters/mochi.png', score: .8 },
   profile: { mainstream: 50, obscurity: 50, comment: '저장된 취향 해설' },
-  recommendations: [], recommendedArtists: [], recommendationsAvailable: true, warnings: [],
+  recommendedArtists: [], recommendationsAvailable: true, warnings: [],
 }
 
 test.beforeEach(async ({ page }) => {
@@ -114,7 +114,8 @@ test('comparison animates existing bars when the previous record changes', async
   const beforeBar = page.locator('.comparison-bar-row:not(.is-recent) .comparison-bar-track > span').first()
   await expect(beforeBar).toHaveCSS('transition-property', 'width')
   await expect(beforeBar).toHaveCSS('transition-duration', '0.2s')
-  await page.getByRole('combobox', { name: '비교할 이전 기록' }).selectOption('older')
+  await page.getByRole('combobox', { name: '이전 기록', exact: true }).click()
+  await page.getByRole('listbox').getByRole('option').nth(1).click()
   await expect(page.locator('.comparison-highlight')).toContainText('40.0')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(beforeBar).toHaveCSS('transition-duration', '0s')

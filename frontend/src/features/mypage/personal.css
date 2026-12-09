@@ -5,66 +5,41 @@
 .personal-main h1 { font: var(--mp-type-screen-title); letter-spacing: var(--mp-tracking-title); margin: 0 0 var(--seed-dimension-x3); }
 .personal-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--seed-dimension-x2) var(--seed-dimension-x4); }
 .personal-description { margin: 0; color: var(--ink-soft); font: var(--mp-type-body); }
-.personal-list { list-style: none; padding: 0; margin: var(--seed-dimension-x4) 0; display: grid; gap: var(--seed-dimension-x3); }
-.personal-card { background: var(--paper); border-bottom: 1px solid var(--line); padding: var(--seed-dimension-x5) 0; min-width: 0; }
-.personal-card h2 { font: var(--mp-type-section-title); margin: 0; overflow-wrap: anywhere; }
-.personal-card h3 { font: var(--seed-font-weight-bold) var(--seed-font-size-t6)/var(--seed-line-height-t6) var(--seed-font-family); }
-.personal-card p, .personal-card time { color: var(--ink-soft); font: var(--mp-type-caption); overflow-wrap: anywhere; }
-.personal-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--seed-dimension-x3); margin-top: var(--seed-dimension-x4); }
-.personal-row-actions time { margin-right: auto; }
-.history-track-link { display: flex; gap: var(--seed-dimension-x4); align-items: center; min-width: 0; }
-.history-track-link > .community-art { width: 64px; height: 64px; flex: 0 0 64px; border-radius: var(--seed-radius-r2); }
-.history-track-link > div { min-width: 0; }
-.history-track-link p { margin: var(--seed-dimension-x1) 0; }
-/* Records sit in one card, newest first, each led by its pet on stage. */
-.history-list { list-style: none; margin: 0; padding: var(--seed-dimension-x2); border-radius: var(--mp-radius-card); background: var(--seed-color-bg-layer-default); box-shadow: inset 0 0 0 1px var(--mp-hairline); }
-.history-list:empty { display: none; }
-.history-row { display: flex; align-items: center; gap: var(--seed-dimension-x1); padding-right: var(--seed-dimension-x2); }
-.history-row + .history-row { box-shadow: 0 -1px 0 var(--mp-hairline); }
-.history-record-link { display: grid; grid-template-columns: 64px minmax(0, 1fr) 20px; align-items: center; gap: var(--seed-dimension-x4); flex: 1; min-width: 0; padding: var(--seed-dimension-x3); border-radius: var(--seed-radius-r4); text-decoration: none; color: var(--ink); transition: background-color var(--seed-duration-d3) var(--seed-timing-function-easing); }
-.history-record-link:hover { background: var(--mp-canvas); }
-.history-record-link:focus-visible { outline: 2px solid var(--seed-color-stroke-focus-ring); outline-offset: 2px; }
+/* Records sit in one card, newest first, each led by its pet on stage. The card is a SEED List: rows bring their own
+   gutter padding, title/detail type, dividers (ListDivider) and the hover/press highlight (rounded by itemBorderRadius). */
+.history-list { margin: 0; padding: var(--seed-dimension-x1_5) 0; border-radius: var(--mp-radius-card); background: var(--seed-color-bg-layer-default); box-shadow: inset 0 0 0 1px var(--mp-hairline); }
+.history-record-link { min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
 .history-record-image, .history-record-placeholder { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border-radius: var(--seed-radius-r4); background: var(--mp-canvas-strong); }
 .history-record-image img { width: 100%; height: 100%; object-fit: cover; }
 .history-record-placeholder { color: var(--ink-soft); }
-.history-record-main { display: grid; gap: 2px; min-width: 0; }
 .history-record-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--seed-dimension-x2); }
-.history-record-title h2 { margin: 0; font: var(--seed-font-weight-bold) var(--seed-font-size-t6)/var(--seed-line-height-t6) var(--seed-font-family); overflow-wrap: anywhere; }
-.history-latest { padding: 1px var(--seed-dimension-x2); border-radius: var(--seed-radius-full); background: var(--seed-color-bg-neutral-inverted); color: var(--seed-color-fg-neutral-inverted); font: var(--seed-font-weight-medium) var(--seed-font-size-t2)/var(--seed-line-height-t2) var(--seed-font-family); }
-.history-record-summary { margin: 0; color: var(--ink); font: var(--mp-type-caption); font-weight: var(--seed-font-weight-medium); }
-.history-record-period { margin: 0; font: var(--mp-type-caption); color: var(--ink-soft); }
-.history-record-date { color: var(--ink-soft); font: var(--mp-type-caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.history-record-arrow { color: var(--ink-soft); }
+/* The pet's name leads the row: List's title size, bold like the other record headings. */
+.history-record-title h2 { margin: 0; font-weight: var(--seed-font-weight-bold); }
+.history-latest { padding: 1px var(--seed-dimension-x2); border-radius: var(--seed-radius-full); background: var(--seed-color-bg-neutral-solid); color: var(--seed-color-fg-on-neutral-solid); font: var(--seed-font-weight-medium) var(--seed-font-size-t2)/var(--seed-line-height-t2) var(--seed-font-family); }
+.history-record-summary { color: var(--seed-color-fg-neutral); font-weight: var(--seed-font-weight-medium); }
+.history-row time { font-variant-numeric: tabular-nums; }
+.history-record-arrow { display: inline-flex; }
 @media (max-width: 767px) {
-  .history-list { padding: var(--seed-dimension-x1); }
-  .history-row { padding-right: 0; }
-  .history-record-link { grid-template-columns: 56px minmax(0, 1fr); column-gap: var(--seed-dimension-x3); padding: var(--seed-dimension-x3) var(--seed-dimension-x2); }
   .history-record-image, .history-record-placeholder { width: 56px; height: 56px; }
-  .history-record-date { white-space: normal; }
   .history-record-arrow { display: none; }
 }
 .personal-detail { display: grid; margin-top: var(--seed-dimension-x2); }
 .personal-detail > .result-details-grid { margin-top: var(--seed-dimension-x5); }
 .personal-back-link { margin: var(--seed-dimension-x2) 0 0 calc(-1 * var(--seed-dimension-x2)); }
 .personal-detail-card h2 { margin: 0 0 var(--seed-dimension-x2); font: var(--mp-type-section-title); letter-spacing: var(--mp-tracking-title); }
-.notification-list { list-style: none; margin: var(--seed-dimension-x4) 0; padding: 0; display: grid; gap: var(--seed-dimension-x1); }
-.notification-link { display: flex; align-items: flex-start; gap: var(--seed-dimension-x3); padding: var(--seed-dimension-x4); border-radius: var(--seed-radius-r3); color: var(--ink); font: var(--mp-type-body); text-decoration: none; }
-.notification-link:hover { background: var(--mp-canvas); }
-.notification-link:focus-visible { outline: 2px solid var(--seed-color-stroke-focus-ring); outline-offset: 2px; }
-.notification-card[data-unread="true"] .notification-link { background: var(--mp-canvas); }
-.notification-card[data-unread="true"] .notification-link:hover { background: var(--mp-canvas-strong); }
-.notification-copy { flex: 1; display: grid; gap: var(--seed-dimension-x1); min-width: 0; overflow-wrap: anywhere; }
-.notification-comment-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink); }
-.notification-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--seed-dimension-x1) var(--seed-dimension-x3); color: var(--ink-soft); font: var(--mp-type-caption); }
+/* SEED List (List.Root/Item/Content): the list supplies row padding, title/detail type and the hover and unread highlight. */
+.notification-list { list-style: none; margin: var(--seed-dimension-x4) 0; padding: 0; }
+.notification-link { min-width: 0; overflow-wrap: anywhere; }
+.notification-comment-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.notification-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--seed-dimension-x1) var(--seed-dimension-x3); }
 .notification-post-preview { display: inline-flex; align-items: center; gap: var(--seed-dimension-x1); min-width: 0; }
-.notification-dot-unread { flex-shrink: 0; width: 8px; height: 8px; margin-top: var(--seed-dimension-x2); border-radius: var(--seed-radius-full); background: var(--mp-unread); }
+.notification-dot-unread { width: 8px; height: 8px; margin-top: var(--seed-dimension-x2); border-radius: var(--seed-radius-full); background: var(--mp-unread); }
 .notification-toolbar { display: flex; justify-content: space-between; gap: var(--seed-dimension-x2); align-items: center; }
 @media (max-width: 767px) {
   .personal-main { padding-top: var(--seed-dimension-x5); }
   .personal-main h1 { font: var(--mp-type-section-title); }
 }
 @media (max-width: 480px) {
-  .personal-card { padding: var(--seed-dimension-x4) 0; }
 }
 
 /* Taste tabs share the result page's frame, so switching tabs never shifts the title or the tabs. */

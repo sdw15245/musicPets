@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
+import { Icon, List as SeedList } from '@seed-design/react'
 import { IconArrowUpRightLine, IconPersonLine } from '@karrotmarket/react-monochrome-icon'
+import { ListDivider } from 'seed-design/ui/list'
 import SpotifyLogo from '../../shared/components/SpotifyLogo'
 import type { RecommendedArtist } from '../analysis/schemas'
 import './artist-recommendations.css'
@@ -12,15 +14,22 @@ function ArtistPortrait({ artist }: { artist: RecommendedArtist }) {
 }
 
 export default function ArtistRecommendations({ artists }: { artists: RecommendedArtist[] }) {
-  return <ul className="artist-recommendations">
-    {artists.map(artist => <li key={artist.uri}>
-      <a className="artist-recommendation" href={`https://open.spotify.com/artist/${artist.uri.split(':')[2]}`} target="_blank" rel="noreferrer" aria-label={`${artist.name} Spotify에서 듣기 (새 탭)`}>
-        <ArtistPortrait artist={artist} />
-        <span className="artist-recommendation-copy"><strong>{artist.name}</strong>
-          {artist.basedOn.length > 0 && <span className="artist-recommendation-reason">{artist.basedOn.slice(0, 2).join(' · ')}와 비슷한 아티스트</span>}
-        </span>
-        <span className="artist-recommendation-link"><SpotifyLogo /><IconArrowUpRightLine size={16} aria-hidden="true" /></span>
-      </a>
-    </li>)}
-  </ul>
+  if (!artists.length) return null
+  // SEED List link rows: the whole row opens the artist on Spotify in a new tab (List's press area covers the suffix
+  // too). The suffix carries Spotify's logo and the external-link arrow; on phones it moves under the name and reason.
+  return <SeedList.Root className="artist-recommendations result-card-list" aria-label="추천 아티스트 목록" itemBorderRadius="r3">
+    {artists.map((artist, index) => <Fragment key={artist.uri}>
+      {index > 0 && <ListDivider inset />}
+      <SeedList.Item className="artist-row">
+        <SeedList.Prefix><ArtistPortrait artist={artist} /></SeedList.Prefix>
+        <SeedList.Content asChild>
+          <a className="artist-recommendation" href={`https://open.spotify.com/artist/${artist.uri.split(':')[2]}`} target="_blank" rel="noreferrer" aria-label={`${artist.name} Spotify에서 듣기 (새 탭)`}>
+            <SeedList.Title className="result-list-title">{artist.name}</SeedList.Title>
+            {artist.basedOn.length > 0 && <SeedList.Detail>{artist.basedOn.slice(0, 2).join(' · ')}와 비슷한 아티스트</SeedList.Detail>}
+          </a>
+        </SeedList.Content>
+        <SeedList.Suffix className="artist-recommendation-link" aria-hidden="true"><SpotifyLogo /><Icon svg={<IconArrowUpRightLine />} /></SeedList.Suffix>
+      </SeedList.Item>
+    </Fragment>)}
+  </SeedList.Root>
 }

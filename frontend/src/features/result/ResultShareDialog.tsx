@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Dialog, Icon, Portal, Skeleton } from '@seed-design/react'
+import { Dialog, Icon, Portal, ResponsivePair, Skeleton } from '@seed-design/react'
 import { IconAndroidshareLine, IconXmarkLine } from '@karrotmarket/react-monochrome-icon'
 import type { AnalysisResult } from '../analysis/schemas'
 import { analysisPeriodLabel } from '../analysis/analysisPeriod'
 import Button from '../../shared/components/ui/Button'
 import ErrorNotice from '../../shared/components/ui/ErrorNotice'
+import { animationsSettled } from '../../shared/motion'
 
 function SharePreview({ data }: { data: AnalysisResult }) {
   const [image, setImage] = useState<{ file: File; url: string } | null>(null)
@@ -20,7 +21,7 @@ function SharePreview({ data }: { data: AnalysisResult }) {
     // stalls its frames (the card visibly jolts), so it waits until the dialog has settled.
     const content = bodyRef.current?.closest('.result-share-dialog')
     const settled = new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      .then(() => Promise.allSettled(content?.getAnimations().map(animation => animation.finished) ?? []))
+      .then(() => animationsSettled(content))
     settled.then(() => disposed ? undefined : import('./resultShareImage')).then(module => {
       if (disposed || !module) return
       return module.createResultShareImage(data)
@@ -66,8 +67,8 @@ function SharePreview({ data }: { data: AnalysisResult }) {
       {error && <ErrorNotice action={!image && <Button size="small" onClick={() => { setError(''); setAttempt(value => value + 1) }}>이미지 다시 만들기</Button>}>{error}</ErrorNotice>}
     </Dialog.Body>
     <Dialog.Footer>
-      <div className="result-share-actions">
-        <Dialog.Action asChild><Button disabled={sharing}>닫기</Button></Dialog.Action>
+      {/* The header's close button closes the dialog, so the footer keeps at most two actions. */}
+      <ResponsivePair className="result-share-actions" gap="x2">
         <Button variant={canShare ? 'neutralWeak' : 'brandSolid'} disabled={!image || sharing} onClick={() => {
           if (!image) return
           const link = document.createElement('a')
@@ -78,7 +79,7 @@ function SharePreview({ data }: { data: AnalysisResult }) {
           link.remove()
         }}>PNG 저장하기</Button>
         {canShare && <Button variant="brandSolid" loading={sharing} disabled={sharing} onClick={() => void share()}>공유하기</Button>}
-      </div>
+      </ResponsivePair>
     </Dialog.Footer>
   </>
 }

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../shared/api/client'
 import { normalizeError } from '../../shared/api/error'
-import { AnalysisSchema, SavePlaylistSchema } from '../analysis/schemas'
+import { AnalysisSchema } from '../analysis/schemas'
 import { acceptAnalysisResult, analysisDetailQuery, type AnalysisDetail } from '../analysis/analysisQuery'
 import { useAuthStore } from '../auth/useAuthStore'
 
@@ -23,18 +23,5 @@ export function useRetryRecommendations() {
       }
     },
     onSuccess: data => acceptAnalysisResult(queryClient, sessionId, data),
-  })
-}
-
-export function useSavePlaylist() {
-  return useMutation({
-    mutationFn: async (uris: string[]) => {
-      try {
-        const { data } = await api.post('/api/analysis/recommendations/save', { uris })
-        return SavePlaylistSchema.parse(data)
-      } catch (e) {
-        throw normalizeError(e)
-      }
-    },
   })
 }

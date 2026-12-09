@@ -25,7 +25,7 @@ export default function ProfileEditor({ profile, onClose }: { profile: ReturnTyp
   }}>
     <Field.Root>
       <Field.Header><Field.Label>이름</Field.Label></Field.Header>
-      <TextField.Root value={name} onValueChange={setName}>
+      <TextField.Root variant="underline" value={name} onValueChange={setName}>
         <TextField.Input maxLength={30} required autoComplete="nickname" autoFocus disabled={profile.saving} />
       </TextField.Root>
       <Field.Footer><Field.Description>처음에는 Spotify 계정 이름이 적용돼요.</Field.Description><Field.CharacterCount current={name.length} max={30} /></Field.Footer>

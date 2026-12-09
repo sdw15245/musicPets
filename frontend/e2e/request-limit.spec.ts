@@ -7,7 +7,7 @@ const result = {
   genres: { vector: { pop: 1 }, unmappedTags: [], tagCount: 1, trackCount: 1 },
   character: { slug: 'pip', name: '루바', description: '음악 친구', imageUrl: '/characters/pip.png', score: .9 },
   profile: { mainstream: 60, obscurity: 40, comment: '보관된 결과' },
-  recommendations: [{ ...sampleTracks[0] }], recommendationsAvailable: true, warnings: [],
+  recommendedArtists: [], recommendationsAvailable: true, warnings: [],
 }
 const limit = { error: 'APP_RATE_LIMITED', message: '요청이 많아 잠시 기다려야 해요.', retryAfterSeconds: 60 }
 
@@ -32,23 +32,23 @@ test('analysis admission limit preserves login, waits for cooldown and never ret
   await expect(page.getByText('보관된 결과', { exact: true })).toBeVisible()
 })
 
-test('playlist admission limit keeps the result and allows one manual retry after waiting', async ({ page }) => {
+test('artist recommendation admission limit keeps the result and allows one manual retry after waiting', async ({ page }) => {
   await page.clock.install()
   await page.route('**/api/analysis/latest', route => route.fulfill({ json: result }))
   let calls = 0
-  await page.route('**/api/analysis/recommendations/save', route => route.fulfill(++calls === 1
-    ? { status: 429, json: limit } : { json: { playlistUrl: 'https://open.spotify.com/playlist/test' } }))
+  await page.route('**/api/analysis/limited-result/recommendations', route => route.fulfill(++calls === 1
+    ? { status: 429, json: limit } : { json: { ...result, recommendedArtists: [{ name: '테스트 밴드', uri: 'spotify:artist:example123', imageUrl: '', basedOn: [] }] } }))
   await page.goto('/result')
-  const save = page.getByRole('button', { name: 'Spotify에 저장' })
-  await save.click()
-  await expect(save).toBeDisabled()
+  const retry = page.getByRole('button', { name: '아티스트 다시 찾기' })
+  await retry.click()
+  await expect(retry).toBeDisabled()
   await expect(page.getByText('보관된 결과', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '요청이 잠시 제한됐어요', exact: true })).toBeVisible()
   await page.clock.fastForward(61_000)
-  await expect(save).toBeEnabled()
+  await expect(retry).toBeEnabled()
   expect(calls).toBe(1)
-  await save.click()
-  await expect(page.getByRole('link', { name: /플레이리스트 열기/ })).toBeVisible()
+  await retry.click()
+  await expect(page.getByRole('link', { name: /테스트 밴드 Spotify에서 듣기/ })).toBeVisible()
 })
 
 test('song search admission cooldown survives clearing text and preserves the composer draft', async ({ page }) => {
@@ -57,7 +57,7 @@ test('song search admission cooldown survives clearing text and preserves the co
   await page.route('**/api/tracks/search?*', route => route.fulfill(++calls === 1 ? { status: 429, json: limit } : { json: [sampleTracks[0]] }))
   await page.goto('/community')
   await page.getByRole('button', { name: '오늘의 한 곡 올리기' }).click()
-  const input = page.getByRole('textbox', { name: '곡 검색' })
+  const input = page.getByRole('searchbox', { name: '곡 검색' })
   await input.fill('seasons')
   await page.getByRole('button', { name: '검색', exact: true }).click()
   await expect(page.getByRole('heading', { name: '요청이 잠시 제한됐어요', exact: true })).toBeVisible()
@@ -81,7 +81,7 @@ test('post admission limit preserves text and only publishes after manual retry'
   })
   await page.goto('/community')
   await page.getByRole('button', { name: '오늘의 한 곡 올리기' }).click()
-  await page.getByRole('textbox', { name: '곡 검색' }).fill('seasons')
+  await page.getByRole('searchbox', { name: '곡 검색' }).fill('seasons')
   await page.getByRole('button', { name: '검색', exact: true }).click()
   await page.getByRole('button', { name: 'seasons — wave to earth' }).click()
   const draft = page.getByRole('textbox', { name: '이 곡을 나누고 싶은 이유' })

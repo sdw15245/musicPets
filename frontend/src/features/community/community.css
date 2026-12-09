@@ -193,14 +193,14 @@
   top: var(--feed-header-height);
 }
 
-.community-filterbar > .seed-feed-filters { grid-area: filters; min-width: 0; }
-.community-feed:has([role="radiogroup"]) .community-posts {
+.community-filterbar > .community-feed-filters { grid-area: filters; min-width: 0; }
+.community-feed:has([role="radiogroup"], [role="tablist"]) .community-posts {
   min-height: calc(100svh - var(--feed-header-height, 0px));
   align-content: start;
 }
 .community-filter-locked { align-self: center; color: var(--ink-soft); font: var(--mp-type-caption); }
 
-.seed-feed-filters {
+.community-feed-filters {
   display: flex;
   flex-wrap: wrap;
   gap: var(--seed-dimension-x2);
@@ -221,18 +221,6 @@
 .community-search-control { grid-area: search; display: flex; align-items: center; gap: var(--seed-dimension-x1); min-width: 0; }
 .community-search-toggle { display: none; flex-shrink: 0; }
 .community-search { display: flex; align-items: center; min-width: 0; width: 100%; }
-.community-search-control .community-search-field {
-  flex: 1;
-  min-width: 0;
-  padding-right: var(--seed-dimension-x1_5);
-  border-radius: var(--seed-radius-r3);
-  background: var(--seed-color-bg-neutral-weak);
-  box-shadow: none;
-}
-.community-search-control .community-search-field:focus-within { box-shadow: inset 0 0 0 1px var(--seed-color-stroke-focus-ring); }
-.community-search-field input:focus-visible { outline: none; }
-.community-search-submit { flex-shrink: 0; }
-.community-search-submit:focus-visible { outline-offset: -3px; }
 
 .community-search-positioner { z-index: 51; }
 .community-search-history { min-width: 0; }
@@ -243,29 +231,17 @@
   gap: var(--seed-dimension-x2);
   padding: var(--seed-dimension-x5);
 }
+/* Recent searches: SEED List rows (search on the row, delete in the suffix); a long term stays on one line. */
 .community-recent-searches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--seed-dimension-x2);
   list-style: none;
   margin: 0;
-  padding: 0 0 var(--seed-dimension-x5);
+  padding: 0 0 var(--seed-dimension-x3);
 }
-.community-recent-search {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  max-width: 100%;
-  border: 1px solid var(--seed-color-stroke-neutral-weak);
-  border-radius: var(--seed-radius-full);
-  padding-right: var(--seed-dimension-x1);
-}
-.community-recent-search-term { min-width: 0; }
-.community-recent-search-term span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.community-recent-search > button:last-child { flex-shrink: 0; }
+.community-recent-searches .seed-list-item__content { min-width: 0; }
+.community-recent-searches .seed-list-item__title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .community-recent-searches-empty {
   margin: 0;
-  padding-bottom: var(--seed-dimension-x5);
+  padding: 0 var(--seed-dimension-x4) var(--seed-dimension-x5);
   color: var(--seed-color-fg-neutral-muted);
   font: var(--mp-type-body);
 }
@@ -457,6 +433,8 @@
 
 .post-story {
   display: grid;
+  /* A capped column lets a long tag end in an ellipsis instead of widening the card. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--seed-dimension-x3);
   min-width: 0;
 }
@@ -479,9 +457,9 @@
 
 .post-tags:empty { display: none; }
 
-.post-tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.post-tag { max-width: 100%; }
 
-.seed-post-actions {
+.post-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--seed-dimension-x2);
@@ -489,7 +467,7 @@
 }
 
 /* Share stays at the trailing edge, away from the reaction controls. */
-.seed-post-actions .post-copy-link { margin-left: auto; }
+.post-actions .post-copy-link { margin-left: auto; }
 
 .post-reaction-icon {
   display: inline-flex;
@@ -617,51 +595,41 @@
 .share-dialog-layer { --layer-index: 100; }
 .share-discard-layer { --layer-index: 101; }
 
-.seed-share-dialog {
+.share-dialog {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
-.seed-share-form {
+.share-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--seed-dimension-x6);
   padding-block: var(--seed-dimension-x2);
 }
 
-.seed-share-section {
+.share-section {
   display: grid;
   align-content: start;
   gap: var(--seed-dimension-x4);
   min-width: 0;
 }
 
-.seed-share-section h3 {
+.share-section h3 {
   margin: 0;
   font-size: var(--seed-font-size-t5);
   font-weight: var(--seed-font-weight-bold);
   line-height: var(--seed-line-height-t5);
 }
 
-/* Track search results (rendered only inside the composer). */
-.share-options > button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 8px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--ink);
-  text-align: left;
-  transition:
-    background-color var(--seed-duration-color-transition) var(--seed-timing-function-easing),
-    var(--seed-feedback-scale-transition);
+/* Track search results (rendered only inside the composer): a SEED List whose rows reach the dialog edges,
+   so the artwork lines up with the search field above. List draws the hover and press highlight. */
+.share-track-list {
+  list-style: none;
+  margin: 0 calc(var(--seed-dimension-spacing-x-global-gutter) * -1);
+  padding: 0;
 }
-
-.share-options > button:is(:hover, :active) { background: var(--seed-color-bg-layer-floating-pressed); }
-.share-options > button:active { scale: var(--seed-feedback-scale); }
+.share-option { transition: var(--seed-feedback-scale-transition); }
+.share-option:active { scale: var(--seed-feedback-scale); }
 
 .share-options .community-art {
   flex-basis: 38px;
@@ -669,22 +637,7 @@
   height: 38px;
 }
 
-.share-options > button > span { flex: 1; }
-
-.share-options strong {
-  display: block;
-  font-size: var(--seed-font-size-t4);
-  line-height: var(--seed-line-height-t4);
-}
-
-.share-options small {
-  display: block;
-  color: var(--ink-soft);
-  font-size: var(--seed-font-size-t3);
-  line-height: var(--seed-line-height-t3);
-}
-
-.share-options > button > .community-icon {
+.share-option .community-icon {
   width: 15px;
   color: var(--community-accent);
 }
@@ -724,12 +677,12 @@
 }
 
 .share-tag-entry { display: flex; align-items: center; gap: var(--seed-dimension-x2); min-width: 0; }
-.share-tag-entry > .seed-text-field { flex: 1; min-width: 0; }
+.share-tag-entry > :is(.seed-text-input__root, .seed-search-input__root) { flex: 1; min-width: 0; }
 .share-tag-entry > button { flex-shrink: 0; }
 .share-tags { margin-top: var(--seed-dimension-x2); }
 .share-tags .seed-chip__label { overflow-wrap: anywhere; }
 
-.seed-share-footer {
+.share-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -758,7 +711,7 @@
   font: var(--mp-type-caption);
 }
 
-.seed-dialog-actions {
+.share-dialog-actions {
   flex-shrink: 0;
   width: 240px;
   min-width: 0;
@@ -813,26 +766,18 @@
     padding-bottom: 0;
     border-bottom: 1px solid var(--seed-color-stroke-neutral-subtle);
   }
-  .community-filterbar > .seed-feed-filters { flex: 1 1 auto; gap: clamp(4px, 2vw, 12px); }
   .community-filterbar > .community-filter-locked { flex-basis: 100%; }
-  .community-filterbar .seed-feed-filters .seed-chip__root {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 2px;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    color: var(--seed-color-fg-neutral-muted);
+  .community-filterbar > .community-filter-tabs {
+    /* Share the row with sort and search; on very narrow screens the tab list scrolls instead of wrapping. */
+    flex: 1 1 0;
+    min-width: 0;
+    /* The tab list pads itself with the page gutter, so it starts at the screen edge to line up with the posts. */
+    margin-inline-start: calc(var(--seed-dimension-spacing-x-global-gutter) * -1);
   }
-  .community-filterbar .seed-chip__label { padding: 0; color: inherit; }
-  .community-filterbar .seed-feed-filters [data-checked] { color: var(--seed-color-fg-neutral); }
-  .community-filterbar .seed-chip__root[data-checked]::after {
-    content: "";
-    position: absolute;
-    inset: auto 2px -1px;
-    height: 2px;
-    background: currentColor;
-  }
+  /* One divider runs under the tabs, sort and search together, and sort follows the last tab directly. */
+  .community-filter-tabs .seed-tabs__list { box-shadow: none; padding-inline-end: 0; }
+  /* Small tabs keep their type size; the row keeps the 44px touch height used across the toolbar. */
+  .community-filter-tabs .seed-tabs__trigger { min-height: 44px; }
   .community-filterbar .community-sort {
     margin-inline-start: auto;
     padding-inline: 4px;
@@ -848,11 +793,11 @@
   .community-compose-fab {
     position: fixed;
     z-index: 40;
-    right: calc(var(--seed-dimension-x4) + env(safe-area-inset-right));
-    bottom: calc(var(--seed-dimension-x4) + var(--mp-tab-space));
+    right: calc(var(--seed-dimension-x5) + env(safe-area-inset-right));
+    bottom: calc(var(--seed-dimension-x5) + var(--mp-tab-space));
   }
   /* While typing a comment or search, the keyboard lifts the button onto the field being edited. */
-  .community-page:has(.comment-form:focus-within, :is(textarea, input[type="text"], input:not([type])):focus) .community-compose-fab { display: none; }
+  .community-page:has(.comment-form:focus-within, :is(textarea, input[type="text"], input[type="search"], input:not([type])):focus) .community-compose-fab { display: none; }
 
   .community-post { padding: var(--seed-dimension-x4); }
   .post-caption-link { display: block; color: inherit; min-height: 44px; }
@@ -862,17 +807,17 @@
   .comment-form-footer { flex-wrap: wrap; gap: var(--seed-dimension-x2); }
 
   /* SEED's design guideline caps sheets at 90%; the primitive alone does not. */
-  .seed-share-dialog { max-height: 90dvh; }
+  .share-dialog { max-height: 90dvh; }
   .share-dialog-header, .share-dialog-footer { flex-shrink: 0; }
   .share-dialog-body {
     overflow-y: auto;
     min-height: 0;
   }
-  .seed-share-form { grid-template-columns: minmax(0, 1fr); }
-  .seed-share-footer { flex-wrap: wrap; }
-  .seed-dialog-actions { width: 100%; }
-  .seed-dialog-actions > :first-child { flex: 3; }
-  .seed-dialog-actions > :last-child { flex: 7; }
+  .share-form { grid-template-columns: minmax(0, 1fr); }
+  .share-footer { flex-wrap: wrap; }
+  .share-dialog-actions { width: 100%; }
+  .share-dialog-actions > :first-child { flex: 3; }
+  .share-dialog-actions > :last-child { flex: 7; }
 }
 
 /* ── Motion ───────────────────────────────────────────── */

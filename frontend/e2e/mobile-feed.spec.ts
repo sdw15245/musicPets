@@ -1,5 +1,7 @@
 import { expect, test } from './test'
+import type { Page } from '@playwright/test'
 import { mockPlayers, signedInPreview } from './community-fixture'
+import { sampleTracks } from './community-data'
 
 test.use({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true })
 test.beforeEach(async ({ page }) => {
@@ -11,7 +13,8 @@ test.beforeEach(async ({ page }) => {
 
 test('the compact mobile toolbar keeps filters, sort and search reachable', async ({ page }, info) => {
   const sort = page.getByRole('button', { name: /^정렬: / })
-  const filters = page.getByRole('radiogroup', { name: '취향 필터' })
+  // Phones show the pet filter as SEED Tabs.
+  const filters = page.getByRole('tablist', { name: '취향 필터' })
   const search = page.getByRole('button', { name: '검색 열기' })
   for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 844 })
@@ -26,8 +29,8 @@ test('the compact mobile toolbar keeps filters, sort and search reachable', asyn
     expect(gap).toBeLessThan(32)
     const controls = await Promise.all([filters, sort, search].map(control => control.boundingBox()))
     for (const box of controls) expect(box!.height).toBeGreaterThanOrEqual(44)
-    const targets = await filters.locator('label').evaluateAll(labels => labels.map(label => {
-      const { width, height, y } = label.getBoundingClientRect()
+    const targets = await filters.getByRole('tab').evaluateAll(tabs => tabs.map(tab => {
+      const { width, height, y } = tab.getBoundingClientRect()
       return { width, height, y }
     }))
     expect(targets).toHaveLength(3)
@@ -61,7 +64,63 @@ test('the compact mobile toolbar keeps filters, sort and search reachable', asyn
     await movement.dispose()
   }
   await search.tap()
-  await expect(page.getByRole('textbox', { name: '본문 또는 태그 검색' })).toBeFocused()
+  await expect(page.getByRole('searchbox', { name: '본문 또는 태그 검색' })).toBeFocused()
+})
+
+async function touchScroll(page: Page, x: number, y: number, distance: number) {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.synthesizeScrollGesture', { x, y, yDistance: -distance, gestureSourceType: 'touch', speed: 800 })
+  await cdp.detach()
+}
+
+test('touching or scrolling the feed lowers the search keyboard; the field and recent searches keep it', async ({ page }) => {
+  await page.getByRole('button', { name: '검색 열기', exact: true }).tap()
+  const input = page.getByRole('searchbox', { name: '본문 또는 태그 검색' })
+  const history = page.getByRole('dialog', { name: '최근 검색어', exact: true })
+  await expect(input).toBeFocused()
+  await input.fill('산책')
+  await input.press('Enter')
+  await expect(page.getByRole('article')).toHaveCount(2)
+  await expect(input).not.toBeFocused()
+  await input.tap()
+  await expect(history).toBeVisible()
+  await history.getByRole('button', { name: '최근 검색어 산책 삭제', exact: true }).tap()
+  await expect(history).toBeVisible()
+  await expect(input).toBeFocused()
+  await input.fill('차분')
+  await page.getByRole('button', { name: '입력한 검색어 지우기', exact: true }).tap()
+  await expect(input).toBeFocused()
+  // The page gutter beside the feed: plain content, not a link.
+  await page.touchscreen.tap(4, 600)
+  await expect(history).toBeHidden()
+  await expect(input).not.toBeFocused()
+  await input.tap()
+  await expect(input).toBeFocused()
+  await expect(history).toBeVisible()
+  // Start the swipe on a post below the open panel (touches on the panel keep the keyboard up).
+  const panel = (await history.boundingBox())!
+  const start = { x: 215, y: Math.round(panel.y + panel.height + 80) }
+  expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('article'), start)).toBe(true)
+  await touchScroll(page, start.x, start.y, 300)
+  await expect(input).not.toBeFocused()
+})
+
+test('scrolling track search results lowers the keyboard and keeps the dialog open', async ({ page }) => {
+  await page.route('**/api/tracks/search?*', route => route.fulfill({ json: [...sampleTracks, ...sampleTracks].map((track, index) => ({ ...track, uri: `spotify:track:scroll${index}` })) }))
+  await page.getByRole('button', { name: /한 곡 올리기/ }).last().tap()
+  const input = page.getByRole('searchbox', { name: '곡 검색' })
+  await input.tap()
+  await input.fill('밤')
+  await input.press('Enter')
+  const results = page.getByRole('button', { name: / — / })
+  await expect(results.first()).toBeVisible()
+  await expect(input).not.toBeFocused()
+  await input.tap()
+  await expect(input).toBeFocused()
+  const box = (await results.nth(1).boundingBox())!
+  await touchScroll(page, box.x + box.width / 2, box.y + box.height / 2, 200)
+  await expect(input).not.toBeFocused()
+  await expect(page.getByRole('dialog')).toBeVisible()
 })
 
 test('all member header controls fit in one row on a 320px phone', async ({ page }) => {

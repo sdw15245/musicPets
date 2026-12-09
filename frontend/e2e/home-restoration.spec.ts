@@ -8,7 +8,7 @@ const result = {
   genres: { vector: { pop: 1 }, unmappedTags: [], tagCount: 1, trackCount: 20 },
   character: { slug: 'pip', name: '루바', description: '', imageUrl: '/characters/pip.png', score: .9 },
   profile: { mainstream: 60, obscurity: 40, comment: '저장된 취향 설명' },
-  recommendations: [], recommendationsAvailable: true, warnings: [],
+  recommendedArtists: [], recommendationsAvailable: true, warnings: [],
 }
 
 test.beforeEach(async ({ page }) => {

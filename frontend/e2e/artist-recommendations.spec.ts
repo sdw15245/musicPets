@@ -7,7 +7,7 @@ const result = {
   genres: { vector: { indie: .7, rock: .3 }, unmappedTags: [], tagCount: 20, trackCount: 20, timeRange: 'short_term' },
   character: { slug: 'sulk-cat', name: '리토', description: '', imageUrl: '/characters/sulk-cat.png', score: .7 },
   profile: { mainstream: 40, obscurity: 60, comment: '인디 음악을 즐겨 듣는 취향이에요.' },
-  recommendations: [], recommendedArtists: [artist('Redoor', 'redoor'), artist('Nerd Connection', 'nerd'), artist('Damons year', 'damons')],
+  recommendedArtists: [artist('Redoor', 'redoor'), artist('Nerd Connection', 'nerd'), artist('Damons year', 'damons')],
   recommendationsAvailable: true, profilePending: false, recommendationsPending: false, warnings: [],
 }
 

@@ -6,7 +6,7 @@ const result = {
   genres: { vector: { indie: .5, pop: .25, rock: .15, 'hip-hop': .1 }, unmappedTags: [], tagCount: 10, trackCount: 20 },
   character: { slug: 'mochi', name: '멜로', description: '', imageUrl: '/characters/mochi.png', score: .9 },
   profile: { mainstream: 60, obscurity: 40, comment: '저장된 개인 취향 해설' },
-  recommendations: [], recommendationsAvailable: true, warnings: [],
+  recommendedArtists: [], recommendationsAvailable: true, warnings: [],
 }
 
 test.beforeEach(async ({ page }) => {

@@ -57,7 +57,7 @@ test('comparison leads with the actual pet change and initially limits genre det
   const comparison = page.getByRole('region', { name: '취향 변화', exact: true })
   await expect(comparison.getByText('리프 → 멜로', { exact: true })).toBeVisible()
   const genres = comparison.getByRole('list', { name: '장르 비중 변화' }).locator(':scope > li')
-  await expect(genres).toHaveCount(2)
+  await expect(genres).toHaveCount(3)
   await comparison.getByRole('button', { name: '장르 비교 더 보기' }).click()
   await expect(genres).toHaveCount(4)
 })

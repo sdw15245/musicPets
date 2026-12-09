@@ -20,7 +20,7 @@ test('history compares snapshots, opens saved details and confirms deletion', as
   await page.goto('/history')
   await expect(page.getByRole('heading', { name: '분석 기록', exact: true })).toBeVisible()
   await page.getByRole('button', { name: '취향 비교하기' }).click()
-  await expect(page.getByRole('list', { name: '장르 비중 변화' })).toContainText('30.0%p 증가')
+  await expect(page.getByRole('list', { name: '장르 비중 변화' })).toContainText('+30.0%p')
   await page.setViewportSize({ width: 360, height: 850 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath('history-comparison-mobile.png'), fullPage: true })

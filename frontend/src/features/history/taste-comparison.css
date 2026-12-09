@@ -21,45 +21,56 @@
 .comparison-pet-change { margin: 0; color: var(--ink-soft); font: var(--mp-type-label); overflow-wrap: anywhere; }
 .comparison-note { margin: 0; color: var(--ink-soft); font: var(--mp-type-caption); }
 
-/* Two record tiles, before and after, each with its pet on stage. */
+/* Two compact record tiles, before and after: the date, then the pet and its match on one line. */
 .comparison-periods { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--seed-dimension-x3); align-items: stretch; margin-block: var(--seed-dimension-x5); }
 /* A capped column: the Select's one-line value ellipsizes instead of widening the tile at large text sizes. */
-.comparison-period { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--seed-dimension-x3); min-width: 0; padding: var(--seed-dimension-x4); border-radius: var(--mp-radius-tile); background: var(--mp-canvas); }
+.comparison-period { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--seed-dimension-x3); min-width: 0; padding: var(--seed-dimension-x3) var(--seed-dimension-x4) var(--seed-dimension-x4); border-radius: var(--mp-radius-tile); background: var(--mp-canvas); }
 /* The previous record is a SEED Select Field (label, 8px, 52px trigger). The recent tile repeats that layout — the same
    label type and spacing, a date box as tall as the trigger — so the two tiles line up. */
 .comparison-recent-date { display: flex; flex-direction: column; gap: var(--seed-dimension-x2); }
 .comparison-period-label { padding-inline: var(--seed-dimension-x0_5); color: var(--seed-color-fg-neutral); font-size: var(--seed-font-size-t5); line-height: var(--seed-line-height-t5); font-weight: var(--seed-font-weight-medium); }
 .comparison-recent-date > time { width: 100%; min-height: var(--seed-dimension-x13); box-sizing: border-box; font: var(--mp-type-label); display: flex; align-items: center; padding-inline: var(--seed-dimension-x3); border-radius: var(--seed-radius-r3); color: var(--ink-soft); background: rgb(255 255 255 / 60%); overflow-wrap: anywhere; }
 .comparison-arrow { display: grid; place-items: center; color: var(--ink-soft); }
-.comparison-pet { display: flex; gap: var(--seed-dimension-x3); align-items: center; min-width: 0; }
-.comparison-pet-image { flex-shrink: 0; width: 56px; height: 56px; border-radius: var(--seed-radius-r3); }
+.comparison-pet { display: flex; gap: var(--seed-dimension-x2_5); align-items: center; min-width: 0; }
+.comparison-pet-image { flex-shrink: 0; width: 40px; height: 40px; border-radius: var(--seed-radius-r2); }
 .comparison-pet-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.comparison-pet-copy { display: grid; min-width: 0; }
-.comparison-pet-copy strong { font: var(--mp-type-section-title); letter-spacing: var(--mp-tracking-title); overflow-wrap: anywhere; }
+.comparison-pet-copy { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--seed-dimension-x2); min-width: 0; }
+.comparison-pet-copy strong { font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); overflow-wrap: anywhere; }
 .comparison-track-count { color: var(--ink-soft); font: var(--mp-type-caption); }
 
-.comparison-highlight { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--seed-dimension-x2) var(--seed-dimension-x5); padding: var(--seed-dimension-x4) var(--seed-dimension-x5); border-radius: var(--mp-radius-tile); color: var(--seed-color-fg-on-neutral-solid); background: var(--seed-color-bg-neutral-solid); }
+/* The summary sits quietly above the list; only the size of the change carries colour. */
+.comparison-highlight { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--seed-dimension-x1) var(--seed-dimension-x4); padding: var(--seed-dimension-x3) var(--seed-dimension-x4); border-radius: var(--mp-radius-tile); color: var(--seed-color-fg-neutral); background: var(--mp-canvas); }
 .comparison-highlight p { margin: 0; font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); }
-.comparison-highlight > strong { font: var(--seed-font-weight-bold) var(--seed-font-size-t8)/var(--seed-line-height-t8) var(--seed-font-family); font-variant-numeric: tabular-nums; }
-.comparison-highlight > strong > span { margin-left: var(--seed-dimension-x1); font: var(--mp-type-caption); color: rgb(255 255 255 / 70%); }
-.comparison-steady { font: var(--mp-type-caption); color: rgb(255 255 255 / 70%); }
-.comparison-genres { margin: var(--seed-dimension-x2) 0 0; padding: 0; list-style: none; }
-.comparison-genres > li { padding-block: var(--seed-dimension-x4); }
+.comparison-highlight > strong { font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); font-variant-numeric: tabular-nums; }
+.comparison-steady { font: var(--mp-type-caption); color: var(--ink-soft); }
+[data-trend="up"] { color: var(--seed-color-fg-positive); }
+[data-trend="down"] { color: var(--seed-color-fg-critical); }
+
+/* One row per genre on a shared 0%–max axis: name, bar with the previous share as a tick, recent share and change.
+   Column widths are in em so they grow with the text size. */
+.comparison-legend { display: flex; gap: var(--seed-dimension-x4); margin: var(--seed-dimension-x4) 0 var(--seed-dimension-x1); color: var(--ink-soft); font: var(--mp-type-caption); }
+.comparison-legend > span { display: inline-flex; align-items: center; gap: var(--seed-dimension-x1_5); }
+.comparison-legend > span::before { content: ""; }
+.comparison-legend > .is-recent::before { width: 14px; height: 8px; border-radius: var(--seed-radius-full); background: var(--pet-accent); }
+.comparison-legend > .is-previous::before { width: 2px; height: 12px; border-radius: 1px; background: var(--seed-color-fg-neutral); }
+.comparison-genres { margin: 0; padding: 0; list-style: none; }
+.comparison-genres > li, .comparison-axis { display: grid; grid-template-columns: minmax(0, 5.5em) minmax(0, 1fr) 5.5em; gap: var(--seed-dimension-x3); align-items: center; }
+.comparison-genres > li { padding-block: var(--seed-dimension-x3); }
 .comparison-genres > li + li { border-top: 1px solid var(--mp-hairline); }
-.comparison-genre-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--seed-dimension-x3); margin-bottom: var(--seed-dimension-x3); }
-.comparison-genre-heading h3 { margin: 0; font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); }
-.comparison-difference { padding: var(--seed-dimension-x0_5) var(--seed-dimension-x2); border-radius: var(--seed-radius-full); color: var(--ink-soft); background: var(--mp-canvas); font: var(--mp-type-caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.comparison-difference[data-trend="up"] { color: var(--seed-color-fg-neutral); background: color-mix(in srgb, var(--pet-accent) 16%, var(--seed-color-bg-layer-default)); }
-.comparison-bars { display: grid; gap: var(--seed-dimension-x1_5); }
-.comparison-bar-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--seed-dimension-x4); align-items: center; }
-.comparison-bar-row > span:first-child { display: flex; justify-content: space-between; gap: var(--seed-dimension-x2); font: var(--mp-type-caption); color: var(--ink-soft); white-space: nowrap; }
-.comparison-bar-row strong { font-weight: var(--seed-font-weight-medium); font-variant-numeric: tabular-nums; }
-.comparison-bar-track { display: block; height: 8px; border-radius: var(--seed-radius-full); background: var(--mp-canvas); }
-.comparison-bar-track > span { display: block; height: 100%; border-radius: inherit; background: #bdb7ae; }
-.comparison-bar-row.is-recent .comparison-bar-track > span { background: var(--pet-accent); }
-.comparison-bar-row.is-recent > span:first-child { color: var(--seed-color-fg-neutral); }
+.comparison-genres h3 { margin: 0; font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); overflow-wrap: anywhere; }
+.comparison-bar-track { position: relative; display: block; height: 10px; border-radius: var(--seed-radius-full); background: var(--mp-canvas); }
+.comparison-bar { display: block; height: 100%; border-radius: inherit; background: var(--pet-accent); }
+.comparison-bar-previous { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--seed-color-fg-neutral); }
+.comparison-genre-value { display: grid; justify-items: end; text-align: right; font-variant-numeric: tabular-nums; }
+.comparison-genre-value > strong { font: var(--mp-type-label); font-weight: var(--seed-font-weight-medium); }
+.comparison-difference { font: var(--mp-type-caption); white-space: nowrap; }
+.comparison-difference:not([data-trend]) { color: var(--seed-color-fg-neutral-subtle); }
+.comparison-axis { margin-top: var(--seed-dimension-x1); color: var(--seed-color-fg-neutral-subtle); font: var(--mp-type-caption); font-variant-numeric: tabular-nums; }
+.comparison-axis > span:first-child { grid-column: 2; }
+.comparison-axis > span:last-child { grid-column: 2; justify-self: end; grid-row: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .comparison-bar-track > span { transition: width var(--seed-duration-d4) var(--seed-timing-function-easing); }
+  .comparison-bar { transition: width var(--seed-duration-d4) var(--seed-timing-function-easing); }
+  .comparison-bar-previous { transition: left var(--seed-duration-d4) var(--seed-timing-function-easing); }
   .comparison-highlight { animation: comparison-summary-in var(--seed-duration-d3) var(--seed-timing-function-easing) both; }
 }
 @keyframes comparison-summary-in { from { opacity: .4; } to { opacity: 1; } }
@@ -72,6 +83,5 @@
   .taste-comparison { padding: var(--seed-dimension-x5) var(--seed-dimension-x4); }
   .comparison-periods { grid-template-columns: minmax(0, 1fr); gap: var(--seed-dimension-x2); }
   .comparison-arrow { transform: rotate(90deg); }
-  .comparison-pet-image { width: 44px; height: 44px; }
-  .comparison-bar-row { grid-template-columns: 88px minmax(0, 1fr); gap: var(--seed-dimension-x3); }
+  .comparison-genres > li, .comparison-axis { grid-template-columns: minmax(0, 4.5em) minmax(0, 1fr) 5em; gap: var(--seed-dimension-x2_5); }
 }

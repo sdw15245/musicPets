@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { SelectContent, SelectGroup, SelectItem, SelectRoot, SelectTrigger } from 'seed-design/ui/select'
 import Button from '../../shared/components/ui/Button'
 import type { AnalysisResult } from '../analysis/schemas'
-import { analysisPeriod, analysisPeriodLabel } from '../analysis/analysisPeriod'
+import { analysisPeriod } from '../analysis/analysisPeriod'
 import { analysisDate } from './historyFormat'
 import { genreLabel } from '../analysis/genreLabels'
 import { resolveCharacter } from '../../shared/characters'
@@ -11,15 +11,21 @@ import './taste-comparison.css'
 import { genrePercent as percent, genreDifference } from '../analysis/genreComparison'
 
 const NOTABLE_CHANGE = 2
+const INITIAL_GENRES = 3
+
+/** "+0.3%p" / "−3.1%p" / "변화 없음": the sign carries the direction, colour only reinforces it. */
+function differenceLabel(difference: number) {
+  return difference === 0 ? '변화 없음' : `${difference > 0 ? '+' : '−'}${Math.abs(difference).toFixed(1)}%p`
+}
 
 function PetSummary({ record }: { record: AnalysisResult }) {
   const pet = record.character
   return <div className="comparison-pet">
     <span className="comparison-pet-image pet-stage" data-pet={pet?.slug} aria-hidden="true">
-      {pet && <img src={resolveCharacter(pet.slug)?.thumbUrl ?? pet.imageUrl} alt="" width={56} height={56} />}
+      {pet && <img src={resolveCharacter(pet.slug)?.thumbUrl ?? pet.imageUrl} alt="" width={40} height={40} />}
     </span>
     <span className="comparison-pet-copy"><strong>{pet?.name ?? '펫 정보 없음'}</strong>
-      <span className="comparison-track-count">{pet && `${Math.round(pet.score * 100)}% 매칭 · `}{analysisPeriodLabel(record)} · {record.genres.trackCount}곡</span></span>
+      {pet && <span className="comparison-track-count">{Math.round(pet.score * 100)}% 매칭</span>}</span>
   </div>
 }
 
@@ -39,11 +45,12 @@ export default function TasteComparison({ records }: { records: AnalysisResult[]
     .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference) || b.after - a.after)
     .slice(0, 5)
   const largest = changes[0]
-  const visible = expanded ? changes : changes.slice(0, 2)
+  const visible = expanded ? changes : changes.slice(0, INITIAL_GENRES)
   // Shares move a little between any two analyses; below this they are not a change worth headlining.
   const steady = !!largest && Math.abs(largest.difference) < NOTABLE_CHANGE
-  // Bars share the largest shown share as their full width, so small shares still show their difference.
-  const scale = Math.max(...changes.map(change => Math.max(change.before, change.after)), 1)
+  // Bars keep true proportions on a shared axis: 0% to the largest shown share rounded up to 10%, labelled below the
+  // list. (Stretching the largest share to full width made 27.6% look like the whole taste.)
+  const scale = Math.max(10, Math.ceil(Math.max(...changes.map(change => Math.max(change.before, change.after))) / 10) * 10)
 
   const samePet = previous.character?.slug === latest.character?.slug && !!latest.character
   return <section className="taste-comparison" data-pet={latest.character?.slug} aria-labelledby="comparison-title">
@@ -78,20 +85,26 @@ export default function TasteComparison({ records }: { records: AnalysisResult[]
       <div key={previous.id} className="comparison-highlight">
         <p>{largest.difference === 0 ? '두 기록의 장르 비중이 같아요.' : steady ? '장르 비중이 거의 그대로예요.' : `${largest.name} 비중이 가장 크게 ${largest.difference > 0 ? '늘었어요.' : '줄었어요.'}`}</p>
         {steady ? largest.difference !== 0 && <span className="comparison-steady">모든 장르의 변화가 {NOTABLE_CHANGE}%p 미만이에요.</span>
-          : <strong>{Math.abs(largest.difference).toFixed(1)}<span>%p {largest.difference > 0 ? '증가' : '감소'}</span></strong>}
+          : <strong data-trend={largest.difference > 0 ? 'up' : 'down'}>{largest.difference > 0 ? '+' : '−'}{Math.abs(largest.difference).toFixed(1)}%p</strong>}
       </div>
+      <div className="comparison-legend" aria-hidden="true"><span className="is-recent">최근</span><span className="is-previous">이전</span></div>
+      {/* One row per genre: the recent share as a bar, the previous share as a tick on it, the change beside it. */}
       <ol id={listId} className="comparison-genres" aria-label="장르 비중 변화">
         {visible.map(change => <li key={change.genre}>
-          <div className="comparison-genre-heading"><h3>{change.name}</h3><span className="comparison-difference" data-trend={change.difference > 0 ? 'up' : change.difference < 0 ? 'down' : undefined}>
-            {change.difference === 0 ? '변화 없음' : `${change.difference > 0 ? '+' : '−'}${Math.abs(change.difference).toFixed(1)}%p ${change.difference > 0 ? '증가' : '감소'}`}
-          </span></div>
-          <div className="comparison-bars">
-            <div className="comparison-bar-row"><span>이전 <strong>{change.before.toFixed(1)}%</strong></span><span className="comparison-bar-track" aria-hidden="true"><span style={{ width: change.before / scale * 100 + '%' }} /></span></div>
-            <div className="comparison-bar-row is-recent"><span>최근 <strong>{change.after.toFixed(1)}%</strong></span><span className="comparison-bar-track" aria-hidden="true"><span style={{ width: change.after / scale * 100 + '%' }} /></span></div>
-          </div>
+          <h3>{change.name}</h3>
+          <span className="comparison-bar-track" aria-hidden="true">
+            <span className="comparison-bar" style={{ width: change.after / scale * 100 + '%' }} />
+            {change.difference !== 0 && <span className="comparison-bar-previous" style={{ left: change.before / scale * 100 + '%' }} />}
+          </span>
+          <span className="comparison-genre-value">
+            <strong>{change.after.toFixed(1)}%</strong>
+            <span className="comparison-difference" data-trend={change.difference > 0 ? 'up' : change.difference < 0 ? 'down' : undefined}>{differenceLabel(change.difference)}</span>
+          </span>
+          <span className="sr-only">이전 {change.before.toFixed(1)}%, 최근 {change.after.toFixed(1)}%</span>
         </li>)}
       </ol>
-      {changes.length > 2 && <Button className="comparison-expand" variant="ghost" size="small" aria-expanded={expanded} aria-controls={listId} onClick={() => setExpanded(value => !value)}>{expanded ? '주요 변화만 보기' : '장르 비교 더 보기'}</Button>}
+      <div className="comparison-axis" aria-hidden="true"><span>0%</span><span>{scale}%</span></div>
+      {changes.length > INITIAL_GENRES && <Button className="comparison-expand" variant="ghost" size="small" aria-expanded={expanded} aria-controls={listId} onClick={() => setExpanded(value => !value)}>{expanded ? '주요 변화만 보기' : '장르 비교 더 보기'}</Button>}
     </> : <p className="comparison-note">비교할 장르 정보가 부족해요.</p>}
   </section>
 }

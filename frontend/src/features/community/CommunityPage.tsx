@@ -7,7 +7,7 @@ import { AlertDialog, FloatingActionButton, Portal, ResponsivePair } from '@seed
 import { useMobileViewport } from '../../shared/useMobileViewport'
 import { IconPlusLine } from '@karrotmarket/react-monochrome-icon'
 import { ResultSection } from 'seed-design/ui/result-section'
-import { TabsList, TabsRoot, TabsTrigger } from 'seed-design/ui/tabs'
+import { SegmentedControl, SegmentedControlItem } from 'seed-design/ui/segmented-control'
 import FeedSortMenu from './FeedSortMenu'
 import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -151,14 +151,13 @@ function CommunityContent({ profile }: ContentProps) {
           </Link>}
           <div ref={filtersStart} aria-hidden="true" />
           <div className="community-filterbar" ref={toolbarRef}>{canFilter ? mobileFeed
-            // Phones show the filter as SEED Tabs (standalone: the feed below is the content); wider screens keep chips.
-            ? <TabsRoot className="community-filter-tabs" contentLayout="hug" triggerLayout="hug" size="small" value={filter} onValueChange={(value) => setFilter(value as PetFilter)}>
-              <TabsList aria-label="취향 필터">
-                <TabsTrigger value="all" aria-label="전체 음악">전체</TabsTrigger>
-                <TabsTrigger value="same" aria-label={samePetLabel}>{requestedPet?.name ?? '같은 펫'}</TabsTrigger>
-                <TabsTrigger value="other">다른 펫</TabsTrigger>
-              </TabsList>
-            </TabsRoot>
+            // The filter narrows the same feed in place, so phones use a SEED Segmented Control (Tabs are for moving
+            // between pages); wider screens keep chips, SEED's other filter control.
+            ? <SegmentedControl className="community-filter-segments" aria-label="취향 필터" value={filter} onValueChange={(value) => setFilter(value as PetFilter)}>
+              <SegmentedControlItem value="all" inputProps={{ 'aria-label': '전체 음악' }}>전체</SegmentedControlItem>
+              <SegmentedControlItem value="same" inputProps={{ 'aria-label': samePetLabel }}>{requestedPet?.name ?? '같은 펫'}</SegmentedControlItem>
+              <SegmentedControlItem value="other">다른 펫</SegmentedControlItem>
+            </SegmentedControl>
             : <RadioChipGroup className="community-feed-filters" aria-label="취향 필터" value={filter} onValueChange={(value) => setFilter(value as PetFilter)}>
               <RadioChip variant="outlineWeak" value="all"><RadioChipLabel>전체 음악</RadioChipLabel></RadioChip>
               <RadioChip variant="outlineWeak" value="same"><RadioChipLabel>{samePetLabel}</RadioChipLabel></RadioChip>

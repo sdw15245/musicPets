@@ -21,20 +21,18 @@
 .comparison-pet-change { margin: 0; color: var(--ink-soft); font: var(--mp-type-label); overflow-wrap: anywhere; }
 .comparison-note { margin: 0; color: var(--ink-soft); font: var(--mp-type-caption); }
 
-/* Two compact record tiles, before and after: the date, then the pet and its match on one line. */
-.comparison-periods { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--seed-dimension-x3); align-items: stretch; margin-block: var(--seed-dimension-x5); }
-/* A capped column: the Select's one-line value ellipsizes instead of widening the tile at large text sizes. */
-.comparison-period { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--seed-dimension-x3); min-width: 0; padding: var(--seed-dimension-x3) var(--seed-dimension-x4) var(--seed-dimension-x4); border-radius: var(--mp-radius-tile); background: var(--mp-canvas); }
-/* The previous record is a SEED Select Field (label, 8px, 52px trigger). The recent tile repeats that layout — the same
-   label type and spacing, a date box as tall as the trigger — so the two tiles line up. */
-.comparison-recent-date { display: flex; flex-direction: column; gap: var(--seed-dimension-x2); }
-.comparison-period-label { padding-inline: var(--seed-dimension-x0_5); color: var(--seed-color-fg-neutral); font-size: var(--seed-font-size-t5); line-height: var(--seed-line-height-t5); font-weight: var(--seed-font-weight-medium); }
-.comparison-recent-date > time { width: 100%; min-height: var(--seed-dimension-x13); box-sizing: border-box; font: var(--mp-type-label); display: flex; align-items: center; padding-inline: var(--seed-dimension-x3); border-radius: var(--seed-radius-r3); color: var(--ink-soft); background: rgb(255 255 255 / 60%); overflow-wrap: anywhere; }
-.comparison-arrow { display: grid; place-items: center; color: var(--ink-soft); }
-.comparison-pet { display: flex; gap: var(--seed-dimension-x2_5); align-items: center; min-width: 0; }
-.comparison-pet-image { flex-shrink: 0; width: 40px; height: 40px; border-radius: var(--seed-radius-r2); }
+/* The previous record is the one choice (a SEED Select Field); below it the two pets share one compact row. */
+.comparison-records { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--seed-dimension-x3) var(--seed-dimension-x4); align-items: end; margin-block: var(--seed-dimension-x5); }
+.comparison-select { min-width: 0; }
+/* Bottom-aligned, so the pets stay level when the recent label wraps on a narrow phone. */
+.comparison-pets { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--seed-dimension-x3); align-items: end; min-height: var(--seed-dimension-x13); padding: var(--seed-dimension-x2_5) var(--seed-dimension-x4); border-radius: var(--mp-radius-tile); background: var(--mp-canvas); }
+.comparison-arrow { display: grid; place-items: center; height: 32px; color: var(--ink-soft); }
+.comparison-pet { display: grid; gap: var(--seed-dimension-x1); min-width: 0; }
+.comparison-pet-label { color: var(--ink-soft); font: var(--mp-type-caption); overflow-wrap: anywhere; }
+.comparison-pet-body { display: flex; gap: var(--seed-dimension-x2); align-items: center; min-width: 0; }
+.comparison-pet-image { flex-shrink: 0; width: 32px; height: 32px; border-radius: var(--seed-radius-r2); }
 .comparison-pet-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.comparison-pet-copy { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--seed-dimension-x2); min-width: 0; }
+.comparison-pet-copy { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--seed-dimension-x1_5); min-width: 0; }
 .comparison-pet-copy strong { font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); overflow-wrap: anywhere; }
 .comparison-track-count { color: var(--ink-soft); font: var(--mp-type-caption); }
 
@@ -43,8 +41,9 @@
 .comparison-highlight p { margin: 0; font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); }
 .comparison-highlight > strong { font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); font-variant-numeric: tabular-nums; }
 .comparison-steady { font: var(--mp-type-caption); color: var(--ink-soft); }
-[data-trend="up"] { color: var(--seed-color-fg-positive); }
-[data-trend="down"] { color: var(--seed-color-fg-critical); }
+/* SEED contrast: the -contrast variants keep coloured text above Lc 60 on the canvas, and small text is bold. */
+.taste-comparison [data-trend="up"] { color: var(--seed-color-fg-positive-contrast); }
+.taste-comparison [data-trend="down"] { color: var(--seed-color-fg-critical-contrast); }
 
 /* One row per genre on a shared 0%–max axis: name, bar with the previous share as a tick, recent share and change.
    Column widths are in rem so they grow with the text size and the axis lines up with the rows. */
@@ -63,9 +62,9 @@
 .comparison-bar-previous { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--seed-color-fg-neutral); }
 .comparison-genre-value { display: grid; justify-items: end; text-align: right; font-variant-numeric: tabular-nums; }
 .comparison-genre-value > strong { font: var(--mp-type-label); font-weight: var(--seed-font-weight-medium); }
-.comparison-difference { font: var(--mp-type-caption); white-space: nowrap; }
-.comparison-difference:not([data-trend]) { color: var(--seed-color-fg-neutral-subtle); }
-.comparison-axis { margin-top: var(--seed-dimension-x1); color: var(--seed-color-fg-neutral-subtle); font: var(--mp-type-caption); font-variant-numeric: tabular-nums; }
+.comparison-difference { font: var(--mp-type-caption); font-weight: var(--seed-font-weight-bold); white-space: nowrap; }
+.comparison-difference:not([data-trend]) { color: var(--seed-color-fg-neutral-muted); font-weight: var(--seed-font-weight-regular); }
+.comparison-axis { margin-top: var(--seed-dimension-x1); color: var(--seed-color-fg-neutral-muted); font: var(--mp-type-caption); font-variant-numeric: tabular-nums; }
 .comparison-axis > span { grid-row: 1; grid-column: 2; }
 .comparison-axis > span:last-child { justify-self: end; }
 @media (prefers-reduced-motion: no-preference) {
@@ -76,12 +75,20 @@
 @keyframes comparison-summary-in { from { opacity: .4; } to { opacity: 1; } }
 .comparison-expand { margin-top: var(--seed-dimension-x2); }
 .comparison-note { margin-top: var(--seed-dimension-x4); max-width: 42rem; line-height: var(--seed-line-height-t5); }
-.comparison-periods + .comparison-note { margin: calc(-1 * var(--seed-dimension-x2)) 0 var(--seed-dimension-x4); }
+.comparison-records + .comparison-note { margin: calc(-1 * var(--seed-dimension-x2)) 0 var(--seed-dimension-x4); }
 @media (max-width: 600px) {
   .comparison-teaser { padding: var(--seed-dimension-x4); }
   .comparison-teaser > button { flex: 1 1 100%; }
   .taste-comparison { padding: var(--seed-dimension-x5) var(--seed-dimension-x4); }
-  .comparison-periods { grid-template-columns: minmax(0, 1fr); gap: var(--seed-dimension-x2); }
-  .comparison-arrow { transform: rotate(90deg); }
-  .comparison-genres > li, .comparison-axis { grid-template-columns: minmax(0, 4.5rem) minmax(0, 1fr) 5rem; gap: var(--seed-dimension-x2_5); }
+  .comparison-records { grid-template-columns: minmax(0, 1fr); gap: var(--seed-dimension-x2); }
+  .comparison-pets { gap: var(--seed-dimension-x2); padding-inline: var(--seed-dimension-x3); }
+  /* Phones: name and value on one line, the bar on the full width below, so differences stay readable. */
+  .comparison-genres > li { grid-template-columns: minmax(0, 1fr) max-content; grid-template-areas: "name value" "bar bar"; gap: var(--seed-dimension-x2) var(--seed-dimension-x3); }
+  .comparison-genres > li > h3 { grid-area: name; }
+  .comparison-genres > li > .comparison-bar-track { grid-area: bar; }
+  .comparison-genre-value { grid-area: value; display: flex; align-items: baseline; gap: var(--seed-dimension-x2); }
+  .comparison-axis { grid-template-columns: minmax(0, 1fr); }
+  .comparison-axis > span { grid-column: 1; }
+  /* A full-width 44px target (SEED's recommended touch size) at the end of the list. */
+  .comparison-expand { width: 100%; min-height: 44px; }
 }

@@ -11,7 +11,9 @@ for (const width of [390, 1280]) {
       await page.route('**/api/analysis/latest', route => route.fulfill({ status: 204 }))
       await page.goto('/')
       const header = page.getByRole('banner')
-      const account = member ? header.getByRole('button', { name: '프로필', exact: true }) : header.getByRole('link', { name: '로그인', exact: true })
+      // Phones have no profile button (the 마이 tab covers it), so a member's held place is the notifications entry.
+      const account = !member ? header.getByRole('link', { name: '로그인', exact: true })
+        : width < 768 ? header.getByLabel('알림', { exact: true }) : header.getByRole('button', { name: '프로필', exact: true })
       await expect(account).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
       const menu = page.getByRole('navigation', { name: '메인 메뉴' })

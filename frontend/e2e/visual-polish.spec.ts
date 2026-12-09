@@ -44,6 +44,9 @@ for (const width of [1440, 834, 390]) {
     const header = page.getByRole('banner')
     const scroll = (dy: number) => page.evaluate(delta => window.scrollBy({ top: delta, behavior: 'instant' }), dy)
     const offset = () => tools.evaluate(el => el.getBoundingClientRect().top - document.querySelector('header')!.getBoundingClientRect().bottom)
+    // A late web font rewraps the captions above, and the browser pulls the scroll up to match: that would read as an
+    // upward scroll. Scroll only once the text has settled.
+    await page.evaluate(() => document.fonts.ready)
     await scroll(680)
     await expect(tools).not.toBeInViewport()
     await expect(page.locator('.community-petcard')).not.toBeInViewport()
@@ -94,8 +97,8 @@ for (const width of [390, 834, 1440]) {
     await expect(bar).toBeInViewport()
     if (width >= 768) await expect(card).toBeInViewport({ ratio: 1 })
     else await expect(card).toBeHidden()
-    // Phones show the filter as tabs, wider screens as chips.
-    const items = width < 768 ? bar.getByRole('tab') : bar.locator('.seed-chip__root')
+    // Phones show the filter as a Segmented Control, wider screens as chips; both are radio groups.
+    const items = width < 768 ? bar.locator('.seed-segmented-control__item') : bar.locator('.seed-chip__root')
     const bounds = () => items.evaluateAll(elements => elements.map(el => {
       const { x, y, width } = el.getBoundingClientRect()
       return [x, y, width]
@@ -103,8 +106,7 @@ for (const width of [390, 834, 1440]) {
     const initial = await bounds()
     for (const index of [1, 2, 0]) {
       await items.nth(index).click()
-      if (width < 768) await expect(items.nth(index)).toHaveAttribute('aria-selected', 'true')
-      else await expect(bar.getByRole('radio').nth(index)).toBeChecked()
+      await expect(bar.getByRole('radio').nth(index)).toBeChecked()
       expect(await bounds()).toEqual(initial)
     }
   })

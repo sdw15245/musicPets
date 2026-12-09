@@ -118,9 +118,13 @@
 .genre-breakdown summary::-webkit-details-marker { display: none; }
 .genre-breakdown summary:hover > span:first-child { text-decoration: underline; text-underline-offset: 4px; }
 .genre-value { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; font-variant-numeric: tabular-nums; }
-.genre-change { color: var(--seed-color-fg-neutral-muted); font: var(--mp-type-caption); white-space: nowrap; }
+/* Small coloured text stays readable: SEED asks for bold below 16px, and the contrast variants of positive/critical. */
+.genre-change { color: var(--seed-color-fg-neutral-muted); font: var(--mp-type-caption); font-weight: var(--seed-font-weight-bold); white-space: nowrap; }
+.genre-change[data-trend="up"] { color: var(--seed-color-fg-positive-contrast); }
+.genre-change[data-trend="down"] { color: var(--seed-color-fg-critical-contrast); }
 .genre-comparison-date { font: var(--mp-type-caption); color: var(--seed-color-fg-neutral-muted); margin-block: var(--seed-dimension-x3); }
-.genre-comparison-date a { text-decoration: underline; text-underline-offset: 3px; }
+/* Padding lifts the link to SEED's 24px minimum touch area without changing the line. */
+.genre-comparison-date a { display: inline-block; padding-block: var(--seed-dimension-x1); text-decoration: underline; text-underline-offset: 3px; }
 .genre-explorer:has(.genre-change) .genre-breakdown summary { grid-template-columns: minmax(0, 80px) minmax(24px, 1fr) max-content; gap: var(--seed-dimension-x3); }
 .genre-breakdown summary > span:first-child { overflow-wrap: anywhere; }
 .genre-breakdown details p { font: var(--mp-type-caption); color: var(--seed-color-fg-neutral-muted); margin: 0 0 var(--seed-dimension-x4); }
@@ -293,5 +297,13 @@
   .result-listening-details { margin-top: 0; }
   .result-recommendations, .genre-explorer, .popularity-summary, .personal-detail-card { padding: var(--seed-dimension-x5) var(--seed-dimension-x5) var(--seed-dimension-x4); }
   .result-card-list .community-art { flex-basis: 48px; width: 48px; height: 48px; }
-  .genre-breakdown summary { grid-template-columns: minmax(0, 80px) minmax(24px, 1fr) max-content; gap: var(--seed-dimension-x3); }
+  /* Phones: name and value on one line, the bar on the full width below, so differences stay readable. */
+  .genre-breakdown summary, .genre-explorer:has(.genre-change) .genre-breakdown summary {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas: "name value" "bar bar";
+    gap: var(--seed-dimension-x2) var(--seed-dimension-x3);
+  }
+  .genre-breakdown summary > span:first-child { grid-area: name; }
+  .genre-breakdown summary > .genre-track { grid-area: bar; }
+  .genre-breakdown summary > .genre-value { grid-area: value; flex-direction: row; align-items: baseline; gap: var(--seed-dimension-x2); }
 }

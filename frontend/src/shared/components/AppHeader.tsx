@@ -3,8 +3,7 @@ import { useMobileViewport } from '../useMobileViewport'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
-  IconArrowLeftLine, IconBellLine, IconHouseFill, IconHouseLine, IconMusicalnoteDoubleFill, IconMusicalnoteDoubleLine,
-  IconPeople3Fill, IconPeople3Line, IconPersonFill, IconPersonLine,
+  IconArrowLeftLine, IconBellLine, IconHouseFill, IconMusicalnoteDoubleFill, IconPeople3Fill, IconPersonFill, IconPersonLine,
 } from '@karrotmarket/react-monochrome-icon'
 import BrandLogo from './BrandLogo'
 import Button from './ui/Button'
@@ -14,18 +13,19 @@ import { useUnreadCount } from '../../features/notifications/useNotifications'
 import './app-header.css'
 
 const prefetchResult = () => { void loadResultPage() }
+// SEED Bottom Navigation: every tab uses the Fill icon; the selected one is told apart by colour tone, not by style.
 const mobileTabs = [
-  { to: '/', label: '홈', icon: IconHouseLine, selected: IconHouseFill },
-  { to: '/result', label: '내 취향', icon: IconMusicalnoteDoubleLine, selected: IconMusicalnoteDoubleFill },
-  { to: '/community', label: '커뮤니티', icon: IconPeople3Line, selected: IconPeople3Fill },
-  { to: '/mypage', label: '마이', icon: IconPersonLine, selected: IconPersonFill },
+  { to: '/', label: '홈', icon: IconHouseFill },
+  { to: '/result', label: '내 취향', icon: IconMusicalnoteDoubleFill },
+  { to: '/community', label: '커뮤니티', icon: IconPeople3Fill },
+  { to: '/mypage', label: '마이', icon: IconPersonFill },
 ]
 
 function MobileTabs({ active }: { active: string }) {
   return <nav className="mobile-tabs" aria-label="메인 메뉴">
     {mobileTabs.map(tab => {
       const current = active === tab.to
-      const Glyph = current ? tab.selected : tab.icon
+      const Glyph = tab.icon
       return <Link key={tab.to} to={tab.to} aria-current={current ? 'page' : undefined}
         onClick={current ? () => window.scrollTo({ top: 0, behavior: 'instant' }) : undefined}
         onFocus={tab.to === '/result' ? prefetchResult : undefined}
@@ -67,9 +67,9 @@ export default function AppHeader({ children, pending = false }: { children?: Re
         <NavLink className="site-nav-link" to="/community">커뮤니티</NavLink>
       </nav>}
       <div className="app-header-account">
-        {member === null ? <Skeleton aria-hidden="true" radius="8" width="88px" height="40px" /> : member && (pending || restoring) ? <>
+        {member === null ? <Skeleton aria-hidden="true" radius="8" width={mobile ? '40px' : '88px'} height="40px" /> : member && (pending || restoring) ? <>
           <Button variant="ghost" size="medium" layout="iconOnly" aria-label="알림" disabled><Icon svg={<IconBellLine />} /></Button>
-          {profilePending}
+          {!mobile && profilePending}
         </> : signedIn ? <>
           <Button asChild variant="ghost" size="medium" layout="iconOnly" aria-label={unread.data ? `알림, 읽지 않은 알림 ${unread.data}개` : '알림'}>
             <Link className="notification-entry" to="/notifications" aria-label={unread.data ? `알림, 읽지 않은 알림 ${unread.data}개` : '알림'} aria-current={pathname === '/notifications' ? 'page' : undefined}>
@@ -77,7 +77,8 @@ export default function AppHeader({ children, pending = false }: { children?: Re
               {!!unread.data && <span className="notification-dot" aria-hidden="true" />}
             </Link>
           </Button>
-          <Suspense fallback={<div className="landing-nav-account">{profilePending}</div>}><ProfileMenu /></Suspense>
+          {/* Phones reach the profile and log-out through the 마이 tab, so the header keeps only notifications. */}
+          {!mobile && <Suspense fallback={<div className="landing-nav-account">{profilePending}</div>}><ProfileMenu /></Suspense>}
         </> : pathname !== '/login' && <Button asChild variant="neutralWeak" size="medium"><Link to={pathname === '/' ? '/login' : '/login?next=' + encodeURIComponent(pathname + search)}>로그인</Link></Button>}
       </div>
     </div>
@@ -85,6 +86,7 @@ export default function AppHeader({ children, pending = false }: { children?: Re
   // Keep fixed tabs outside the sticky header and its backdrop filter.
   return <>
     {header}
-    {mobile && pathname !== '/login' && <MobileTabs active={activeTab} />}
+    {/* SEED Bottom Navigation belongs to root screens: detail screens have their own back button instead. */}
+    {mobile && pathname !== '/login' && !detailList && <MobileTabs active={activeTab} />}
   </>
 }

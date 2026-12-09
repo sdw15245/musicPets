@@ -2,9 +2,9 @@ import type { CSSProperties } from 'react'
 import { genreLabel } from '../analysis/genreLabels'
 import { Link } from 'react-router-dom'
 import { useRevealOnView } from '../../shared/useRevealOnView'
-import { genreDifference } from '../analysis/genreComparison'
+import { genreDifference, genreDifferenceLabel, genreTrend } from '../analysis/genreComparison'
 import type { AnalysisResult } from '../analysis/schemas'
-import { analysisDate } from '../history/historyFormat'
+import { analysisDateShort } from '../history/historyFormat'
 
 const genreInfo: Record<string, [string, string]> = {
   pop: ['Pop', '귀에 남는 멜로디와 선명한 후렴을 중심으로 펼쳐지는 음악이에요.'],
@@ -29,7 +29,7 @@ export default function GenreExplorer({ vector, trackCount, animate = false, pre
   const genres = Object.entries(vector).filter(([, value]) => value > 0).sort((a, b) => b[1] - a[1]).slice(0, 5)
   return <section ref={sectionRef} className="genre-explorer" data-animate={animate} data-revealed={revealed} aria-label="청취 기록의 장르 분석">
     <h2>어떤 음악을 들었을까요?</h2><p className="wf-sub">분석한 {trackCount}곡에서 발견한 장르 비중이에요.</p>
-    {previous && <p className="genre-comparison-date"><Link to={`/history/${encodeURIComponent(previous.id)}`}>이전 분석 · {analysisDate(previous.analyzedAt)}</Link> 대비</p>}
+    {previous && <p className="genre-comparison-date"><Link to={`/history/${encodeURIComponent(previous.id)}`}>이전 분석 · {analysisDateShort(previous.analyzedAt)}</Link> 대비</p>}
     {differentPeriod && <p className="genre-comparison-date">이전 기록과 분석 기간이 달라 비교를 생략했어요.</p>}
     {!genres.length ? <p>장르 정보가 충분하지 않아요.</p> : <ol className="genre-breakdown">{genres.map(([genre, ratio], index) => <li key={genre}>
       <details><summary><span>{genreLabel(genre)}</span><span className="genre-track" aria-hidden="true"
@@ -40,5 +40,6 @@ export default function GenreExplorer({ vector, trackCount, animate = false, pre
 
 function GenreChange({ before, after }: { before?: number; after: number }) {
   const delta = genreDifference(before, after)
-  return <small className="genre-change">{delta === 0 ? '변화 없음' : <><span aria-hidden="true">{delta > 0 ? '↑ ' : '↓ '}</span>{Math.abs(delta).toFixed(1)}%p {delta > 0 ? '증가' : '감소'}</>}</small>
+  // Same notation as the history comparison: a signed change, coloured by direction.
+  return <small className="genre-change" data-trend={genreTrend(delta)}>{genreDifferenceLabel(delta)}</small>
 }

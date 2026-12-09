@@ -29,6 +29,21 @@ test('public feed only reads the posts API', async ({ page }, testInfo) => {
   expect(apiCalls.every(url => new URL(url).pathname === '/api/posts')).toBe(true)
 })
 
+test('a guest on a post page gets the same sign-in prompt for likes and comments without leaving', async ({ page }) => {
+  await page.goto('/community/posts/1')
+  const post = page.getByRole('article', { name: '초록밤의 음악 공유' })
+  await post.getByRole('button', { name: '공감 24', exact: true }).click()
+  const prompt = page.getByRole('alertdialog')
+  await expect(prompt).toContainText('로그인하고 함께해요')
+  await expect(page).toHaveURL(/\/community\/posts\/1$/)
+  await expect(prompt.getByRole('link', { name: 'Spotify 연결하기' })).toHaveAttribute('href', `/login?next=${encodeURIComponent('/community/posts/1')}`)
+  await prompt.getByRole('button', { name: '계속 둘러보기' }).click()
+  await expect(prompt).toHaveCount(0)
+  await post.getByRole('button', { name: '로그인하고 댓글 남기기' }).click()
+  await expect(page.getByRole('alertdialog')).toContainText('로그인하고 함께해요')
+  await expect(page).toHaveURL(/\/community\/posts\/1$/)
+})
+
 test('selecting a song and sharing persists through the API and the author can delete it', async ({ page }) => {
   await signedInPreview(page)
   await page.goto('/community')

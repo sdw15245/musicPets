@@ -94,7 +94,7 @@ test.describe('touch screens', () => {
     await signedInPreview(page)
     await mockPlayers(page)
     await page.goto('/community')
-    await expect(page.getByRole('tab', { name: '나와 같은 펫', exact: true })).toBeEnabled()
+    await expect(page.getByRole('radio', { name: '나와 같은 펫', exact: true })).toBeEnabled()
     await expect(page.getByRole('article').first()).toBeVisible()
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     const trigger = page.getByRole('button', { name: '오늘의 한 곡 올리기' })

@@ -21,7 +21,7 @@ test('result reload keeps its header and tabs through auth and data loading', as
   const authRequest = await authPending
   await expect(page.getByRole('banner')).toBeVisible()
   await expect(page.getByRole('heading', { name: '내 취향', exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: '분석 기록', exact: true })).toBeVisible()
+  await expect(page.getByRole('tab', { name: '분석 기록', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: '로그인', exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '아직 분석한 취향이 없어요' })).toHaveCount(0)
   expect(reads).toEqual([])

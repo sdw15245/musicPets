@@ -13,8 +13,8 @@ test.beforeEach(async ({ page }) => {
 
 test('the compact mobile toolbar keeps filters, sort and search reachable', async ({ page }, info) => {
   const sort = page.getByRole('button', { name: /^정렬: / })
-  // Phones show the pet filter as SEED Tabs.
-  const filters = page.getByRole('tablist', { name: '취향 필터' })
+  // Phones show the pet filter as a SEED Segmented Control on its own row, sort and search below it.
+  const filters = page.getByRole('radiogroup', { name: '취향 필터' })
   const search = page.getByRole('button', { name: '검색 열기' })
   for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 844 })
@@ -28,18 +28,18 @@ test('the compact mobile toolbar keeps filters, sort and search reachable', asyn
     expect(gap).toBeGreaterThanOrEqual(0)
     expect(gap).toBeLessThan(32)
     const controls = await Promise.all([filters, sort, search].map(control => control.boundingBox()))
-    for (const box of controls) expect(box!.height).toBeGreaterThanOrEqual(44)
-    const targets = await filters.getByRole('tab').evaluateAll(tabs => tabs.map(tab => {
-      const { width, height, y } = tab.getBoundingClientRect()
-      return { width, height, y }
+    for (const box of controls.slice(1)) expect(box!.height).toBeGreaterThanOrEqual(44)
+    // SEED's segments keep their own height, above the 24px minimum touch area.
+    const targets = await filters.locator('.seed-segmented-control__item').evaluateAll(items => items.map(item => {
+      const { width, height } = item.getBoundingClientRect()
+      return { width, height }
     }))
     expect(targets).toHaveLength(3)
-    for (const target of targets) {
-      expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44)
-      expect(Math.abs(target.y - controls[1]!.y)).toBeLessThan(5)
-    }
-    expect(Math.abs(controls[0]!.y - controls[2]!.y)).toBeLessThan(5)
-    expect(controls[1]!.x).toBeGreaterThanOrEqual(controls[0]!.x + controls[0]!.width - 1)
+    for (const target of targets) expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(32)
+    expect(controls[0]!.x).toBeLessThanOrEqual(20)
+    expect(controls[0]!.x + controls[0]!.width).toBeGreaterThanOrEqual(width - 20)
+    expect(controls[1]!.y).toBeGreaterThanOrEqual(controls[0]!.y + controls[0]!.height - 1)
+    expect(Math.abs(controls[1]!.y - controls[2]!.y)).toBeLessThan(5)
     expect(controls[2]!.x + controls[2]!.width).toBeLessThanOrEqual(width)
     await page.screenshot({ path: info.outputPath(`community-${width}.png`) })
   }
@@ -126,7 +126,9 @@ test('scrolling track search results lowers the keyboard and keeps the dialog op
 test('all member header controls fit in one row on a 320px phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 })
   const header = page.getByRole('banner')
-  const profile = header.getByRole('button', { name: '프로필' })
+  // Phones keep only notifications in the header; profile and logout live under the 마이 tab.
+  await expect(header.getByRole('button', { name: '프로필' })).toHaveCount(0)
+  const profile = header.getByRole('link', { name: /^알림/ })
   await expect(profile).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   const logo = await header.getByRole('link', { name: 'MusicPets' }).boundingBox()

@@ -7,6 +7,7 @@
 .mypage-connected-account span { color: var(--seed-color-fg-neutral-muted); }
 .mypage-connected-account strong { display: block; overflow: hidden; font-weight: var(--seed-font-weight-medium); text-overflow: ellipsis; white-space: nowrap; }
 .mypage-connected-account > a { flex-shrink: 0; }
+.mypage-logout { margin-top: var(--seed-dimension-x2); margin-left: calc(-1 * var(--seed-dimension-x3)); }
 .mypage-layout { display: grid; grid-template-columns: minmax(280px, 320px) minmax(0, 1fr); align-items: start; gap: var(--seed-dimension-x10); }
 .mypage-profile-card, .mypage-recent { min-width: 0; }
 /* The heading spans the column, so "전체 보기" lines up with the page edge; only the posts keep a reading width. */

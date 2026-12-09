@@ -17,6 +17,19 @@ import { spotifyUrl } from '../../shared/spotify'
 import MusicListSkeleton from '../../shared/components/ui/MusicListSkeleton'
 import RequestErrorNotice from '../../shared/components/ui/RequestErrorNotice'
 import { activityTime, exactTime } from '../../shared/dates'
+import { useSnackbarAdapter } from '@seed-design/react'
+import { Snackbar } from 'seed-design/ui/snackbar'
+import { useLogout } from '../auth/useAuth'
+
+/** Phones have no header profile menu, so log-out lives with the account it ends. */
+function LogoutButton() {
+  const logout = useLogout()
+  const snackbar = useSnackbarAdapter()
+  return <Button className="mypage-logout" size="small" variant="ghost" loading={logout.isPending} disabled={logout.isPending}
+    onClick={() => logout.mutate(undefined, { onError: () => snackbar.create({
+      render: () => <Snackbar variant="critical" message="로그아웃하지 못했어요. 다시 시도해주세요." />,
+    }) })}>로그아웃</Button>
+}
 
 function ProfileSummary({ profile }: { profile: ReturnType<typeof useProfile> }) {
   const [editing, setEditing] = useState(false)
@@ -53,6 +66,7 @@ function ProfileSummary({ profile }: { profile: ReturnType<typeof useProfile> })
         <div><span>연결된 Spotify 계정</span><strong title={profile.spotifyId}>{profile.spotifyId}</strong></div>
         <Button asChild variant="ghost" size="small"><Link to="/login?switchAccount=true">계정 바꾸기</Link></Button>
       </div>
+      <LogoutButton />
     </div>
   </>
 }

@@ -10,15 +10,15 @@ for (const width of [390, 834, 1440]) {
     const tabs = page.getByRole('navigation', { name: '내 취향 메뉴' })
     await expect(tabs).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
-    const bounds = () => tabs.getByRole('link').evaluateAll(links => links.map(link => {
+    const bounds = () => tabs.getByRole('tab').evaluateAll(links => links.map(link => {
       const { x, y, width, height } = link.getBoundingClientRect()
       return [x, y, width, height]
     }))
     const initial = await bounds()
     for (const name of ['분석 기록', '만난 펫', '최근 결과']) {
-      const link = tabs.getByRole('link', { name })
+      const link = tabs.getByRole('tab', { name })
       await link.click()
-      await expect(link).toHaveAttribute('aria-current', 'page')
+      await expect(link).toHaveAttribute('aria-selected', 'true')
       expect(await bounds()).toEqual(initial)
     }
   })

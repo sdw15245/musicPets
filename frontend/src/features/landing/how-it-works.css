@@ -154,9 +154,10 @@
   /* SEED's easing curve (slow start, slow end), so steps ease in instead of popping on, as the front-loaded enter curve
      made them. The timing is our own: SEED durations (up to 300ms) are for controls and dialogs, while this
      reveal walks the reader through three steps. --how-tempo stretches every duration and delay together
-     (1 = steps 700ms apart by 400ms, about 1.75s in all). */
+     (1 = steps 700ms apart by 400ms, about 1.75s in all). Keep the whole reveal under 2s: SEED Inclusive Design avoids
+     animations of 2s or more (1.1 ends at about 1.93s). */
   .how-flow {
-    --how-tempo: 1.15;
+    --how-tempo: 1.1;
     --how-step-gap: calc(400ms * var(--how-tempo));
     --how-ease: var(--seed-timing-function-easing);
   }

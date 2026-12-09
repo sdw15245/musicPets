@@ -48,20 +48,20 @@ type MaybeSchemaOptions = RequestOptions & { schema?: ResponseSchema }
 async function request(config: RequestConfig, schema?: ResponseSchema) {
   try {
     const response = await authorized(config)
-    return schema ? schema.parse(response.data) : response
+    return schema?.parse(response.data)
   } catch (error) {
     throw normalizeError(error)
   }
 }
 
-/** With a schema the call resolves to the parsed body; without one, to the raw response (until every caller passes a schema). */
+/** With a schema the call resolves to the parsed body; without one (deletes, likes, marking read), to nothing. */
 interface ReadCall {
   <S extends ResponseSchema>(url: string, options: SchemaOptions<S>): Promise<z.output<S>>
-  (url: string, options?: RequestOptions): Promise<HttpResponse>
+  (url: string, options?: RequestOptions): Promise<void>
 }
 interface WriteCall {
   <S extends ResponseSchema>(url: string, data: unknown, options: SchemaOptions<S>): Promise<z.output<S>>
-  (url: string, data?: unknown, options?: RequestOptions): Promise<HttpResponse>
+  (url: string, data?: unknown, options?: RequestOptions): Promise<void>
 }
 
 // Overloaded call signatures cannot be checked against one implementation, hence the casts.

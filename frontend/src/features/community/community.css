@@ -335,9 +335,13 @@
   text-underline-offset: var(--seed-dimension-x1);
 }
 
+/* SEED's minimum touch area is 24px; the caption line alone is 19px. */
 .post-time {
-  display: block;
-  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 24px;
+  margin-top: 2px;
   color: var(--seed-color-fg-neutral-muted);
   font: var(--mp-type-caption);
 }
@@ -762,22 +766,14 @@
   .community-filterbar {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 4px;
-    padding-bottom: 0;
-    border-bottom: 1px solid var(--seed-color-stroke-neutral-subtle);
+    padding-bottom: var(--seed-dimension-x2);
   }
   .community-filterbar > .community-filter-locked { flex-basis: 100%; }
-  .community-filterbar > .community-filter-tabs {
-    /* Share the row with sort and search; on very narrow screens the tab list scrolls instead of wrapping. */
-    flex: 1 1 0;
-    min-width: 0;
-    /* The tab list pads itself with the page gutter, so it starts at the screen edge to line up with the posts. */
-    margin-inline-start: calc(var(--seed-dimension-spacing-x-global-gutter) * -1);
-  }
-  /* One divider runs under the tabs, sort and search together, and sort follows the last tab directly. */
-  .community-filter-tabs .seed-tabs__list { box-shadow: none; padding-inline-end: 0; }
-  /* Small tabs keep their type size; the row keeps the 44px touch height used across the toolbar. */
-  .community-filter-tabs .seed-tabs__trigger { min-height: 44px; }
+  /* SEED segments are at least 86px each, so the control takes its own full-width row right above the feed it
+     filters, with sort and search on the line below. */
+  .community-filterbar > .community-filter-segments { flex: 1 1 100%; min-width: 0; }
   .community-filterbar .community-sort {
     margin-inline-start: auto;
     padding-inline: 4px;

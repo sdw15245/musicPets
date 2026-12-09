@@ -40,8 +40,8 @@ test('result compares with the closest older record, not response order or a new
   await page.goto('/result')
   const chart = page.getByRole('region', { name: '청취 기록의 장르 분석' })
   await expect(chart.getByRole('link', { name: /이전 분석/ })).toHaveAttribute('href', '/history/previous')
-  await expect(chart.getByRole('listitem').filter({ hasText: 'R&B' })).toContainText('5.2%p 증가')
-  await expect(chart.getByRole('listitem').filter({ hasText: '인디' })).toContainText('3.1%p 감소')
+  await expect(chart.getByRole('listitem').filter({ hasText: 'R&B' })).toContainText('+5.2%p')
+  await expect(chart.getByRole('listitem').filter({ hasText: '인디' })).toContainText('−3.1%p')
   await expect(chart.getByRole('listitem').filter({ hasText: '록' })).toContainText('변화 없음')
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })

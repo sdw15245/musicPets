@@ -1,31 +1,29 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { SelectContent, SelectGroup, SelectItem, SelectRoot, SelectTrigger } from 'seed-design/ui/select'
 import Button from '../../shared/components/ui/Button'
 import type { AnalysisResult } from '../analysis/schemas'
 import { analysisPeriod } from '../analysis/analysisPeriod'
-import { analysisDate } from './historyFormat'
+import { analysisDateShort } from './historyFormat'
 import { genreLabel } from '../analysis/genreLabels'
 import { resolveCharacter } from '../../shared/characters'
 import './taste-comparison.css'
 
-import { genrePercent as percent, genreDifference } from '../analysis/genreComparison'
+import { genrePercent as percent, genreDifference, genreDifferenceLabel, genreTrend } from '../analysis/genreComparison'
 
 const NOTABLE_CHANGE = 2
 const INITIAL_GENRES = 3
 
-/** "+0.3%p" / "−3.1%p" / "변화 없음": the sign carries the direction, colour only reinforces it. */
-function differenceLabel(difference: number) {
-  return difference === 0 ? '변화 없음' : `${difference > 0 ? '+' : '−'}${Math.abs(difference).toFixed(1)}%p`
-}
-
-function PetSummary({ record }: { record: AnalysisResult }) {
+function PetSummary({ record, label }: { record: AnalysisResult; label: ReactNode }) {
   const pet = record.character
   return <div className="comparison-pet">
-    <span className="comparison-pet-image pet-stage" data-pet={pet?.slug} aria-hidden="true">
-      {pet && <img src={resolveCharacter(pet.slug)?.thumbUrl ?? pet.imageUrl} alt="" width={40} height={40} />}
+    <span className="comparison-pet-label">{label}</span>
+    <span className="comparison-pet-body">
+      <span className="comparison-pet-image pet-stage" data-pet={pet?.slug} aria-hidden="true">
+        {pet && <img src={resolveCharacter(pet.slug)?.thumbUrl ?? pet.imageUrl} alt="" width={40} height={40} />}
+      </span>
+      <span className="comparison-pet-copy"><strong>{pet?.name ?? '펫 정보 없음'}</strong>
+        {pet && <span className="comparison-track-count">{Math.round(pet.score * 100)}% 매칭</span>}</span>
     </span>
-    <span className="comparison-pet-copy"><strong>{pet?.name ?? '펫 정보 없음'}</strong>
-      {pet && <span className="comparison-track-count">{Math.round(pet.score * 100)}% 매칭</span>}</span>
   </div>
 }
 
@@ -57,27 +55,21 @@ export default function TasteComparison({ records }: { records: AnalysisResult[]
     <header className="comparison-heading"><h2 id="comparison-title">취향 변화</h2>
       <p className="comparison-pet-change">{samePet ? `${latest.character!.name}를 다시 만났어요` : `${previous.character?.name ?? '펫 없음'} → ${latest.character?.name ?? '펫 없음'}`}</p>
     </header>
-    <div className="comparison-periods">
-      {/* Each tile reads label → date → pet. The previous record's label is the SEED Select's own Field Label, so the
-          chosen date always says what it is; the recent tile's static date copies that layout. */}
-      <div className="comparison-period">
-        <SelectRoot label="이전 기록" value={[previous.id]} onValueChange={([value]) => { if (!value) return; setSelected(value); setExpanded(false) }}>
-          <SelectTrigger />
-          <SelectContent>
-            <SelectGroup>
-              {records.slice(1).map(record => <SelectItem key={record.id} value={record.id} label={analysisDate(record.analyzedAt)} />)}
-            </SelectGroup>
-          </SelectContent>
-        </SelectRoot>
-        <PetSummary record={previous} />
-      </div>
-      <span className="comparison-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M13 6l6 6-6 6" /></svg></span>
-      <div className="comparison-period is-recent">
-        <div className="comparison-recent-date">
-          <span className="comparison-period-label">최근 기록</span>
-          <time dateTime={latest.analyzedAt}>{analysisDate(latest.analyzedAt)}</time>
-        </div>
-        <PetSummary record={latest} />
+    {/* Only the previous record is a choice, so it alone is a field (SEED Select with its Field Label). The two pets then
+        sit on one compact row, the recent one carrying its date. */}
+    <div className="comparison-records">
+      <div className="comparison-select"><SelectRoot label="이전 기록" value={[previous.id]} onValueChange={([value]) => { if (!value) return; setSelected(value); setExpanded(false) }}>
+        <SelectTrigger />
+        <SelectContent>
+          <SelectGroup>
+            {records.slice(1).map(record => <SelectItem key={record.id} value={record.id} label={analysisDateShort(record.analyzedAt)} />)}
+          </SelectGroup>
+        </SelectContent>
+      </SelectRoot></div>
+      <div className="comparison-pets">
+        <PetSummary record={previous} label="이전" />
+        <span className="comparison-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M13 6l6 6-6 6" /></svg></span>
+        <PetSummary record={latest} label={<>최근 · <time dateTime={latest.analyzedAt}>{analysisDateShort(latest.analyzedAt)}</time></>} />
       </div>
     </div>
     {analysisPeriod(previous) !== analysisPeriod(latest) && <p className="comparison-note">두 기록의 분석 기간이 달라요.</p>}
@@ -85,7 +77,7 @@ export default function TasteComparison({ records }: { records: AnalysisResult[]
       <div key={previous.id} className="comparison-highlight">
         <p>{largest.difference === 0 ? '두 기록의 장르 비중이 같아요.' : steady ? '장르 비중이 거의 그대로예요.' : `${largest.name} 비중이 가장 크게 ${largest.difference > 0 ? '늘었어요.' : '줄었어요.'}`}</p>
         {steady ? largest.difference !== 0 && <span className="comparison-steady">모든 장르의 변화가 {NOTABLE_CHANGE}%p 미만이에요.</span>
-          : <strong data-trend={largest.difference > 0 ? 'up' : 'down'}>{largest.difference > 0 ? '+' : '−'}{Math.abs(largest.difference).toFixed(1)}%p</strong>}
+          : <strong data-trend={genreTrend(largest.difference)}>{genreDifferenceLabel(largest.difference)}</strong>}
       </div>
       <div className="comparison-legend" aria-hidden="true"><span className="is-recent">최근</span><span className="is-previous">이전</span></div>
       {/* One row per genre: the recent share as a bar, the previous share as a tick on it, the change beside it. */}
@@ -98,7 +90,7 @@ export default function TasteComparison({ records }: { records: AnalysisResult[]
           </span>
           <span className="comparison-genre-value">
             <strong>{change.after.toFixed(1)}%</strong>
-            <span className="comparison-difference" data-trend={change.difference > 0 ? 'up' : change.difference < 0 ? 'down' : undefined}>{differenceLabel(change.difference)}</span>
+            <span className="comparison-difference" data-trend={genreTrend(change.difference)}>{genreDifferenceLabel(change.difference)}</span>
           </span>
           <span className="sr-only">이전 {change.before.toFixed(1)}%, 최근 {change.after.toFixed(1)}%</span>
         </li>)}

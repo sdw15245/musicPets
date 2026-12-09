@@ -47,14 +47,14 @@
 [data-trend="down"] { color: var(--seed-color-fg-critical); }
 
 /* One row per genre on a shared 0%–max axis: name, bar with the previous share as a tick, recent share and change.
-   Column widths are in em so they grow with the text size. */
+   Column widths are in rem so they grow with the text size and the axis lines up with the rows. */
 .comparison-legend { display: flex; gap: var(--seed-dimension-x4); margin: var(--seed-dimension-x4) 0 var(--seed-dimension-x1); color: var(--ink-soft); font: var(--mp-type-caption); }
 .comparison-legend > span { display: inline-flex; align-items: center; gap: var(--seed-dimension-x1_5); }
 .comparison-legend > span::before { content: ""; }
 .comparison-legend > .is-recent::before { width: 14px; height: 8px; border-radius: var(--seed-radius-full); background: var(--pet-accent); }
 .comparison-legend > .is-previous::before { width: 2px; height: 12px; border-radius: 1px; background: var(--seed-color-fg-neutral); }
 .comparison-genres { margin: 0; padding: 0; list-style: none; }
-.comparison-genres > li, .comparison-axis { display: grid; grid-template-columns: minmax(0, 5.5em) minmax(0, 1fr) 5.5em; gap: var(--seed-dimension-x3); align-items: center; }
+.comparison-genres > li, .comparison-axis { display: grid; grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr) 5.5rem; gap: var(--seed-dimension-x3); align-items: center; }
 .comparison-genres > li { padding-block: var(--seed-dimension-x3); }
 .comparison-genres > li + li { border-top: 1px solid var(--mp-hairline); }
 .comparison-genres h3 { margin: 0; font: var(--mp-type-label); font-weight: var(--seed-font-weight-bold); overflow-wrap: anywhere; }
@@ -66,8 +66,8 @@
 .comparison-difference { font: var(--mp-type-caption); white-space: nowrap; }
 .comparison-difference:not([data-trend]) { color: var(--seed-color-fg-neutral-subtle); }
 .comparison-axis { margin-top: var(--seed-dimension-x1); color: var(--seed-color-fg-neutral-subtle); font: var(--mp-type-caption); font-variant-numeric: tabular-nums; }
-.comparison-axis > span:first-child { grid-column: 2; }
-.comparison-axis > span:last-child { grid-column: 2; justify-self: end; grid-row: 1; }
+.comparison-axis > span { grid-row: 1; grid-column: 2; }
+.comparison-axis > span:last-child { justify-self: end; }
 @media (prefers-reduced-motion: no-preference) {
   .comparison-bar { transition: width var(--seed-duration-d4) var(--seed-timing-function-easing); }
   .comparison-bar-previous { transition: left var(--seed-duration-d4) var(--seed-timing-function-easing); }
@@ -83,5 +83,5 @@
   .taste-comparison { padding: var(--seed-dimension-x5) var(--seed-dimension-x4); }
   .comparison-periods { grid-template-columns: minmax(0, 1fr); gap: var(--seed-dimension-x2); }
   .comparison-arrow { transform: rotate(90deg); }
-  .comparison-genres > li, .comparison-axis { grid-template-columns: minmax(0, 4.5em) minmax(0, 1fr) 5em; gap: var(--seed-dimension-x2_5); }
+  .comparison-genres > li, .comparison-axis { grid-template-columns: minmax(0, 4.5rem) minmax(0, 1fr) 5rem; gap: var(--seed-dimension-x2_5); }
 }

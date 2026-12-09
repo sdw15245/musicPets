@@ -14,7 +14,3 @@ export function useCurrentAnalysisState() {
     failed: signedIn && query.isError && query.data === undefined,
   }
 }
-
-export function useCurrentAnalysis() {
-  return useCurrentAnalysisState().analysis
-}

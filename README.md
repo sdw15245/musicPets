@@ -330,3 +330,31 @@ flowchart LR
 - `deploy/`, `compose.production.yaml`: 운영 배포. `loadtest/`: k6 부하 테스트.
 
 프론트와 백엔드는 각각 실행하되 빌드 시 `shared/`의 상대 경로를 유지합니다. 실제 서버 실행에는 DB 및 Spotify·Last.fm·Gemini 환경 설정이 필요하며, 필요한 값은 `.env.example`과 `backend/.env.example`에 있습니다. 운영 주소·환경변수·CI 설정은 [배포 안내](deploy/README.md)를 참고합니다.
+
+## 로컬 실행
+
+Windows PowerShell 기준이며 Node.js, JDK 21, Docker가 필요합니다. 아래 세 단계는 저장소 루트에서 시작하고, 백엔드와 프론트는 각각 다른 터미널에서 실행합니다.
+
+1. 루트의 `.env.example`을 `.env`로 복사하고 `MYSQL_PASSWORD`와 `MYSQL_ROOT_PASSWORD`를 서로 다른 값으로 정한 뒤 MySQL(3307)과 Redis(6379)를 띄웁니다.
+
+   ```powershell
+   docker compose up -d
+   ```
+
+2. `backend/.env.example`을 `backend/.env`로 복사합니다. `DB_PASSWORD`는 루트 `.env`의 `MYSQL_PASSWORD`와 같은 값으로, `JWT_SECRET`은 아래 첫 명령으로 만든 키로 채우고 Spotify·Last.fm·Gemini(`GOOGLE_API_KEY`) 키를 넣습니다. `JWT_SECRET`이 비어 있으면 서버가 시작하지 않습니다. 백엔드는 `backend/`에서 실행할 때 이 파일을 읽고 8080 포트로 뜹니다.
+
+   ```powershell
+   node -e "console.log(require('node:crypto').randomBytes(64).toString('base64'))"
+   cd backend
+   .\gradlew.bat bootRun
+   ```
+
+3. 프론트 개발 서버는 `http://127.0.0.1:8080`의 백엔드를 부릅니다.
+
+   ```powershell
+   cd frontend
+   npm ci
+   npm run dev
+   ```
+
+브라우저는 **http://127.0.0.1:5173**으로 엽니다. `localhost`와 섞으면 로그인 쿠키가 전달되지 않습니다. Spotify 개발자 앱의 Redirect URI에는 `http://127.0.0.1:8080/login/oauth2/code/spotify`를 등록합니다.

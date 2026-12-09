@@ -149,25 +149,34 @@
   font: var(--mp-type-caption);
 }
 
-/* On first entry, fade in each step in place and draw its connector and genre bars. */
+/* On first entry, each step rises a little as it fades in, then its connector and genre bars draw. */
 @media (prefers-reduced-motion: no-preference) {
-  .how-flow { --how-step-gap: 400ms; --how-ease: cubic-bezier(.22, .61, .36, 1); }
+  /* SEED's easing curve (slow start, slow end), so steps ease in instead of popping on, as the front-loaded enter curve
+     made them. The timing is our own: SEED durations (up to 300ms) are for controls and dialogs, while this
+     reveal walks the reader through three steps. --how-tempo stretches every duration and delay together
+     (1 = steps 700ms apart by 400ms, about 1.75s in all). */
+  .how-flow {
+    --how-tempo: 1.15;
+    --how-step-gap: calc(400ms * var(--how-tempo));
+    --how-ease: var(--seed-timing-function-easing);
+  }
   .how-flow[data-revealed="false"] .how-step { opacity: 0; }
   .how-flow[data-revealed="true"] .how-step {
-    animation: how-step-in 700ms var(--how-ease) calc(var(--step-index) * var(--how-step-gap)) both;
+    animation: how-step-in calc(700ms * var(--how-tempo)) var(--how-ease) calc(var(--step-index) * var(--how-step-gap)) both;
   }
   .how-flow[data-revealed="true"] .how-step:not(:last-child)::after {
     transform-origin: left;
-    animation: how-connector-in 500ms var(--how-ease) calc(var(--step-index) * var(--how-step-gap) + 300ms) both;
+    animation: how-connector-in calc(500ms * var(--how-tempo)) var(--how-ease)
+      calc(var(--step-index) * var(--how-step-gap) + 300ms * var(--how-tempo)) both;
   }
   .how-flow[data-revealed="true"] .how-genre-preview li > div > span {
     transform-origin: left;
-    animation: how-bar-in 800ms var(--how-ease) calc(var(--how-step-gap) + 350ms) both;
+    animation: how-bar-in calc(800ms * var(--how-tempo)) var(--how-ease) calc(var(--how-step-gap) + 350ms * var(--how-tempo)) both;
   }
-  .how-flow[data-revealed="true"] .how-genre-preview li:nth-child(2) > div > span { animation-delay: calc(var(--how-step-gap) + 450ms); }
-  .how-flow[data-revealed="true"] .how-genre-preview li:nth-child(3) > div > span { animation-delay: calc(var(--how-step-gap) + 550ms); }
+  .how-flow[data-revealed="true"] .how-genre-preview li:nth-child(2) > div > span { animation-delay: calc(var(--how-step-gap) + 450ms * var(--how-tempo)); }
+  .how-flow[data-revealed="true"] .how-genre-preview li:nth-child(3) > div > span { animation-delay: calc(var(--how-step-gap) + 550ms * var(--how-tempo)); }
 }
-@keyframes how-step-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes how-step-in { from { opacity: 0; transform: translateY(var(--seed-dimension-x3)); } to { opacity: 1; transform: none; } }
 @keyframes how-connector-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes how-bar-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 

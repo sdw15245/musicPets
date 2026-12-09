@@ -10,6 +10,7 @@ MusicPets의 로그인·음악 분석·결과 공유·추천 아티스트·커�
 - SEED Design. 유틸리티 CSS 프레임워크는 쓰지 않는다(Tailwind는 `sr-only` 한 가지에만 쓰여 제거했다).
 - API 상태는 React Query, 브라우저 상태는 Zustand, 외부 입력 검증은 Zod(`zod/mini`: 쓰는 검증만 번들에 들어가도록 함수형 API를 쓴다. 예: `z.optional(z.string())`, `.check(z.minLength(1))`, `z.pipe(schema, z.transform(...))`)
 - HTTP 요청은 `src/shared/api/http.ts`의 fetch 클라이언트를 쓴다. 일반 API는 `client.ts`의 `api`(Bearer 토큰, 401 시 한 번 refresh 후 재시도, 세션이 바뀐 응답은 버림), 쿠키가 필요한 세션 요청은 `session.ts`만 보낸다.
+- `api`에 `schema` 옵션을 넘기면 응답을 그 스키마로 파싱한 값을 돌려주고, 모든 실패(HTTP·네트워크·스키마 불일치·세션 변경)는 `ApiError`로 바꿔 던진다. 훅에서 따로 try/catch로 `normalizeError`를 감싸지 않는다. 페이지 응답(`items`·`page`·`hasMore`)은 `pagination.ts`의 `pageSchema`와 `nextPage`를 쓴다.
 - 커뮤니티 게시물·댓글·공감은 서버 API를 사용한다.
 - 피드에서 위로 28px 스크롤하면 헤더 아래에 검색·정렬이 나타나며, 검색 입력과 정렬 메뉴 사용 중에는 계속 표시된다. PC와 태블릿에서는 피드를 읽는 동안 ‘나의 음악 펫’ 카드가 왼쪽 헤더 아래 12px에 머문다. 분석을 권하는 카드는 글과 함께 스크롤된다. 휴대폰에서는 하단 글쓰기 버튼을 사용한다. 최근 결과·분석 기록·만난 펫은 같은 제목 및 탭 레이아웃을 사용한다.
 - Access 토큰은 Zustand 메모리에만 보관하고 새로고침 시 HttpOnly refresh 쿠키로 복구한다. 인증 토큰을 localStorage·sessionStorage·URL에 보관하지 않는다. 인증 수단이 아닌 CSRF 토큰만 탭의 sessionStorage에 두어, 새로고침 때 `/api/auth/csrf`를 거치지 않고 바로 refresh를 요청한다. 토큰이 거부되면(`CSRF_INVALID`) 새로 받아 한 번 다시 시도한다.

@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as z from 'zod/mini'
 import { api } from '../../shared/api/client'
-import { normalizeError } from '../../shared/api/error'
+import { nextPage, pageSchema } from '../../shared/api/pagination'
 import { useAuthStore } from '../auth/useAuthStore'
 
 const NotificationSchema = z.object({
@@ -10,28 +10,23 @@ const NotificationSchema = z.object({
   createdAt: z.string(), read: z.boolean(),
   postPreview: z.optional(z.nullable(z.string())), commentPreview: z.optional(z.nullable(z.string())),
 })
-const PageSchema = z.object({ items: z.array(NotificationSchema), page: z.number(), hasMore: z.boolean(), unreadCount: z.number() })
+const PageSchema = z.extend(pageSchema(NotificationSchema), { unreadCount: z.number() })
+const CountSchema = z.object({ count: z.number() })
 
 export function useUnreadCount(enabled = true) {
   const sessionId = useAuthStore(s => s.sessionId)
   const signedIn = useAuthStore(s => !!s.accessToken)
   return useQuery({
-    queryKey: ['notifications', sessionId, 'count'], enabled: signedIn && enabled, staleTime: 30_000, refetchInterval: 60_000, retry: false,
-    queryFn: async ({ signal }) => {
-      try { return z.object({ count: z.number() }).parse((await api.get('/api/notifications/unread-count', { signal })).data).count }
-      catch (error) { throw normalizeError(error) }
-    },
+    queryKey: ['notifications', sessionId, 'count'], enabled: signedIn && enabled, staleTime: 30_000, refetchInterval: 60_000,
+    queryFn: async ({ signal }) => (await api.get('/api/notifications/unread-count', { schema: CountSchema, signal })).count,
   })
 }
 export function useNotifications() {
   const sessionId = useAuthStore(s => s.sessionId)
   return useInfiniteQuery({
-    queryKey: ['notifications', sessionId, 'list'], initialPageParam: 0, retry: false,
-    queryFn: async ({ signal, pageParam }) => {
-      try { return PageSchema.parse((await api.get('/api/notifications', { params: { page: pageParam }, signal })).data) }
-      catch (error) { throw normalizeError(error) }
-    },
-    getNextPageParam: last => last.hasMore ? last.page + 1 : undefined,
+    queryKey: ['notifications', sessionId, 'list'], initialPageParam: 0,
+    queryFn: ({ signal, pageParam }) => api.get('/api/notifications', { schema: PageSchema, params: { page: pageParam }, signal }),
+    getNextPageParam: nextPage,
   })
 }
 export function useReadNotification() {
@@ -39,8 +34,7 @@ export function useReadNotification() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: async (id: string | null) => {
-      try { await api.put('/api/notifications/' + (id ? encodeURIComponent(id) + '/read' : 'read')) }
-      catch (error) { throw normalizeError(error) }
+      await api.put('/api/notifications/' + (id ? encodeURIComponent(id) + '/read' : 'read'))
     },
     onSuccess: () => client.invalidateQueries({ queryKey: ['notifications', sessionId] }),
   })

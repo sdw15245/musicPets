@@ -38,6 +38,14 @@ test('reply notification shows context and opens the target thread beyond page z
   await expect(target.locator('.comment-confirmation')).toHaveCount(1)
 })
 
+test('a notification list in an unexpected shape shows the load failure notice', async ({ page }) => {
+  await page.route('**/api/notifications/unread-count', route => route.fulfill({ json: { count: 0 } }))
+  await page.route('**/api/notifications?*', route => route.fulfill({ json: { items: 'not-a-list', page: 0 } }))
+  await page.goto('/notifications')
+  await expect(page.getByText('알림을 불러오지 못했어요.')).toBeVisible()
+  await expect(page.getByText('새로운 알림이 없어요')).toHaveCount(0)
+})
+
 test('a deleted notification target explains the missing comment and can open the regular list', async ({ page }) => {
   await page.route('**/api/posts/1/comments?*', route => {
     if (new URL(route.request().url()).searchParams.has('focus')) return route.fulfill({ status: 404, json: {} })

@@ -1,6 +1,8 @@
 // API requests carry the in-memory Bearer token. Only the session endpoints (session.ts) send cookies.
+import type * as z from 'zod/mini'
 import { BACKEND_URL } from './config'
-import { createClient, HttpError, send, type HttpResponse, type RequestConfig } from './http'
+import { HttpError, send, type HttpResponse, type RequestConfig, type RequestOptions } from './http'
+import { normalizeError } from './error'
 import { useAuthStore } from '../../features/auth/useAuthStore'
 import { refreshAccessToken, SessionChangedError } from '../../features/auth/session'
 import { loginDestination } from '../../features/auth/loginDestination'
@@ -35,7 +37,40 @@ async function authorized<T>(config: RequestConfig, sessionId = useAuthStore.get
   }
 }
 
-export const api = createClient(backend, authorized)
+type ResponseSchema = z.ZodMiniType
+type SchemaOptions<S extends ResponseSchema> = RequestOptions & { schema: S }
+type MaybeSchemaOptions = RequestOptions & { schema?: ResponseSchema }
+
+/**
+ * Every failure (HTTP, network, schema mismatch, session change) rejects as an ApiError.
+ * Normalising happens here, outside `authorized`, so its retry still sees the original error types.
+ */
+async function request(config: RequestConfig, schema?: ResponseSchema) {
+  try {
+    const response = await authorized(config)
+    return schema ? schema.parse(response.data) : response
+  } catch (error) {
+    throw normalizeError(error)
+  }
+}
+
+/** With a schema the call resolves to the parsed body; without one, to the raw response (until every caller passes a schema). */
+interface ReadCall {
+  <S extends ResponseSchema>(url: string, options: SchemaOptions<S>): Promise<z.output<S>>
+  (url: string, options?: RequestOptions): Promise<HttpResponse>
+}
+interface WriteCall {
+  <S extends ResponseSchema>(url: string, data: unknown, options: SchemaOptions<S>): Promise<z.output<S>>
+  (url: string, data?: unknown, options?: RequestOptions): Promise<HttpResponse>
+}
+
+// Overloaded call signatures cannot be checked against one implementation, hence the casts.
+export const api = {
+  get: ((url: string, { schema, ...options }: MaybeSchemaOptions = {}) => request({ ...options, method: 'GET', url }, schema)) as ReadCall,
+  post: ((url: string, data?: unknown, { schema, ...options }: MaybeSchemaOptions = {}) => request({ ...options, method: 'POST', url, data }, schema)) as WriteCall,
+  put: ((url: string, data?: unknown, { schema, ...options }: MaybeSchemaOptions = {}) => request({ ...options, method: 'PUT', url, data }, schema)) as WriteCall,
+  delete: ((url: string, { schema, ...options }: MaybeSchemaOptions = {}) => request({ ...options, method: 'DELETE', url }, schema)) as ReadCall,
+}
 
 function redirectToLogin() {
   if (window.location.pathname !== '/login') {

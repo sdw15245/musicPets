@@ -9,7 +9,6 @@ import org.springframework.http.HttpStatusCode;
  */
 public enum ErrorCode {
     INVALID_REQUEST(HttpStatus.BAD_REQUEST, "요청 형식을 확인해주세요."),
-    INVALID_PLAYLIST(HttpStatus.BAD_REQUEST, "저장할 Spotify 곡을 선택해주세요."),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인이 필요해요."),
     SESSION_EXPIRED(HttpStatus.UNAUTHORIZED, "다시 로그인해주세요."),
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없어요."),

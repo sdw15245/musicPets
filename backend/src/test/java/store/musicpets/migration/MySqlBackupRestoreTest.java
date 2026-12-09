@@ -27,11 +27,19 @@ class MySqlBackupRestoreTest {
                 var before = fingerprints(connection);
                 try (var statement = connection.createStatement()) { statement.executeUpdate("ALTER TABLE users DROP COLUMN avatar"); }
                 ExistingDatabaseBaseline.verifySchema(connection);
-                var flyway = Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword()).cleanDisabled(true).load();
+                // V3부터는 기록 추가, 토큰 해시, 빈 테이블 삭제가 의도된 변경이다.
+                var flyway = Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword()).target("2").load();
                 flyway.baseline();
                 assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
                 assertThat(fingerprints(connection)).isEqualTo(before);
                 assertThat(before).hasSize(13);
+                Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword()).target("4").load().migrate();
+                var retained = fingerprints(connection);
+                retained.remove("saved_tracks");
+                var latest = Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword()).load();
+                latest.migrate();
+                latest.validate();
+                assertThat(fingerprints(connection)).hasSize(12).isEqualTo(retained);
             }
         }
     }

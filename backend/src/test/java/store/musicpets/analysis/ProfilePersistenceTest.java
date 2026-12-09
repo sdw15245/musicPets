@@ -36,7 +36,7 @@ class ProfilePersistenceTest {
     private AnalysisResult result(String id, String pet) {
         return new AnalysisResult(id, Instant.now(), new AnalysisResult.Genres(Map.of("pop", 1.0), List.of(), 1, 1, "medium_term"),
                 pet == null ? null : new AnalysisResult.MatchedCharacter(pet, pet, "test", "/test.png", .9),
-                new AnalysisResult.Profile(50.0, 50.0, "저장된 설명"), List.of(), true, List.of(), null, false, false, null);
+                new AnalysisResult.Profile(50.0, 50.0, "저장된 설명"), true, List.of(), null, false, false, null);
     }
 
     @Test void latestResultAndCollectionSurviveSeparateTransactionsWithoutDuplicates() {

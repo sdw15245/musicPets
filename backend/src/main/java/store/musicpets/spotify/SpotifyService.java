@@ -2,7 +2,6 @@ package store.musicpets.spotify;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -11,7 +10,6 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -57,7 +55,7 @@ public class SpotifyService {
         if (!List.of("short_term", "medium_term", "long_term").contains(timeRange)) {
             throw new IllegalArgumentException("Unsupported Spotify time range");
         }
-        var response = call(userId, HttpMethod.GET, "/me/top/tracks?limit=" + limit + "&time_range=" + timeRange, null)
+        var response = get(userId, "/me/top/tracks?limit=" + limit + "&time_range=" + timeRange)
                 .body(SpotifyJson.TopTracks.class);
         // 빈 목록은 "청취 기록 없음"이라는 의미가 있으므로, 목록이 없는 응답과 구분한다.
         if (response == null || response.items() == null) {
@@ -76,8 +74,7 @@ public class SpotifyService {
     }
 
     public List<TrackHit> searchTracks(Long userId, String query, int limit) {
-        var response = call(userId, HttpMethod.GET,
-                "/search?type=track&limit=" + limit + "&q=" + URLEncoder.encode(query, StandardCharsets.UTF_8), null)
+        var response = get(userId, "/search?type=track&limit=" + limit + "&q=" + URLEncoder.encode(query, StandardCharsets.UTF_8))
                 .body(SpotifyJson.TrackSearch.class);
         if (response == null || response.tracks() == null) throw new RestClientException("Spotify search: invalid response");
         if (response.tracks().items() == null) throw new RestClientException("Spotify search: missing items");
@@ -85,7 +82,7 @@ public class SpotifyService {
     }
 
     public TrackHit getTrack(Long userId, String id) {
-        TrackHit track = toTrackHit(call(userId, HttpMethod.GET, "/tracks/" + id, null).body(SpotifyJson.Track.class));
+        TrackHit track = toTrackHit(get(userId, "/tracks/" + id).body(SpotifyJson.Track.class));
         if (track == null) throw new RestClientException("Spotify track: invalid response");
         return track;
     }
@@ -99,25 +96,6 @@ public class SpotifyService {
         return new TrackHit(track.uri(), track.name(), artist, imageUrl);
     }
 
-    /** 새 플레이리스트 생성. 생성된 id + 웹 URL 반환. (playlist-modify 권한 필요) */
-    public PlaylistRef createPlaylist(Long userId, String name, String description) {
-        var response = call(userId, HttpMethod.POST, "/me/playlists",
-                Map.of("name", name, "description", description, "public", true))
-                .body(SpotifyJson.Playlist.class);
-        if (response == null || response.id() == null) {
-            throw new RestClientException("Spotify create playlist: invalid response");
-        }
-        String url = response.externalUrls() == null || response.externalUrls().spotify() == null
-                ? "" : response.externalUrls().spotify();
-        return new PlaylistRef(response.id(), url);
-    }
-
-    /** 플레이리스트에 트랙 URI들 추가. */
-    public void addTracksToPlaylist(Long userId, String playlistId, List<String> uris) {
-        if (uris == null || uris.isEmpty()) return;
-        call(userId, HttpMethod.POST, "/playlists/" + playlistId + "/items", Map.of("uris", uris)).toBodilessEntity();
-    }
-
     public record ArtistRef(String name, String id) {}
     public record TopTrack(String name, String artist, List<ArtistRef> artists) {
         public TopTrack(String name, String artist) { this(name, artist, List.of(new ArtistRef(artist, null))); }
@@ -126,8 +104,7 @@ public class SpotifyService {
 
     /** 이름이 확실히 일치하는 아티스트 하나. 모호하거나 없으면 null(ArtistNames 참고). */
     public ArtistHit searchArtist(Long userId, String name) {
-        var response = call(userId, HttpMethod.GET,
-                "/search?type=artist&limit=10&q=" + URLEncoder.encode(name, StandardCharsets.UTF_8), null)
+        var response = get(userId, "/search?type=artist&limit=10&q=" + URLEncoder.encode(name, StandardCharsets.UTF_8))
                 .body(SpotifyJson.ArtistSearch.class);
         if (response == null || response.artists() == null || response.artists().items() == null)
             throw new RestClientException("Spotify artist search: invalid response");
@@ -140,17 +117,14 @@ public class SpotifyService {
 
     public record TrackHit(String uri, String name, String artist, String imageUrl) {}
 
-    public record PlaylistRef(String id, String url) {}
-
     /**
      * 사용자 토큰을 붙여 요청한다. 경로와 쿼리는 이미 인코딩된 값이어야 한다.
      * 사용량 제한 중이면 토큰 갱신 요청도 보내지 않도록 먼저 확인한다(인터셉터는 실제 전송 직전에 한 번 더 확인).
      */
-    private RestClient.ResponseSpec call(Long userId, HttpMethod method, String pathAndQuery, Object body) {
+    private RestClient.ResponseSpec get(Long userId, String pathAndQuery) {
         requestGuard.check();
-        var request = restClient.method(method).uri(URI.create(API_BASE + pathAndQuery))
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenService.getValidAccessToken(userId));
-        if (body != null) request.body(body);
-        return request.retrieve();
+        return restClient.get().uri(URI.create(API_BASE + pathAndQuery))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenService.getValidAccessToken(userId))
+                .retrieve();
     }
 }

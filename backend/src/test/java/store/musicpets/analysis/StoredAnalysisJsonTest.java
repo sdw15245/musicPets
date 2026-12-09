@@ -17,7 +17,7 @@ class StoredAnalysisJsonTest {
     private AnalysisResult current(String timeRange) {
         return new AnalysisResult("run", Instant.parse("2026-11-25T00:00:00Z"),
                 new AnalysisResult.Genres(Map.of("pop", 1.0), List.of(), 1, 1, timeRange), null,
-                new AnalysisResult.Profile(50.0, 50.0, "설명"), List.of(), true, List.of(), null, false, false, List.of());
+                new AnalysisResult.Profile(50.0, 50.0, "설명"), true, List.of(), null, false, false, List.of());
     }
 
     /** 현재 형식으로 저장한 JSON에서 필드를 지워 예전 형식을 만든다. */
@@ -44,10 +44,13 @@ class StoredAnalysisJsonTest {
     }
 
     @Test
-    void resultsFromBeforeArtistRecommendationsKeepTheLegacyMarker() {
-        var old = format.read(withoutFields(current("short_term"), "recommendedArtists"));
-        assertThat(old.recommendedArtists()).isNull();
-        assertThat(old.recommendations()).isEmpty();
+    void storedTracksAreIgnoredAndOnlyArtistsAreReturned() throws Exception {
+        ObjectNode stored = mapper.valueToTree(current("short_term"));
+        stored.remove("recommendedArtists");
+        stored.putArray("recommendations").addObject().put("name", "old song");
+        var result = format.read(stored.toString());
+        assertThat(result.recommendedArtists()).isEmpty();
+        assertThat(mapper.readTree(format.write(result)).has("recommendations")).isFalse();
     }
 
     @Test

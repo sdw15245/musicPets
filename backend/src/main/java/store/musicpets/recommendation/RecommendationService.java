@@ -1,14 +1,10 @@
 package store.musicpets.recommendation;
 
-import store.musicpets.error.ApiException;
-import store.musicpets.error.ErrorCode;
 import store.musicpets.lastfm.LastfmService;
 
 import store.musicpets.spotify.ArtistNames;
 import store.musicpets.spotify.SpotifyService;
-import store.musicpets.spotify.SpotifyService.PlaylistRef;
 import store.musicpets.spotify.SpotifyService.TopTrack;
-import store.musicpets.spotify.TrackUri;
 
 import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
@@ -20,11 +16,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 아티스트 추천과 이전 분석에 저장된 곡의 플레이리스트 저장. */
+/** 청취 기록을 바탕으로 아티스트를 추천한다. */
 @Service
 public class RecommendationService {
     private static final Logger log = LoggerFactory.getLogger(RecommendationService.class);
-    private static final int MAX_PLAYLIST_NAME = 100;
 
     private final SpotifyService spotify;
     private final LastfmService lastfm;
@@ -34,7 +29,6 @@ public class RecommendationService {
         this.lastfm = lastfm;
     }
 
-    public record RecommendedTrack(String name, String artist, String uri, String imageUrl) {}
     public record RecommendedArtist(String name, String uri, String imageUrl, List<String> basedOn) {}
     private record ArtistSeed(String name, int count) {}
     private static final class ArtistCandidate {
@@ -115,24 +109,4 @@ public class RecommendationService {
     private static void checkInterrupted() {
         if (Thread.currentThread().isInterrupted()) throw new IllegalStateException("Recommendations cancelled");
     }
-
-    /**
-     * 이전 분석에 저장된 추천곡으로 Spotify 플레이리스트를 만든다.
-     * 이름은 Spotify에 보내기 전에 확인한다. 그대로 보내 거절되면 사용자에게 외부 서비스 장애(502)로 보이기 때문이다.
-     */
-    public String saveAsPlaylist(Long userId, String name, List<String> uris) {
-        if (uris == null || uris.isEmpty() || uris.size() > 100
-                || uris.stream().anyMatch(uri -> TrackUri.parse(uri).isEmpty())) {
-            throw new InvalidPlaylistException();
-        }
-        String title = name.strip();
-        if (title.isEmpty() || title.codePointCount(0, title.length()) > MAX_PLAYLIST_NAME
-                || title.codePoints().anyMatch(Character::isISOControl)) {
-            throw new ApiException(ErrorCode.INVALID_REQUEST, "플레이리스트 이름은 1~100자로 입력해주세요.");
-        }
-        PlaylistRef pl = spotify.createPlaylist(userId, title, "음악 캐릭터 매칭이 추천한 곡들");
-        spotify.addTracksToPlaylist(userId, pl.id(), uris);
-        return pl.url();
-    }
-
 }

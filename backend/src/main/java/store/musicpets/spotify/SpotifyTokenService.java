@@ -5,8 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,30 +76,6 @@ public class SpotifyTokenService {
         repository.findById(userId).ifPresentOrElse(
                 existing -> existing.update(access, refresh, expiresAt),
                 () -> repository.save(new SpotifyToken(userId, access, refresh, expiresAt)));
-    }
-
-    /**
-     * 암호화 도입 전에 평문으로 저장된 토큰을 암호화한다. 시작할 때마다 실행되며 이미 암호화된 행은 건너뛴다.
-     * 갱신과 같은 조건부 교체(replaceIfCurrent)를 써서 그사이 바뀐 행은 덮지 않는다.
-     * 실패해도 평문 토큰은 계속 읽을 수 있으므로 시작을 막지 않고, 다음 시작에서 다시 시도한다.
-     */
-    @EventListener(ApplicationReadyEvent.class)
-    public void sealLegacyTokens() {
-        int sealed = 0;
-        try {
-            for (SpotifyToken token : repository.findAll()) {
-                boolean refreshSealed = token.getRefreshToken() == null || SpotifyTokenCipher.isSealed(token.getRefreshToken());
-                if (SpotifyTokenCipher.isSealed(token.getAccessToken()) && refreshSealed) continue;
-                Long userId = token.getUserId();
-                String refresh = token.getRefreshToken() == null ? null
-                        : cipher.seal(userId, cipher.open(userId, token.getRefreshToken()));
-                sealed += repository.replaceIfCurrent(userId, token.getAccessToken(),
-                        cipher.seal(userId, cipher.open(userId, token.getAccessToken())), refresh, token.getExpiresAt());
-            }
-        } catch (RuntimeException e) {
-            log.warn("spotify_token_sealing_failed type={}", e.getClass().getSimpleName());
-        }
-        if (sealed > 0) log.info("spotify_token_sealed count={}", sealed);
     }
 
     private String resolveAccessToken(Long userId) {

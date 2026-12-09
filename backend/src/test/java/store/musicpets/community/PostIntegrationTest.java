@@ -80,7 +80,8 @@ class PostIntegrationTest {
         profiles.edit(owner.getId(), new ProfileService.EditProfile("새 닉네임"));
         analyze(owner, "pip");
         mvc.perform(get("/api/posts/" + id)).andExpect(jsonPath("$.author").value("새 닉네임"))
-                .andExpect(jsonPath("$.avatarSlug").value("pip"));
+                .andExpect(jsonPath("$.avatarSlug").value("pip"))
+                .andExpect(jsonPath("$.petSlug").doesNotHaveJsonPath());
         analyze(owner, "mochi");
         mvc.perform(get("/api/posts/" + id)).andExpect(jsonPath("$.avatarSlug").value("mochi"));
         mvc.perform(delete("/api/posts/" + id).header("Authorization", auth(owner))).andExpect(status().isNoContent());

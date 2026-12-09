@@ -1,7 +1,6 @@
 package store.musicpets.spotify;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
 import java.util.Objects;
@@ -43,12 +42,6 @@ final class SpotifyJson {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Image(String url) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record Playlist(String id, @JsonProperty("external_urls") ExternalUrls externalUrls) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record ExternalUrls(String spotify) {}
 
     /** 첫 이미지의 주소. 없으면 빈 문자열(화면에서 기본 이미지를 쓴다). */
     static String firstImage(List<Image> images) {

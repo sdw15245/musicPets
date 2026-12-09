@@ -3,7 +3,6 @@ package store.musicpets.spotify;
 import store.musicpets.analysis.AnalysisController;
 import store.musicpets.error.ApiExceptionHandler;
 import store.musicpets.analysis.AnalysisService;
-import store.musicpets.recommendation.RecommendationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,9 +41,8 @@ class SpotifyTokenServiceTest {
     private final SpotifyTokenRepository repository = mock(SpotifyTokenRepository.class);
     private final PlatformTransactionManager transactions = spy(new TestTransactions());
     private final SpotifyTokenCipher cipher = new SpotifyTokenCipher("test-secret-test-secret-test-secret-test-secret");
-    // 암호화 도입 전처럼 평문으로 저장된 행에서 시작한다. 갱신 후에는 암호화된 값이 저장된다.
     private final AtomicReference<SpotifyToken> stored = new AtomicReference<>(
-            new SpotifyToken(7L, "old-access", "old-refresh", Instant.now().minusSeconds(60)));
+            new SpotifyToken(7L, cipher.seal(7L, "old-access"), cipher.seal(7L, "old-refresh"), Instant.now().minusSeconds(60)));
     private MockRestServiceServer server;
     private SpotifyTokenService service;
 
@@ -104,7 +102,7 @@ class SpotifyTokenServiceTest {
         server.expect(anything()).andRespond(withStatus(HttpStatus.BAD_REQUEST)
                 .contentType(MediaType.APPLICATION_JSON).body(body));
         assertThatThrownBy(() -> service.getValidAccessToken(7L)).isInstanceOf(RuntimeException.class);
-        assertThat(stored.get().getRefreshToken()).isEqualTo("old-refresh");
+        assertThat(cipher.open(7L, stored.get().getRefreshToken())).isEqualTo("old-refresh");
         verify(repository, never()).deleteIfCurrent(any(), any());
         server.verify();
     }
@@ -115,7 +113,7 @@ class SpotifyTokenServiceTest {
         server.expect(anything()).andRespond(withSuccess(
                 "{\"access_token\":\"new-access\",\"expires_in\":3600}", MediaType.APPLICATION_JSON));
         assertThatThrownBy(() -> service.getValidAccessToken(7L)).isInstanceOf(RuntimeException.class);
-        assertThat(stored.get().getRefreshToken()).isEqualTo("old-refresh");
+        assertThat(cipher.open(7L, stored.get().getRefreshToken())).isEqualTo("old-refresh");
         assertThat(service.getValidAccessToken(7L)).isEqualTo("new-access");
         assertThat(cipher.open(7L, stored.get().getRefreshToken())).isEqualTo("old-refresh");
         server.verify();
@@ -143,7 +141,7 @@ class SpotifyTokenServiceTest {
 
         assertThat(stored.get().getAccessToken()).startsWith("v1:");
         assertThat(service.getValidAccessToken(7L)).isEqualTo("login-access");
-        assertThat(stored.get().getRefreshToken()).isEqualTo("old-refresh");
+        assertThat(cipher.open(7L, stored.get().getRefreshToken())).isEqualTo("old-refresh");
     }
 
     @Test
@@ -158,19 +156,12 @@ class SpotifyTokenServiceTest {
     }
 
     @Test
-    void legacyPlaintextRowsAreSealedOnceAtStartup() {
-        when(repository.findAll()).thenAnswer(invocation -> java.util.List.of(stored.get()));
+    void plaintextRefreshRequiresReconnectionWithoutSendingItToSpotify() {
+        stored.set(new SpotifyToken(7L, cipher.seal(7L, "expired"), "plaintext", Instant.EPOCH));
 
-        service.sealLegacyTokens();
-        SpotifyToken sealed = stored.get();
-        assertThat(sealed.getAccessToken()).startsWith("v1:");
-        assertThat(cipher.open(7L, sealed.getAccessToken())).isEqualTo("old-access");
-        assertThat(cipher.open(7L, sealed.getRefreshToken())).isEqualTo("old-refresh");
-        assertThat(sealed.getExpiresAt()).isEqualTo(stored.get().getExpiresAt());
-
-        service.sealLegacyTokens();
-        assertThat(stored.get()).isSameAs(sealed);
-        verify(repository, times(1)).replaceIfCurrent(any(), any(), any(), any(), any());
+        assertThatThrownBy(() -> service.getValidAccessToken(7L)).isInstanceOf(SpotifyReauthorizationRequiredException.class);
+        assertThat(stored.get()).isNull();
+        server.verify();
     }
 
     @ParameterizedTest
@@ -179,7 +170,7 @@ class SpotifyTokenServiceTest {
         server.expect(anything()).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
         assertThatThrownBy(() -> service.getValidAccessToken(7L))
                 .isInstanceOf(org.springframework.web.client.RestClientException.class);
-        assertThat(stored.get().getAccessToken()).isEqualTo("old-access");
+        assertThat(cipher.open(7L, stored.get().getAccessToken())).isEqualTo("old-access");
         verify(repository, never()).replaceIfCurrent(any(), any(), any(), any(), any());
     }
 
@@ -188,13 +179,13 @@ class SpotifyTokenServiceTest {
     void refreshCannotOverwriteOrDeleteANewerLogin(boolean success) {
         server.expect(anything()).andRespond(request -> {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
-            stored.set(new SpotifyToken(7L, "login-access", "login-refresh", Instant.now().plusSeconds(3600)));
+            stored.set(new SpotifyToken(7L, cipher.seal(7L, "login-access"), cipher.seal(7L, "login-refresh"), Instant.now().plusSeconds(3600)));
             return success ? withSuccess("{\"access_token\":\"stale-refresh\",\"expires_in\":3600}", MediaType.APPLICATION_JSON)
                     .createResponse(request) : withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON)
                     .body("{\"error\":\"invalid_grant\"}").createResponse(request);
         });
         assertThat(service.getValidAccessToken(7L)).isEqualTo("login-access");
-        assertThat(stored.get().getRefreshToken()).isEqualTo("login-refresh");
+        assertThat(cipher.open(7L, stored.get().getRefreshToken())).isEqualTo("login-refresh");
     }
 
     private static class TestTransactions extends AbstractPlatformTransactionManager {
@@ -241,7 +232,7 @@ class SpotifyTokenServiceTest {
             service.getValidAccessToken(7L);
             throw new AssertionError("Expired grant must not return an access token");
         });
-        var mvc = MockMvcBuilders.standaloneSetup(new AnalysisController(analysis, mock(RecommendationService.class), mock(store.musicpets.analysis.AnalysisStorage.class)))
+        var mvc = MockMvcBuilders.standaloneSetup(new AnalysisController(analysis, mock(store.musicpets.analysis.AnalysisStorage.class)))
                 .setControllerAdvice(new ApiExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
         mvc.perform(post("/api/analysis"))

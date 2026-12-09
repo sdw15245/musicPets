@@ -1,22 +1,18 @@
 package store.musicpets.analysis;
 
 import store.musicpets.error.ApiExceptionHandler;
-import store.musicpets.recommendation.RecommendationService;
-import store.musicpets.recommendation.InvalidPlaylistException;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.RestClientException;
-import org.springframework.http.MediaType;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class AnalysisControllerErrorTest {
     private final AnalysisService analysis = mock(AnalysisService.class);
-    private final RecommendationService recommendations = mock(RecommendationService.class);
     private final org.springframework.test.web.servlet.MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new AnalysisController(analysis, recommendations, mock(AnalysisStorage.class)))
+            .standaloneSetup(new AnalysisController(analysis, mock(AnalysisStorage.class)))
             .setControllerAdvice(new ApiExceptionHandler())
             .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
 
@@ -35,13 +31,5 @@ class AnalysisControllerErrorTest {
         mvc.perform(post("/api/analysis")).andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.error").value("ANALYSIS_FAILED"))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("internal bug"))));
-    }
-
-    @Test void playlistValidationAndMalformedJsonAreClientErrors() throws Exception {
-        when(recommendations.saveAsPlaylist(any(), any(), any())).thenThrow(new InvalidPlaylistException());
-        mvc.perform(post("/api/analysis/recommendations/save").contentType(MediaType.APPLICATION_JSON).content("{\"uris\":[]}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("INVALID_PLAYLIST"));
-        mvc.perform(post("/api/analysis/recommendations/save").contentType(MediaType.APPLICATION_JSON).content("{"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("INVALID_REQUEST"));
     }
 }

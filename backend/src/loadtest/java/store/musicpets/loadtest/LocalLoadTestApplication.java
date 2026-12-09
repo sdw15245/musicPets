@@ -1,6 +1,7 @@
 package store.musicpets.loadtest;
 
 import store.musicpets.MusicPetsApplication;
+import store.musicpets.spotify.SpotifyTokenCipher;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -24,7 +25,7 @@ public class LocalLoadTestApplication {
 
     @Bean RestClientCustomizer loadTestExternalStubs(ObjectMapper mapper) { return ExternalStubs.customizer(mapper); }
 
-    @Bean ApplicationRunner loadTestSeed(JdbcTemplate db, ObjectMapper mapper) {
+    @Bean ApplicationRunner loadTestSeed(JdbcTemplate db, ObjectMapper mapper, SpotifyTokenCipher cipher) {
         return args -> {
             String url;
             try (var connection = db.getDataSource().getConnection()) {
@@ -39,7 +40,7 @@ public class LocalLoadTestApplication {
             var characters = new ArrayList<Object[]>();
             for (int i = 1; i <= 200; i++) {
                 users.add(new Object[]{i, time, "Fixture User " + i, "fixture-" + i, "mochi"});
-                tokens.add(new Object[]{i, "fixture-spotify-access", Timestamp.from(Instant.parse("2099-01-01T00:00:00Z"))});
+                tokens.add(new Object[]{i, cipher.seal((long) i, "fixture-spotify-access"), Timestamp.from(Instant.parse("2099-01-01T00:00:00Z"))});
                 characters.add(new Object[]{i, "mochi"});
             }
             db.batchUpdate("insert into users(id,created_at,display_name,spotify_id,analyzed_pet) values(?,?,?,?,?)", users);
@@ -74,7 +75,7 @@ public class LocalLoadTestApplication {
                         new store.musicpets.analysis.AnalysisResult.Genres(Map.of("indie", .6, "r-and-b", .4), List.of(), 60, 20, "short_term"),
                         new store.musicpets.analysis.AnalysisResult.MatchedCharacter("mochi", "멜로", "Fixture", "/fixture.webp", .8),
                         new store.musicpets.analysis.AnalysisResult.Profile(50.0, 50.0, "테스트 취향 설명"),
-                        List.of(), false, List.of(), null, false, false, List.of());
+                        false, List.of(), null, false, false, List.of());
                     String json = mapper.writeValueAsString(result);
                     histories.add(new Object[]{id, json, user});
                     if (h == 9) latest.add(new Object[]{user, id, json});

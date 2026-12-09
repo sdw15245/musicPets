@@ -4,7 +4,6 @@ import store.musicpets.analysis.AnalysisController;
 import store.musicpets.error.ApiExceptionHandler;
 import store.musicpets.analysis.AnalysisService;
 import store.musicpets.analysis.AnalysisStorage;
-import store.musicpets.recommendation.RecommendationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -70,7 +69,7 @@ class SpotifyQuotaTest {
             spotify.getTopTracks(7L, 10);
             throw new AssertionError("Expected limit");
         });
-        var mvc = MockMvcBuilders.standaloneSetup(new AnalysisController(analysis, mock(RecommendationService.class), mock(AnalysisStorage.class)))
+        var mvc = MockMvcBuilders.standaloneSetup(new AnalysisController(analysis, mock(AnalysisStorage.class)))
                 .setControllerAdvice(new ApiExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
         mvc.perform(post("/api/analysis"))
@@ -89,9 +88,7 @@ class SpotifyQuotaTest {
         assertThatThrownBy(() -> spotify.getTopTracks(7L, 10)).isInstanceOf(RuntimeException.class);
         // Any further HTTP request would fail the mock server's single-request expectation.
         assertThatThrownBy(() -> spotify.searchTracks(8L, "song", 10)).isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> spotify.createPlaylist(8L, "name", "description")).isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> spotify.addTracksToPlaylist(8L, "id", java.util.List.of("spotify:track:abc")))
-                .isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> spotify.searchArtist(8L, "artist")).isInstanceOf(RuntimeException.class);
         verify(tokens, times(1)).getValidAccessToken(any());
         server.verify();
     }

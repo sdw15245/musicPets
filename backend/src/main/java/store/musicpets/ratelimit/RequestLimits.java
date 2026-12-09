@@ -8,14 +8,14 @@ import java.util.Map;
 @ConfigurationProperties("app.rate-limit")
 public class RequestLimits {
     public enum Operation {
-        ANALYSIS(1, 10, true), PROFILE(2, 10, true), RECOMMENDATIONS(2, 10, true), PLAYLIST(2, 10, true),
+        ANALYSIS(1, 10, true), PROFILE(2, 10, true), RECOMMENDATIONS(2, 10, true),
         SEARCH(30, 120, true), WRITE(30, 120, false), READ(120, 600, false);
         final int userDefault;
         final int ipDefault;
         final boolean external;
         Operation(int user, int ip, boolean external) { this.userDefault = user; this.ipDefault = ip; this.external = external; }
         // 프로필은 같은 분석의 추천 아티스트와 병렬로 실행하되 외부 호출 총량 제한은 공유한다.
-        boolean heavy() { return this == ANALYSIS || this == RECOMMENDATIONS || this == PLAYLIST; }
+        boolean heavy() { return this == ANALYSIS || this == RECOMMENDATIONS; }
     }
 
     private boolean enabled = true;

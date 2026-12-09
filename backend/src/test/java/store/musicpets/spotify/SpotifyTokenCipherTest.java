@@ -16,7 +16,6 @@ class SpotifyTokenCipherTest {
         String sealed = cipher.seal(7L, token);
 
         assertThat(sealed).startsWith("v1:").doesNotContain(token);
-        assertThat(SpotifyTokenCipher.isSealed(sealed)).isTrue();
         assertThat(cipher.open(7L, sealed)).isEqualTo(token);
         // 같은 값도 매번 다른 암호문이 된다(무작위 IV).
         assertThat(cipher.seal(7L, token)).isNotEqualTo(sealed);
@@ -33,17 +32,11 @@ class SpotifyTokenCipherTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"v1:", "v1:not base64!", "v1:AAAA", "v1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"})
+    @ValueSource(strings = {"plain-token", "v2:unknown", "v1:", "v1:not base64!", "v1:AAAA", "v1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"})
     void damagedValuesAreUnreadableWithoutDetails(String stored) {
         assertThatThrownBy(() -> cipher.open(7L, stored))
                 .isInstanceOf(SpotifyTokenCipher.UnreadableToken.class)
                 .hasNoCause();
-    }
-
-    @Test
-    void valuesStoredBeforeEncryptionAreReadAsPlaintext() {
-        assertThat(SpotifyTokenCipher.isSealed("AQ-legacy-refresh")).isFalse();
-        assertThat(cipher.open(7L, "AQ-legacy-refresh")).isEqualTo("AQ-legacy-refresh");
     }
 
     @Test

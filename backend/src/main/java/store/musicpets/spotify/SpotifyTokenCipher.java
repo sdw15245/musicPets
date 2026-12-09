@@ -24,7 +24,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
  * 그 사용자는 Spotify에 다시 연결하면 된다(SpotifyTokenService가 재연결 오류로 안내한다).
  * <p>
  * 저장 형식: "v1:" + base64(IV 12바이트 + 암호문 + 인증 태그 16바이트). 사용자 ID를 추가 인증 데이터로 묶어
- * 다른 사용자의 행으로 옮긴 값은 열리지 않는다. 접두사가 없는 값은 암호화 도입 전의 평문이다.
+ * 다른 사용자의 행으로 옮긴 값은 열리지 않는다.
  */
 @Component
 public class SpotifyTokenCipher {
@@ -43,11 +43,6 @@ public class SpotifyTokenCipher {
         this.key = new SecretKeySpec(deriveKey(masterSecret.getBytes(UTF_8)), "AES");
     }
 
-    /** 저장된 값이 이 형식으로 암호화돼 있는지. 아니면 암호화 도입 전 평문이다. */
-    public static boolean isSealed(String stored) {
-        return stored != null && stored.startsWith(PREFIX);
-    }
-
     public String seal(Long userId, String token) {
         byte[] iv = new byte[IV_BYTES];
         random.nextBytes(iv);
@@ -62,11 +57,11 @@ public class SpotifyTokenCipher {
     }
 
     /**
-     * 저장된 값을 원래 토큰으로 되돌린다. 평문(암호화 도입 전 값)은 그대로 돌려준다.
+     * 저장된 값을 원래 토큰으로 되돌린다.
      * @throws UnreadableToken 키가 다르거나(JWT_SECRET 변경), 값이 손상됐거나, 다른 사용자의 값일 때
      */
     public String open(Long userId, String stored) {
-        if (!isSealed(stored)) return stored;
+        if (stored == null || !stored.startsWith(PREFIX)) throw new UnreadableToken();
         try {
             byte[] data = Base64.getDecoder().decode(stored.substring(PREFIX.length()));
             if (data.length <= IV_BYTES) throw new UnreadableToken();

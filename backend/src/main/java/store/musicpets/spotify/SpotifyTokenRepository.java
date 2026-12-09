@@ -7,7 +7,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 
-/** SpotifyToken CRUD. PK가 userId라 findById/save만으로 충분. */
 public interface SpotifyTokenRepository extends JpaRepository<SpotifyToken, Long> {
     // 재로그인으로 바뀐 토큰을 오래된 갱신 응답이 덮거나 삭제하지 않는다.
     @Transactional

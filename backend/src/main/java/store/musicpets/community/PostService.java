@@ -43,7 +43,7 @@ public class PostService {
     }
 
     public record EditPost(String trackUri, String caption, List<String> tags) {}
-    public record PostView(String id, String author, String avatarSlug, String petSlug, TrackHit track,
+    public record PostView(String id, String author, String avatarSlug, TrackHit track,
                            String caption, List<String> tags, Instant createdAt, Instant updatedAt, boolean own, long likes, boolean liked, long commentCount) {}
     public record PostPage(List<PostView> items, int page, boolean hasMore) {}
     private record Draft(TrackUri track, String caption, List<String> tags) {}
@@ -152,8 +152,7 @@ public class PostService {
 
     private PostView view(Post post, Long viewer, boolean liked, long commentCount) {
         User author = post.getAuthor();
-        // 프론트의 이전 버전은 petSlug만 읽으므로 같은 값을 함께 보낸다.
-        return new PostView(post.getId().toString(), author.publicName(), author.getAnalyzedPet(), author.getAnalyzedPet(), post.getTrack(),
+        return new PostView(post.getId().toString(), author.publicName(), author.getAnalyzedPet(), post.getTrack(),
                 post.getCaption(), post.getTags(), post.getCreatedAt(), post.getUpdatedAt(), author.getId().equals(viewer), post.getLikes(), liked, commentCount);
     }
 }

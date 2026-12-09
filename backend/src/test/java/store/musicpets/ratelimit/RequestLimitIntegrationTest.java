@@ -87,7 +87,6 @@ class RequestLimitIntegrationTest {
         assertThat(operation("POST", "/api/analysis/run-id/profile")).isEqualTo(RequestLimits.Operation.PROFILE);
         assertThat(operation("POST", "/api/analysis/run-id/recommendations/initial")).isEqualTo(RequestLimits.Operation.RECOMMENDATIONS);
         assertThat(operation("POST", "/api/analysis/run-id/recommendations")).isEqualTo(RequestLimits.Operation.RECOMMENDATIONS);
-        assertThat(operation("POST", "/api/analysis/recommendations/save")).isEqualTo(RequestLimits.Operation.PLAYLIST);
         assertThat(operation("GET", "/api/tracks/search")).isEqualTo(RequestLimits.Operation.SEARCH);
         assertThat(operation("GET", "/api/posts")).isEqualTo(RequestLimits.Operation.READ);
         assertThat(operation("POST", "/api/posts")).isEqualTo(RequestLimits.Operation.WRITE);

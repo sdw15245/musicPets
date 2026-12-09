@@ -23,7 +23,7 @@ class AnalysisHistoryTest {
     String auth(User user) { return "Bearer " + tokens.createAccessToken(user.getId()); }
     AnalysisResult result(String id) {
         return new AnalysisResult(id, Instant.now(), new AnalysisResult.Genres(Map.of("pop", 1.0), List.of(), 1, 1, "medium_term"),
-            null, new AnalysisResult.Profile(50.0, 50.0, "기록"), List.of(), true, List.of(), null, false, false, null);
+            null, new AnalysisResult.Profile(50.0, 50.0, "기록"), true, List.of(), null, false, false, null);
     }
     @Test void keepsTenSnapshotsAndUpdatesDetailsWithoutDuplicates() throws Exception {
         User owner = user();
@@ -54,7 +54,7 @@ class AnalysisHistoryTest {
         String notice = "최근 4주 청취곡이 없어 최근 6개월 기록으로 분석했어요.";
         var fallback = new AnalysisResult("fallback", Instant.now(),
             new AnalysisResult.Genres(Map.of("pop", 1.0), List.of(), 10, 20, "medium_term"),
-            null, new AnalysisResult.Profile(null, null, ""), List.of(), true, List.of(notice), null, false, false, null);
+            null, new AnalysisResult.Profile(null, null, ""), true, List.of(notice), null, false, false, null);
         storage.save(owner.getId(), fallback);
         storage.updateCurrent(owner.getId(), "fallback", saved -> saved.withProfile(new AnalysisResult.Profile(50.0, 50.0, "완료"), List.of()));
         for (String path : List.of("/api/analysis/latest", "/api/analysis/history/fallback")) {

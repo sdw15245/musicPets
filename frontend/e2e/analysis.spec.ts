@@ -1,5 +1,6 @@
 import { expect, test } from './test'
 import { mockAuth } from './auth-fixture'
+import { mockPlayers } from './community-fixture'
 
 test('Spotify rate limit waits before manual retry without automatic requests', async ({ page }) => {
   await page.clock.install()
@@ -67,6 +68,58 @@ const result = {
 
 const core = { ...result, profile: null, profilePending: true, recommendedArtists: [],
   recommendationsPending: true, recommendationsAvailable: false }
+
+test('each explicit analysis runs once, including from the pet collection', async ({ page }) => {
+  let calls = 0
+  await page.route('**/api/me', route => route.fulfill({ json: {
+    id: 1, spotifyId: 'test', displayName: 'Test', email: '', analyzedPet: 'pip', unlockedCharacters: ['pip'],
+  } }))
+  await page.route('**/api/analysis', route => route.fulfill({ json: { ...result, id: 'run-' + ++calls } }))
+  await page.route('**/api/analysis/history', route => route.fulfill({ json: [] }))
+  await page.goto('/analyze')
+  await expect(page).toHaveURL('/result')
+  await page.getByRole('tab', { name: '만난 펫', exact: true }).click()
+  const restart = page.getByRole('link', { name: '다시 분석하기' })
+  await expect(restart).toBeVisible()
+  expect(calls).toBe(1)
+  await restart.click()
+  await expect(page).toHaveURL('/result')
+  expect(calls).toBe(2)
+  await page.getByRole('button', { name: '다시 분석하기' }).click()
+  await expect.poll(() => calls).toBe(3)
+  await expect(page).toHaveURL('/result')
+  expect(calls).toBe(3)
+})
+
+test('returning to a same-pet feed after analysis uses the new pet', async ({ page }) => {
+  await mockPlayers(page)
+  let pet = 'mochi'
+  await page.route('**/api/me', route => route.fulfill({ json: {
+    id: 1, spotifyId: 'test', displayName: 'Test', email: '', analyzedPet: pet, unlockedCharacters: [pet],
+  } }))
+  await page.route('**/api/analysis/history', route => route.fulfill({ json: [] }))
+  await page.route('**/api/analysis/latest', route => route.fulfill({ json: {
+    ...result, id: 'previous', character: { ...result.character, slug: 'mochi', name: '멜로' },
+  } }))
+  await page.route('**/api/analysis', route => {
+    pet = 'pip'
+    return route.fulfill({ json: result })
+  })
+  await page.goto('/community?filter=same')
+  const authors = page.locator('.post-byline strong')
+  await expect(authors).toHaveText(['초록밤', '유월'])
+  await page.locator('.community-petcard').getByRole('link', { name: '내 취향 보기' }).click()
+  await page.getByRole('button', { name: '다시 분석하기' }).click()
+  await expect.poll(() => pet).toBe('pip')
+  await expect(page).toHaveURL('/result')
+  await page.goBack()
+  await expect(page).toHaveURL('/community?filter=same')
+  await expect(page.locator('.community-petcard h2')).toHaveText('루바')
+  await expect(authors).toHaveText(['리듬산책'])
+  await page.goto('/community?pet=mochi')
+  await expect(page.locator('.community-petcard h2')).toHaveText('루바')
+  await expect(authors).toHaveText(['초록밤', '유월'])
+})
 
 test('analysis loading uses honest status and immediately shows completed core with detail requests', async ({ page }, info) => {
   let release!: () => void
@@ -406,7 +459,7 @@ test('expired Spotify grant offers reconnect and waits for another analysis clic
   await page.getByRole('button', { name: /Spotify로 계속하기/ }).click()
   await expect(page).toHaveURL(/\/oauth2\/authorization\/spotify$/)
   await page.goto('/oauth/callback')
-  await expect(page).toHaveURL('http://127.0.0.1:5178/')
+  await expect(page).toHaveURL('/')
   await expect(page.getByRole('button', { name: '프로필', exact: true })).toBeVisible()
   expect(calls).toBe(1)
   await page.locator('.music-hero-actions').getByRole('link', { name: '내 음악 취향 분석하기', exact: true }).click()

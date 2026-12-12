@@ -54,13 +54,15 @@ class AnalysisHistoryTest {
         String notice = "최근 4주 청취곡이 없어 최근 6개월 기록으로 분석했어요.";
         var fallback = new AnalysisResult("fallback", Instant.now(),
             new AnalysisResult.Genres(Map.of("pop", 1.0), List.of(), 10, 20, "medium_term"),
-            null, new AnalysisResult.Profile(null, null, ""), true, List.of(notice), null, false, false, null);
+            null, new AnalysisResult.Profile(null, null, ""), true, List.of(AnalysisNotice.general(notice)), null, false, false, null);
         storage.save(owner.getId(), fallback);
         storage.updateCurrent(owner.getId(), "fallback", saved -> saved.withProfile(new AnalysisResult.Profile(50.0, 50.0, "완료"), List.of()));
         for (String path : List.of("/api/analysis/latest", "/api/analysis/history/fallback")) {
             mvc.perform(get(path).header("Authorization", auth(owner)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.genres.timeRange").value("medium_term"))
                 .andExpect(jsonPath("$.genres.trackCount").value(20))
+                .andExpect(jsonPath("$.notices[0].type").value("GENERAL"))
+                .andExpect(jsonPath("$.notices[0].message").value(notice))
                 .andExpect(jsonPath("$.warnings[0]").value(notice));
         }
     }

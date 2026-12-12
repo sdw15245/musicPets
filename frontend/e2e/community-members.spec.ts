@@ -1,8 +1,29 @@
 import { expect, test } from './test'
 import { mockPlayers, signedInPreview } from './community-fixture'
 import { mockAuth } from './auth-fixture'
+import { samplePosts } from './community-data'
 
 test.beforeEach(async ({ page }) => { await mockPlayers(page); await signedInPreview(page, null) })
+
+test('returning to a cached feed shows the saved public name', async ({ page }) => {
+  let nickname = '이전이름'
+  await page.route('**/api/me', route => {
+    if (route.request().method() === 'PUT') nickname = route.request().postDataJSON().name
+    return route.fulfill({ json: { id: 1, spotifyId: 'music-friend', displayName: '음악 친구', email: '', nickname } })
+  })
+  await page.route('**/api/posts?*', route => route.fulfill({ json: {
+    items: [{ ...samplePosts[0], id: '1', own: !!route.request().headers().authorization, author: nickname }],
+    page: 0, hasMore: false,
+  } }))
+  await page.goto('/community')
+  await page.getByRole('link', { name: '이전이름 — 내 프로필' }).click()
+  await page.getByRole('button', { name: '이름 바꾸기' }).click()
+  await page.getByRole('textbox', { name: '이름' }).fill('새이름')
+  await page.getByRole('button', { name: '프로필 저장' }).click()
+  await expect(page.locator('.mypage-profile-identity h2')).toHaveText('새이름')
+  await page.goBack()
+  await expect(page.locator('.post-byline strong')).toHaveText('새이름')
+})
 
 test('login without analysis can write and edit, but cannot use pet filters', async ({ page }) => {
   await page.goto('/community')

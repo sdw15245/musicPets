@@ -78,6 +78,56 @@ test('a late like failure stays on its post until retry while another post remai
   await expect(secondLiked).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('like and unlike update both cached detail and latest feed without another read', async ({ page }) => {
+  await signedInPreview(page)
+  await mockPlayers(page)
+  const reads: string[] = []
+  await page.route(/\/api\/posts(?:\/1|\?.*)$/, route => {
+    if (route.request().method() === 'GET') reads.push(route.request().url())
+    return route.fallback()
+  })
+  await page.goto('/community')
+  const post = page.getByRole('article', { name: '초록밤의 음악 공유' })
+  const open = post.getByRole('link', { name: '글 보기', exact: true })
+  const like = post.getByRole('button', { name: '공감 24' })
+  const unlike = post.getByRole('button', { name: '공감 25' })
+  await expect(page.getByRole('radio', { name: '나와 같은 펫' })).toBeVisible()
+  await expect(like).toBeEnabled()
+  await open.click()
+  // 주소는 지연 로딩 중에도 바뀌고 목록과 상세의 공감 버튼은 같은 이름이다.
+  await expect(post.locator('.post-comments')).toBeVisible()
+  await expect(like).toBeEnabled()
+  reads.length = 0
+  await like.click()
+  await expect(unlike).toHaveAttribute('aria-pressed', 'true')
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: '오늘, 어떤 음악 들었어요?' })).toBeVisible()
+  await expect(unlike).toHaveAttribute('aria-pressed', 'true')
+  await unlike.click()
+  await expect(like).toHaveAttribute('aria-pressed', 'false')
+  await open.click()
+  await expect(post.locator('.post-comments')).toBeVisible()
+  await expect(like).toHaveAttribute('aria-pressed', 'false')
+  expect(reads).toEqual([])
+})
+
+test('successful likes remain visible if refreshing popular order fails', async ({ page }) => {
+  await signedInPreview(page)
+  await mockPlayers(page)
+  let saved = false
+  await page.route('**/api/posts/1/like', route => {
+    saved = true
+    return route.fulfill({ json: { liked: true, likes: 31 } })
+  })
+  await page.route('**/api/posts?*', route => saved ? route.fulfill({ status: 503, json: {} }) : route.fallback())
+  await page.goto('/community?sort=popular')
+  const post = page.getByRole('article', { name: '초록밤의 음악 공유' })
+  await post.getByRole('button', { name: '공감 24' }).click()
+  await expect(page.getByText('글 목록을 불러오지 못했어요.')).toBeVisible()
+  await expect(post.getByRole('button', { name: '공감 31' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(post.getByRole('alert')).toHaveCount(0)
+})
+
 test('popular order is refreshed after a like and another account sees the count without owning the like', async ({ page }) => {
   await signedInPreview(page)
   await mockPlayers(page)

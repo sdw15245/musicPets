@@ -86,7 +86,7 @@ test('OAuth callback waits for restoration before consuming its destination and 
   await expect(page.getByText(unavailable)).toBeVisible()
   await expect(page).toHaveURL(/\/oauth\/callback$/)
   await page.getByRole('button', { name: '다시 확인하기' }).click()
-  await expect(page).toHaveURL(`http://127.0.0.1:5178${destination}`)
+  await expect(page).toHaveURL(destination)
   await expect(page.getByRole('heading', { name: '오늘, 어떤 음악 들었어요?' })).toBeVisible()
   expect(await page.evaluate(() => sessionStorage.getItem('login-destination'))).toBeNull()
 })

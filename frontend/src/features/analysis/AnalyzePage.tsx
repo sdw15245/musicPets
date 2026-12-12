@@ -2,9 +2,7 @@ import Button from '../../shared/components/ui/Button'
 import { ResultSection } from 'seed-design/ui/result-section'
 import { Link, useNavigate } from 'react-router-dom'
 import { useEffect } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '../auth/useAuthStore'
-import { queryKeys } from '../../shared/api/queryKeys'
 import AsyncBoundary from '../../shared/components/AsyncBoundary'
 import { MatchSplash } from './MatchSplash'
 import { useAnalysis } from './useAnalysis'
@@ -41,15 +39,13 @@ function AnalysisFailure({ error, retry }: { error: unknown; retry: () => void }
 }
 
 function AnalysisReady() {
-  const { data } = useAnalysis()
+  const { data: analysisId } = useAnalysis()
   const sessionId = useAuthStore(s => s.sessionId)
-  const queryClient = useQueryClient()
   const navigate = useNavigate()
   useEffect(() => {
     if (useAuthStore.getState().sessionId !== sessionId) return
-    void queryClient.invalidateQueries({ queryKey: queryKeys.auth.me(sessionId) })
-    navigate('/result', { replace: true, state: { revealAnalysisId: data.id } })
-  }, [sessionId, queryClient, navigate, data.id])
+    navigate('/result', { replace: true, state: { revealAnalysisId: analysisId } })
+  }, [sessionId, navigate, analysisId])
   return <MatchSplash />
 }
 

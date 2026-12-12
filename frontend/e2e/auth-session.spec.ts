@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test'
 import { mockAuth } from './auth-fixture'
+import { samplePosts } from './community-data'
 
 const profile = { id: 1, spotifyId: 'auth-test', displayName: '인증 테스트', email: '' }
 const access = `header.${Buffer.from(JSON.stringify({ sub: '1' })).toString('base64url')}.signature`
@@ -47,6 +48,24 @@ test('reload restores from HttpOnly cookie, uses memory Bearer and removes old s
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain(access)
   expect((await context.cookies()).some(cookie => cookie.value === access)).toBe(false)
   expect(page.url()).not.toContain('access=')
+})
+
+test('a public post retries an expired bearer and retains ownership and likes', async ({ page }) => {
+  await profileApi(page)
+  let refreshes = 0
+  const renewed = access + '-renewed'
+  await page.route('**/api/auth/refresh', route => route.fulfill({ json: { access: ++refreshes === 1 ? access : renewed } }))
+  await page.route('**/api/posts/1', route => {
+    const token = route.request().headers().authorization
+    if (token === `Bearer ${access}`) return route.fulfill({ status: 401, json: { error: 'UNAUTHORIZED' } })
+    const member = token === `Bearer ${renewed}`
+    return route.fulfill({ json: { ...samplePosts[0], id: '1', own: member, liked: member } })
+  })
+  await page.route('**/api/posts/1/comments?*', route => route.fulfill({ json: { items: [], page: 0, hasMore: false } }))
+  await page.goto('/community/posts/1')
+  await expect(page.getByRole('button', { name: '수정', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '공감 24' })).toHaveAttribute('aria-pressed', 'true')
+  expect(refreshes).toBe(2)
 })
 
 test('legacy callback query tokens cannot log a guest in and are removed from the URL', async ({ page }) => {

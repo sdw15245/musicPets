@@ -40,7 +40,8 @@ function leadingGenres(vector: Record<string, number>) {
     .map(([genre]) => genre)
 }
 
-export default function AnalysisOverview({ data, historical = false, reveal = false, showPeriod = true, actions, notices = [] }: { data: AnalysisResult; historical?: boolean; reveal?: boolean; showPeriod?: boolean; actions?: ReactNode; notices?: string[] }) {
+export default function AnalysisOverview({ data, historical = false, reveal = false, showPeriod = true, actions }: { data: AnalysisResult; historical?: boolean; reveal?: boolean; showPeriod?: boolean; actions?: ReactNode }) {
+  const notices = data.notices.overview
   const pet = data.character
   const catalog = characters.find(item => item.slug === pet?.slug)
   const story = catalog?.story

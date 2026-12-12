@@ -4,7 +4,7 @@ import { useViewer } from '../auth/useViewer'
 import { useMe } from '../auth/useAuth'
 import { MeSchema } from '../auth/schemas'
 import { api } from '../../shared/api/client'
-import { queryKeys } from '../../shared/api/queryKeys'
+import { profileChanged } from './profileCache'
 
 export function useProfile() {
   const signedIn = useAuthStore(s => !!s.accessToken)
@@ -14,7 +14,7 @@ export function useProfile() {
   const queryClient = useQueryClient()
   const mutation = useMutation({
     mutationFn: (name: string) => api.put('/api/me', { name }, { schema: MeSchema }),
-    onSuccess: data => { queryClient.setQueryData(queryKeys.auth.me(sessionId), data) },
+    onSuccess: data => profileChanged(queryClient, sessionId, data),
   })
   const petSlug = me.data?.analyzedPet ?? null
   return {

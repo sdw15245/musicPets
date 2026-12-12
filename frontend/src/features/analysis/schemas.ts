@@ -1,6 +1,7 @@
 // zod/mini keeps only the validators in use; the chained API would ship all of them in the first download.
 import * as z from 'zod/mini'
 import { resolveCharacter, currentCharacterText } from '../../shared/characterCatalog'
+import { analysisNotices } from './analysisNotices'
 
 export const RecommendedArtistSchema = z.object({
   name: z.string(), uri: z.string().check(z.regex(/^spotify:artist:[a-zA-Z0-9]+$/)),
@@ -35,9 +36,11 @@ export const AnalysisSchema = z.pipe(z.object({
     error: z.enum(['SPOTIFY_QUOTA_EXCEEDED', 'SPOTIFY_RATE_LIMITED']),
     message: z.string(), retryAfterSeconds: z.number().check(z.nonnegative()), retryAt: z.string(),
   })),
-  warnings: z.array(z.string()),
-}), z.transform(data => ({
+  notices: z.optional(z.array(z.object({ type: z.string(), message: z.string() }))),
+  warnings: z.optional(z.array(z.string())),
+}).check(z.refine(data => !!(data.notices ?? data.warnings))), z.transform(({ notices, warnings, ...data }) => ({
   ...data,
+  notices: analysisNotices(notices, warnings),
   recommendedArtists: data.recommendedArtists ?? [],
   character: data.character ? { ...data.character, name: resolveCharacter(data.character.slug)?.name ?? data.character.name } : null,
   profile: data.profile ? { ...data.profile, comment: currentCharacterText(data.profile.comment) } : data.profile,

@@ -81,7 +81,7 @@ class ProfilePersistenceTest {
         try (var workers = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
             var profile = workers.submit(() -> {
                 start.await();
-                return storage.updateCurrent(owner.getId(), base.id(), saved -> saved.withProfile(base.profile(), List.of("일부 곡 제외")));
+                return storage.updateCurrent(owner.getId(), base.id(), saved -> saved.withProfile(base.profile(), List.of(AnalysisNotice.popularity("일부 곡 제외"))));
             });
             var recommendations = workers.submit(() -> {
                 start.await();

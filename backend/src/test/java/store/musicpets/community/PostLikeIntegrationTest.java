@@ -62,6 +62,27 @@ class PostLikeIntegrationTest {
     }
     String auth(User user) { return "Bearer " + tokens.createAccessToken(user.getId()); }
 
+    @Test void publicReadsDistinguishGuestsFromFailedBearerAuthentication() throws Exception {
+        Long id = newPost(owner, "내 글").getId();
+        service.setLiked(owner.getId(), id, true);
+        String detail = "/api/posts/" + id;
+        mvc.perform(post(detail + "/comments").header("Authorization", auth(owner))
+                .contentType("application/json").content("{\"body\":\"내 댓글\"}")).andExpect(status().isCreated());
+        for (var path : List.of("/api/posts", detail, detail + "/comments")) {
+            String item = path.equals(detail) ? "$" : "$.items[0]";
+            var guest = mvc.perform(get(path)).andExpect(status().isOk()).andExpect(jsonPath(item + ".own").value(false));
+            mvc.perform(get(path).header("Authorization", "Bearer invalid"))
+                    .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.error").value("UNAUTHORIZED"))
+                    .andExpect(header().string("Cache-Control", "no-store"));
+            var member = mvc.perform(get(path).header("Authorization", auth(owner)))
+                    .andExpect(status().isOk()).andExpect(jsonPath(item + ".own").value(true));
+            if (!path.endsWith("/comments")) {
+                guest.andExpect(jsonPath(item + ".liked").value(false));
+                member.andExpect(jsonPath(item + ".liked").value(true));
+            }
+        }
+    }
+
     @Test void likesAreAuthenticatedIdempotentAndSeparateBetweenAccounts() throws Exception {
         Long id = newPost(owner, "공감할 글").getId();
         String url = "/api/posts/" + id + "/like";

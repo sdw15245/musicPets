@@ -54,7 +54,7 @@ async function request(config: RequestConfig, schema?: ResponseSchema) {
   }
 }
 
-/** With a schema the call resolves to the parsed body; without one (deletes, likes, marking read), to nothing. */
+/** With a schema the call resolves to the parsed body; without one (e.g. marking read), to nothing. */
 interface ReadCall {
   <S extends ResponseSchema>(url: string, options: SchemaOptions<S>): Promise<z.output<S>>
   (url: string, options?: RequestOptions): Promise<void>

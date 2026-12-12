@@ -72,7 +72,7 @@ function ProfileSummary({ profile }: { profile: ReturnType<typeof useProfile> })
 }
 
 function RecentPosts() {
-  const feed = usePosts('mine', 'all', undefined, 'latest', '')
+  const feed = usePosts({ view: 'mine' })
   const posts = feed.data?.pages[0]?.items.slice(0, 3) ?? []
   return <section className="mypage-recent" aria-labelledby="recent-posts-title">
     <div className="mypage-recent-heading">

@@ -9,6 +9,11 @@ export const CommunityTrackSchema = z.object({
   color: z._default(z.enum(['forest', 'violet', 'sunset', 'blue', 'rose', 'sand']), 'forest'),
 })
 
+export const PostLikeSchema = z.object({
+  likes: z.int().check(z.nonnegative()),
+  liked: z.boolean(),
+})
+
 export const CommunityPostSchema = z.object({
   id: z.string(),
   author: z.string(),
@@ -17,7 +22,7 @@ export const CommunityPostSchema = z.object({
   caption: z.string().check(z.minLength(1), z.maxLength(280)),
   tags: z.array(z.string()),
   createdAt: z.string(),
-  likes: z.number().check(z.nonnegative()),
+  likes: PostLikeSchema.shape.likes,
   commentCount: z.int().check(z.nonnegative()),
   liked: z._default(z.boolean(), false),
   own: z._default(z.boolean(), false),

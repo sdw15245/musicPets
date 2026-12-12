@@ -96,6 +96,12 @@ class AuthSessionIntegrationTest {
         mvc.perform(get("/api/me").cookie(credential(refresh))).andExpect(status().isUnauthorized());
     }
 
+    @Test void invalidAccessTokenDoesNotPreventCookieSessionRecovery() throws Exception {
+        mvc.perform(csrf().apply(post("/api/auth/refresh")).cookie(credential(refresh()))
+                        .header("Authorization", "Bearer invalid"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.access").isNotEmpty());
+    }
+
     @Test void cookieAloneCannotRefreshOrLogOutEvenWithAllowedOrigin() throws Exception {
         String refresh = refresh();
         for (String path : List.of("refresh", "logout")) {

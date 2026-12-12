@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { ResultSection } from 'seed-design/ui/result-section'
@@ -6,7 +6,7 @@ import ResultLayout from './ResultLayout'
 import ResultSkeleton from './ResultSkeleton'
 import Button from '../../shared/components/ui/Button'
 import RequestErrorNotice from '../../shared/components/ui/RequestErrorNotice'
-import { latestAnalysisQuery, resetAnalysisRun } from '../analysis/analysisQuery'
+import { latestAnalysisQuery } from '../analysis/analysisQuery'
 import type { AnalysisResult } from '../analysis/schemas'
 import { useAuthStore } from '../auth/useAuthStore'
 import { useMobileViewport } from '../../shared/useMobileViewport'
@@ -22,7 +22,6 @@ import { previousAnalysis } from '../analysis/genreComparison'
 import { analysisPeriod, analysisPeriodLabel } from '../analysis/analysisPeriod'
 import { analysisDate } from '../history/historyFormat'
 import CommunityBridge from '../community/CommunityBridge'
-import { isPopularityNotice } from './analysisNotices'
 
 function ResultContent({ data, onRestart }: { data: AnalysisResult; onRestart: () => void }) {
   const location = useLocation()
@@ -37,14 +36,13 @@ function ResultContent({ data, onRestart }: { data: AnalysisResult; onRestart: (
   const differentPeriod = !!previous && analysisPeriod(previous) !== analysisPeriod(data)
   const retry = useRetryRecommendations()
   const limit = useRequestLimit([retry.error], data.recommendationLimit)
-  const notices = data.warnings.filter(warning => !isPopularityNotice(warning))
   const mobile = useMobileViewport()
   const restart = <Button variant={mobile ? 'ghost' : 'neutralOutline'} size="small" disabled={limit?.blocked} onClick={onRestart}>다시 분석하기</Button>
   return <ResultLayout action={mobile && restart}>
     <div className="result-toolbar"><time dateTime={data.analyzedAt}>{analysisDate(data.analyzedAt)} 분석</time>
       {mobile ? <span className="result-period">{analysisPeriodLabel(data)} · {data.genres.trackCount}곡 분석</span> : restart}
     </div>
-    <AnalysisOverview data={data} reveal={reveal} showPeriod={!mobile} notices={notices} actions={<><ResultShareDialog data={data} /><CommunityBridge petSlug={data.character?.slug} petName={data.character?.name} /></>} />
+    <AnalysisOverview data={data} reveal={reveal} showPeriod={!mobile} actions={<><ResultShareDialog data={data} /><CommunityBridge petSlug={data.character?.slug} petName={data.character?.name} /></>} />
     <div className="result-details-grid" data-pet={data.character?.slug}>
       <RecommendationsSection data={data} retry={retry} limit={limit} onRestart={onRestart} />
       <div className="result-listening-details">
@@ -57,11 +55,9 @@ function ResultContent({ data, onRestart }: { data: AnalysisResult; onRestart: (
 
 export default function ResultPage() {
   const sessionId = useAuthStore(state => state.sessionId)
-  const client = useQueryClient()
   const navigate = useNavigate()
   const query = useQuery(latestAnalysisQuery(sessionId))
   if (query.isSuccess && query.data) return <ResultContent key={query.data.id} data={query.data} onRestart={() => {
-    resetAnalysisRun(client, sessionId)
     navigate('/analyze', { replace: true })
   }} />
   return <ResultLayout>

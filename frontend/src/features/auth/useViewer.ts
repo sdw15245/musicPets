@@ -6,11 +6,15 @@ import { useHeaderSession } from './useHeaderSession'
  * Cache owner for public data that differs per viewer (feed, posts, comments): likes and own posts.
  * A tab remembered as signed in waits for its session instead of loading the guest view first.
  */
-export function useViewer() {
-  const key = useAuthStore(state => {
+export function useViewerKey() {
+  return useAuthStore(state => {
     const userId = localUserId(state.accessToken)
     return userId ? `user:${userId}` : state.accessToken ? `session:${state.sessionId}` : 'guest'
   })
+}
+
+export function useViewer() {
+  const key = useViewerKey()
   const { restoring, member } = useHeaderSession()
   return { key, ready: !restoring || member !== true }
 }

@@ -13,14 +13,12 @@ import CommunityBridge from '../community/CommunityBridge'
 import PopularitySummary from '../result/PopularitySummary'
 import { useHistoricalAnalysis } from './useHistory'
 import { analysisDate } from './historyFormat'
-import { isPopularityNotice } from '../result/analysisNotices'
 import ArtistRecommendations from '../result/ArtistRecommendations'
 
 export default function HistoryDetailPage() {
   const { id = '' } = useParams()
   const query = useHistoricalAnalysis(id)
   const result = query.data
-  const notices = result?.warnings.filter(warning => !isPopularityNotice(warning)) ?? []
   const missing = query.error instanceof ApiError && query.error.status === 404
   return <PersonalLayout taste title="지난 분석 결과" description={result ? analysisDate(result.analyzedAt) + '에 기록한 취향이에요.' : '그날의 음악 취향을 다시 만나보세요.'}>
     <Button asChild size="small" variant="ghost" className="personal-back-link"><Link to="/history"><IconChevronLeftLine size={16} aria-hidden="true" />분석 기록 목록</Link></Button>
@@ -28,7 +26,7 @@ export default function HistoryDetailPage() {
     {missing ? <ResultSection size="medium" title="기록을 찾을 수 없어요" description="삭제했거나 보관 기간이 지난 기록일 수 있어요." /> :
       query.isError && <RequestErrorNotice error={query.error} retry={query}>분석 결과를 불러오지 못했어요.</RequestErrorNotice>}
     {result && <div className="personal-detail" data-pet={result.character?.slug}>
-      <AnalysisOverview data={result} historical notices={notices} actions={<><ResultShareDialog data={result} /><CommunityBridge petSlug={result.character?.slug} petName={result.character?.name} /></>} />
+      <AnalysisOverview data={result} historical actions={<><ResultShareDialog data={result} /><CommunityBridge petSlug={result.character?.slug} petName={result.character?.name} /></>} />
       <div className="result-details-grid">
       <section className="personal-detail-card" aria-labelledby="history-artists"><h2 id="history-artists">그날의 추천 아티스트</h2>
         <ArtistRecommendations artists={result.recommendedArtists} />

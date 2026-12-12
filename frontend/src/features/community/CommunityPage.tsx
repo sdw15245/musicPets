@@ -48,7 +48,7 @@ function CommunityContent({ profile }: ContentProps) {
   const notifySuccess = useSuccessNotice()
   const navigate = useNavigate()
 
-  const feed = usePosts(view, canFilter ? filter : 'all', requestedPet?.slug, sort, query)
+  const feed = usePosts({ view, filter, requestedPet: requestedPet?.slug, myPet: pet?.slug, sort, query })
   const posts = feed.data?.pages.flatMap(page => page.items) ?? []
   const empty = !feed.isPending && !feed.isError && posts.length === 0
   const { save, remove } = usePostMutations()

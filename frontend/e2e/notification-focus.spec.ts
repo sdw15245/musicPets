@@ -1,5 +1,6 @@
 import { expect, test } from './test'
 import { mockPlayers, signedInPreview } from './community-fixture'
+import type { CommunityComment } from '../src/features/community/schemas'
 
 test.beforeEach(async ({ page }) => {
   await signedInPreview(page)
@@ -43,6 +44,41 @@ test('reply notification shows context and opens the target thread beyond page z
   await expect(target).toBeFocused()
   await expect(target).toBeInViewport()
   await expect(target.locator('.comment-confirmation')).toHaveCount(1)
+})
+
+test('a reply stays in the focused conversation and a new root opens the latest page', async ({ page }) => {
+  const original = { id: '1', postId: '1', parentId: null, author: '밤산책', avatarSlug: 'mochi',
+    body: '오래된 대화', createdAt: '2026-11-07T00:00:00Z', deleted: false, own: false }
+  const replies: CommunityComment[] = []
+  const latest: CommunityComment[] = []
+  const reads: (string | null)[] = []
+  await page.route(/\/api\/posts\/1\/comments(?:\?.*)?$/, route => {
+    if (route.request().method() === 'POST') {
+      const { parentId, body } = route.request().postDataJSON()
+      const saved = { ...original, id: parentId ? '22' : '23', parentId, body, own: true }
+      if (parentId) replies.push(saved)
+      else latest.push(saved)
+      return route.fulfill({ status: 201, json: saved })
+    }
+    const focus = new URL(route.request().url()).searchParams.get('focus')
+    reads.push(focus)
+    return route.fulfill({ json: focus
+      ? { page: 1, hasMore: false, items: [original, ...replies] }
+      : { page: 0, hasMore: true, items: latest } })
+  })
+  await page.goto('/community/posts/1?comments=1&comment=1')
+  await page.getByRole('button', { name: '답글', exact: true }).click()
+  await page.getByRole('textbox', { name: '밤산책에게 답글' }).fill('대화에 답글')
+  await page.getByRole('button', { name: '답글 등록' }).click()
+  await expect(page.locator('#comment-1-22 .comment-body')).toHaveText('대화에 답글')
+  await expect(page).toHaveURL(/comment=1$/)
+  reads.length = 0
+  await page.getByRole('textbox', { name: '댓글 입력' }).fill('새 원댓글')
+  await page.getByRole('button', { name: '댓글 등록' }).click()
+  await expect(page).toHaveURL(/\?comments=1$/)
+  await expect(page.locator('#comment-1-23 .comment-body')).toHaveText('새 원댓글')
+  await expect(page.locator('#comment-1-23 .comment-confirmation')).toBeVisible()
+  expect(reads).toEqual([null])
 })
 
 test('a notification list in an unexpected shape shows the load failure notice', async ({ page }) => {

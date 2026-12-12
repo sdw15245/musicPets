@@ -91,7 +91,7 @@ public class SecurityConfig {
                 .successHandler(oAuth2LoginSuccessHandler)
                 .failureHandler(oAuth2LoginFailureHandler))
             // 빈으로 등록하지 않는다. 빈이면 Spring Boot가 서블릿 필터로도 한 번 더 등록한다.
-            .addFilterBefore(new JwtAuthenticationFilter(tokens), UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(new JwtAuthenticationFilter(tokens, errors), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

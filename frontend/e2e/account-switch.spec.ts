@@ -25,7 +25,7 @@ test('guest can find account switching and keeps their destination', async ({ pa
   await expect(page).toHaveURL(/\/oauth2\/authorization\/spotify\?switch_account=true$/)
   await mockAuth(page, 'new-account-access')
   await page.goto('/oauth/callback')
-  await expect(page).toHaveURL('http://127.0.0.1:5178/community?view=mine')
+  await expect(page).toHaveURL('/community?view=mine')
 })
 
 test('profile shows Spotify identity separately and opening or cancelling does not log out', async ({ page }, info) => {

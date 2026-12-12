@@ -38,7 +38,7 @@ export default function PostDetailPage() {
       {missing ? <ResultSection size="medium" title="글을 찾을 수 없어요" description="삭제된 글일 수 있어요. 다른 음악 이야기를 둘러보세요." actions={<Button asChild><Link to="/community">커뮤니티로 가기</Link></Button>} /> :
         query.isPending ? <MusicListSkeleton label="글을 불러오고 있어요." /> :
         query.isError && <RequestErrorNotice error={query.error} retry={query}>글을 불러오지 못했어요.</RequestErrorNotice>}
-      {post && <PostCard key={`${post.id}:${focusCommentId ?? ''}`} post={post} placeholder={query.isPlaceholderData} copyLink initialCommentsOpen focusCommentId={focusCommentId}
+      {post && <PostCard key={post.id} post={post} placeholder={query.isPlaceholderData} copyLink initialCommentsOpen focusCommentId={focusCommentId}
         onRequireLogin={login}
         onEdit={() => { editTrigger.current = document.activeElement as HTMLElement; setEditing({ open: true }) }} deleting={mutations.remove.isPending}
         onDelete={async () => { await mutations.remove.mutateAsync(id); navigate('/community', { replace: true }) }} />}

@@ -65,8 +65,8 @@ public class AnalysisService {
     private long optionalTimeoutMs = 45_000;
 
     private record Matched(AnalysisResult result, List<TopTrack> tracks) {}
-    private record ProfileOutcome(AnalysisResult.Profile profile, List<String> warnings) {
-        AnalysisResult applyTo(AnalysisResult result) { return result.withProfile(profile, warnings); }
+    private record ProfileOutcome(AnalysisResult.Profile profile, List<AnalysisNotice> notices) {
+        AnalysisResult applyTo(AnalysisResult result) { return result.withProfile(profile, notices); }
     }
 
     public AnalysisService(SpotifyService spotify, LastfmService lastfm, UserVectorService vectors,
@@ -107,14 +107,14 @@ public class AnalysisService {
                     () -> List.copyOf(spotify.getTopTracks(userId, 20, "medium_term")))
                 : recentTracks;
         String timeRange = useSixMonths ? "medium_term" : SpotifyService.TOP_TRACK_TIME_RANGE;
-        List<String> warnings = new ArrayList<>();
-        if (useSixMonths && !tracks.isEmpty()) warnings.add("최근 4주 청취곡이 없어 최근 6개월 기록으로 분석했어요.");
+        List<AnalysisNotice> notices = new ArrayList<>();
+        if (useSixMonths && !tracks.isEmpty()) notices.add(AnalysisNotice.general("최근 4주 청취곡이 없어 최근 6개월 기록으로 분석했어요."));
         TrackTags lookup = timed(id, "lastfm_tags", () -> trackTags(tracks));
         List<List<LastfmTag>> tags = lookup.tags();
         if (lookup.failed() > 0) {
             log.info("analysis_partial_tags run_id={} failed_tracks={} tracks={}", id, lookup.failed(), tracks.size());
-            warnings.add("%d곡 중 %d곡의 장르 태그를 불러오지 못해 나머지 %d곡으로 펫을 찾았어요."
-                    .formatted(tracks.size(), lookup.failed(), tags.size()));
+            notices.add(AnalysisNotice.general("%d곡 중 %d곡의 장르 태그를 불러오지 못해 나머지 %d곡으로 펫을 찾았어요."
+                    .formatted(tracks.size(), lookup.failed(), tags.size())));
         }
         UserVectorService.Result vector = timed(id, "genre_normalization", () -> vectors.build(tags));
         var match = timed(id, "character_match", () -> matches.findTop1(vector.vector()));
@@ -123,7 +123,7 @@ public class AnalysisService {
                 match.character().imageUrl(), match.score());
         var genres = new AnalysisResult.Genres(vector.vector(), vector.unmappedTags(),
                 tags.stream().mapToInt(List::size).sum(), tracks.size(), timeRange);
-        return new Matched(AnalysisResult.pending(id, Instant.now(), genres, character, List.copyOf(warnings)), tracks);
+        return new Matched(AnalysisResult.pending(id, Instant.now(), genres, character, notices), tracks);
     }
 
     /** 태그를 확인한 곡들의 태그(곡 순서)와 조회에 실패한 곡 수. */
@@ -251,7 +251,7 @@ public class AnalysisService {
     private ProfileOutcome missingProfile() {
         return new ProfileOutcome(new AnalysisResult.Profile(null, null,
                 "취향 설명을 불러오지 못했어요. 장르 분포와 음악 펫을 먼저 확인해주세요."),
-                List.of("취향 설명과 대중성 정보를 일부 가져오지 못했어요."));
+                List.of(AnalysisNotice.general("취향 설명과 대중성 정보를 일부 가져오지 못했어요.")));
     }
 
     private AnalysisResult finishRecommendations(AnalysisResult result, Future<List<RecommendedArtist>> task, long deadline) {
@@ -288,7 +288,7 @@ public class AnalysisService {
         Popularity popularity = Popularity.estimate(tracks.size(), listeners);
         Double mainstream = popularity.mainstream();
         return new ProfileOutcome(new AnalysisResult.Profile(mainstream, mainstream == null ? null : 100 - mainstream,
-                timed(runId, "taste_comment", () -> taste.comment(vector, mainstream, matchedSlug))), popularity.warnings());
+                timed(runId, "taste_comment", () -> taste.comment(vector, mainstream, matchedSlug))), popularity.notices());
     }
 
     // 실제 작업 스레드에서 측정하므로 병렬 작업의 완료 대기 시간이 중복 합산되지 않는다.

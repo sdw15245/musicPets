@@ -13,6 +13,24 @@ const records = [
   record('older', '2026-10-01T00:00:00Z', { indie: .2, jazz: .8 }, '루바'),
 ]
 
+test('latest and historical results place notices by type even when messages change', async ({ page }) => {
+  await signedInPreview(page)
+  const coverage = '열 곡 중 다섯 곡으로 계산했어요.'
+  const overview = 'Last.fm 청취자 수 안내와 별개인 분석 알림이에요.'
+  const json = { ...records[0], warnings: ['이전 버전의 안내'], notices: [
+    { type: 'POPULARITY', message: coverage }, { type: 'GENERAL', message: overview },
+  ] }
+  await page.route('**/api/analysis/latest', route => route.fulfill({ json }))
+  await page.route('**/api/analysis/history/new', route => route.fulfill({ json }))
+  await page.route('**/api/analysis/history', route => route.fulfill({ json: [json] }))
+  for (const path of ['/result', '/history/new']) {
+    await page.goto(path)
+    await expect(page.locator('.popularity-coverage')).toHaveText(coverage)
+    await expect(page.locator('.analysis-notices')).toContainText(overview)
+    await expect(page.getByText('이전 버전의 안내')).toHaveCount(0)
+  }
+})
+
 test('rounding at half a tenth agrees across the result and history comparison', async ({ page }) => {
   await signedInPreview(page)
   const pair = [

@@ -1,7 +1,6 @@
 import type { AnalysisResult } from '../analysis/schemas'
 import { useRevealOnView } from '../../shared/useRevealOnView'
 import AnalysisMetricHelp from './AnalysisMetricHelp'
-import { isPopularityNotice, popularityNoticeText } from './analysisNotices'
 
 export default function PopularitySummary({ data }: { data: AnalysisResult }) {
   const obscurity = data.profile?.obscurity
@@ -14,6 +13,6 @@ export default function PopularitySummary({ data }: { data: AnalysisResult }) {
       <div className="genre-track"><div className="genre-fill" style={{ width: obscurity + '%' }} /></div>
       <div className="analysis-metric-label"><p className="profile-meter-cap">마이너함 {Math.round(obscurity)}%</p><AnalysisMetricHelp title="대중성 지표 안내" description="Last.fm에서 확인한 곡별 청취자 수로 추정해요. 청취자가 적은 곡을 많이 들을수록 높아지며, 청취자 수를 확인하지 못한 곡은 제외해요." /></div>
     </div>}
-    {data.warnings.filter(isPopularityNotice).map(warning => <p className="popularity-coverage" key={warning}>{popularityNoticeText(warning)}</p>)}
+    {data.notices.popularity.map(message => <p className="popularity-coverage" key={message}>{message}</p>)}
   </section>
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ContentPlaceholder } from '@seed-design/react'
 import type { CommunityTrack } from './schemas'
 import { IconMusicalnoteDoubleLine } from '@karrotmarket/react-monochrome-icon'
 
@@ -15,7 +16,9 @@ function TrackArtwork({ track, className = '' }: TrackArtworkProps) {
       {safeImage && failedUrl !== track.imageUrl ? (
         <img src={track.imageUrl} alt="" loading="lazy" onError={() => setFailedUrl(track.imageUrl)} />
       ) : (
-        <IconMusicalnoteDoubleLine className="art-placeholder" />
+        <ContentPlaceholder.Root>
+          <ContentPlaceholder.Asset><IconMusicalnoteDoubleLine className="art-placeholder" /></ContentPlaceholder.Asset>
+        </ContentPlaceholder.Root>
       )}
     </div>
   )

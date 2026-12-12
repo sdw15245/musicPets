@@ -74,7 +74,7 @@ test('failed publish keeps composer, successful retry waits for API, failed dele
   releaseDelete()
   await expect(dialog).toHaveCount(0)
   await expect(post).toHaveCount(0)
-  await expect(page.getByText('공유한 글을 삭제했어요.', { exact: true })).toBeVisible()
+  await expect(page.getByText('공유한 글을 삭제했어요', { exact: true })).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('community-preview') ?? '{"state":{"sessions":{}}}').state.sessions)).toEqual({})
 })
 

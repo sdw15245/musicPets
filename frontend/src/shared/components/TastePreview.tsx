@@ -89,17 +89,16 @@ export default function TastePreview({ analysis, mobile, onShow }: TastePreviewP
     }}>
     <div className="preview-topline">
       {!mobile && <span className="preview-chip">{analysis ? '나의 음악 펫' : '음악 펫 결과 예시'}</span>}
+      {showCarousel && autoplayAllowed && <Button className="preview-playback" variant="ghost" size="small" layout="iconOnly"
+        aria-label={playing ? '자동 전환 멈추기' : '자동 전환 시작하기'}
+        title={playing ? '자동 전환 일시정지' : '자동 전환 재생'}
+        onClick={() => setPlaying(value => !value)}>
+        <Icon aria-hidden="true" svg={<svg viewBox="0 0 24 24">
+          <path fill="currentColor" d={playing ? 'M7 5h4v14H7zM14 5h4v14h-4z' : 'M7 4v16l13-8z'} />
+        </svg>} />
+      </Button>}
       {showCarousel && <div className="preview-carousel-controls" role="group" aria-label="펫 예시 넘기기">
-        {mobile && previous}
-        {autoplayAllowed && <Button className="preview-playback" variant="ghost" size="small" layout="iconOnly"
-          aria-label={playing ? '자동 전환 멈추기' : '자동 전환 시작하기'}
-          title={playing ? '자동 전환 일시정지' : '자동 전환 재생'}
-          onClick={() => setPlaying(value => !value)}>
-          <Icon aria-hidden="true" svg={<svg viewBox="0 0 24 24">
-            <path fill="currentColor" d={playing ? 'M7 5h4v14H7zM14 5h4v14h-4z' : 'M7 4v16l13-8z'} />
-          </svg>} />
-        </Button>}
-        {!mobile && previous}
+        {previous}
         <Button variant="ghost" size="small" layout="iconOnly" aria-label="다음 펫 보기" onClick={() => moveExample(1)}>
           <Icon svg={<IconChevronRightLine />} aria-hidden="true" />
         </Button>

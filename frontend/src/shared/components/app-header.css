@@ -2,10 +2,9 @@
 .site-header.app-header { border-bottom: 0; }
 .app-header-account { display: flex; align-items: center; gap: var(--seed-dimension-x2); flex-shrink: 0; min-width: 88px; justify-content: flex-end; }
 .app-header-account:empty { display: none; }
-.notification-entry { position: relative; }
-.notification-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: var(--seed-radius-full); background: var(--mp-unread); box-shadow: 0 0 0 2px var(--seed-color-bg-layer-default); }
+.notification-icon { position: relative; display: inline-flex; }
+.notification-dot { box-shadow: 0 0 0 2px var(--seed-color-bg-layer-default); }
 .app-header .landing-nav-account { margin: 0; }
-/* One sub-navigation for the taste pages: a segmented control, as in most commercial dashboards. */
 /* Reserve the same width when a tab or feed filter changes the page height. */
 html:has(.result-page) { scrollbar-gutter: stable; }
 @media (min-width: 768px) {
@@ -25,7 +24,6 @@ body { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
   }
   html:has(.mobile-tabs) { scroll-padding-bottom: var(--mp-tab-space); }
   #root:has(.mobile-tabs) { padding-bottom: var(--mp-tab-space); }
-  body:has(.mobile-tabs) .app-snackbar-region { --snackbar-region-offset: var(--mp-tab-height); }
   .site-header.app-header { min-height: 56px; padding-block: 6px; gap: var(--seed-dimension-x2); }
   .app-header > .brand-logo { font-size: var(--seed-font-size-t6); }
   .app-header .mobile-detail-back { min-width: 44px; min-height: 44px; margin-left: -8px; }

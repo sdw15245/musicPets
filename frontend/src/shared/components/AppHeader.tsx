@@ -1,4 +1,4 @@
-import { Icon, Skeleton } from '@seed-design/react'
+import { Icon, NotificationBadge, NotificationBadgePositioner, Skeleton, Snackbar } from '@seed-design/react'
 import { useMobileViewport } from '../useMobileViewport'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
@@ -22,7 +22,7 @@ const mobileTabs = [
 ]
 
 function MobileTabs({ active }: { active: string }) {
-  return <nav className="mobile-tabs" aria-label="메인 메뉴">
+  return <Snackbar.AvoidOverlap><nav className="mobile-tabs" aria-label="메인 메뉴">
     {mobileTabs.map(tab => {
       const current = active === tab.to
       const Glyph = tab.icon
@@ -33,7 +33,7 @@ function MobileTabs({ active }: { active: string }) {
         <Glyph size={24} aria-hidden="true" />{tab.label}
       </Link>
     })}
-  </nav>
+  </nav></Snackbar.AvoidOverlap>
 }
 
 // The account menu (and its popover machinery) is only for members, so it loads when a member is shown.
@@ -68,13 +68,17 @@ export default function AppHeader({ children, pending = false }: { children?: Re
       </nav>}
       <div className="app-header-account">
         {member === null ? <Skeleton aria-hidden="true" radius="8" width={mobile ? '40px' : '88px'} height="40px" /> : member && (pending || restoring) ? <>
-          <Button variant="ghost" size="medium" layout="iconOnly" aria-label="알림" disabled><Icon svg={<IconBellLine />} /></Button>
+          <Button variant="ghost" size="medium" layout="iconOnly" aria-label="알림" disabled><Icon size="x6" svg={<IconBellLine />} /></Button>
           {!mobile && profilePending}
         </> : signedIn ? <>
           <Button asChild variant="ghost" size="medium" layout="iconOnly" aria-label={unread.data ? `알림, 읽지 않은 알림 ${unread.data}개` : '알림'}>
-            <Link className="notification-entry" to="/notifications" aria-label={unread.data ? `알림, 읽지 않은 알림 ${unread.data}개` : '알림'} aria-current={pathname === '/notifications' ? 'page' : undefined}>
-              <Icon svg={<IconBellLine />} aria-hidden="true" />
-              {!!unread.data && <span className="notification-dot" aria-hidden="true" />}
+            <Link to="/notifications" aria-label={unread.data ? `알림, 읽지 않은 알림 ${unread.data}개` : '알림'} aria-current={pathname === '/notifications' ? 'page' : undefined}>
+              <span className="notification-icon" aria-hidden="true">
+                <Icon size="x6" svg={<IconBellLine />} />
+                {!!unread.data && <NotificationBadgePositioner size="small" attach="icon">
+                  <NotificationBadge className="notification-dot" />
+                </NotificationBadgePositioner>}
+              </span>
             </Link>
           </Button>
           {/* Phones reach the profile and log-out through the 마이 tab, so the header keeps only notifications. */}

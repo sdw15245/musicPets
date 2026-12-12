@@ -116,7 +116,7 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
     confirmComment(saved.id)
     clearDraft(parentId ? `reply:${parentId}` : 'comment')
     if (parentId) setActiveForm(null)
-    notifySuccess(parentId ? '답글을 등록했어요.' : '댓글을 등록했어요.')
+    notifySuccess(parentId ? '답글을 등록했어요' : '댓글을 등록했어요')
   }
   const deleteComment = async (id: string) => {
     if (busy) return
@@ -127,7 +127,7 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
       clearDraft(`edit:${id}`)
       clearDraft(`reply:${id}`)
       if (activeForm?.commentId === id) setActiveForm(null)
-      notifySuccess('댓글을 삭제했어요.')
+      notifySuccess('댓글을 삭제했어요')
     } catch (cause) { setDeleteCause(cause); setDeleteError(errorMessage(cause, '댓글을 삭제하지 못했어요. 잠시 후 다시 시도해주세요.')) }
   }
   const render = (comment: typeof comments[number]): ReactNode => {
@@ -163,7 +163,7 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
           </div>
           {replyTarget && <p className="comment-reply-target">{replyTarget}에게 답글</p>}
           {editing ? <CommentForm label="댓글 수정" submitLabel="수정 완료" body={drafts[editKey] ?? comment.body} onBodyChange={body => setDraft(editKey, body)} busy={busy}
-            onCancel={() => setActiveForm(null)} onSubmit={async body => { await save.mutateAsync({ id: comment.id, body }); confirmComment(comment.id); clearDraft(editKey); setActiveForm(null); notifySuccess('댓글을 수정했어요.') }} /> : <p className="comment-body">{comment.body}</p>}
+            onCancel={() => setActiveForm(null)} onSubmit={async body => { await save.mutateAsync({ id: comment.id, body }); confirmComment(comment.id); clearDraft(editKey); setActiveForm(null); notifySuccess('댓글을 수정했어요') }} /> : <p className="comment-body">{comment.body}</p>}
           {!comment.parentId && <div className="comment-actions comment-reply-action">
             <Button size="small" variant="ghost" color="fg.neutralMuted" disabled={busy} aria-expanded={replying} aria-controls={`${id}-reply-${comment.id}`} onClick={event => {
               if (!profile.signedIn) { onRequireLogin(); return }

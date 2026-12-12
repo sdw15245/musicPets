@@ -19,7 +19,7 @@ export default function ProfileEditor({ profile, onClose }: { profile: ReturnTyp
     setError(null)
     try {
       await profile.save(name.trim())
-      notifySuccess('프로필을 저장했어요.')
+      notifySuccess('프로필을 저장했어요')
       onClose()
     } catch (cause) { setError(cause) }
   }}>

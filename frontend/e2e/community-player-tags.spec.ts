@@ -74,7 +74,7 @@ test('a tag at the 30-character limit ends in an ellipsis inside the card on a 3
   await page.getByRole('button', { name: '공유하기', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.reload()
-  const label = page.getByRole('article').filter({ hasText: '긴 태그와 함께 공유해요.' }).locator('.post-tag .seed-badge__label')
+  const label = page.getByRole('article').filter({ hasText: '긴 태그와 함께 공유해요.' }).locator('.post-tag')
   await expect(label).toHaveText(`#${tag}`)
   // The card keeps its width: the label is cut with an ellipsis and the page never scrolls sideways.
   expect(await label.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)

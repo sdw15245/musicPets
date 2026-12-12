@@ -430,11 +430,6 @@
   object-fit: cover;
 }
 
-.art-placeholder {
-  width: 40%;
-  height: 40%;
-}
-
 .post-story {
   display: grid;
   /* A capped column lets a long tag end in an ellipsis instead of widening the card. */
@@ -461,7 +456,14 @@
 
 .post-tags:empty { display: none; }
 
-.post-tag { max-width: 100%; }
+.post-tag {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--mp-type-caption);
+  color: var(--seed-color-fg-neutral-muted);
+}
 
 .post-actions {
   display: flex;

@@ -106,7 +106,6 @@
   color: var(--pet-accent);
 }
 .hero-genre-chip:nth-child(2) { top: 45%; right: 42%; --period: 8s; --phase: -3s; --sway: -2px; }
-.hero-genre-chip:nth-child(3) { top: 61%; right: 19%; --period: 7s; --phase: -5s; --sway: 1px; }
 @keyframes hero-genre-rise {
   from { transform: translateY(-4px); }
   to { transform: translateY(4px); }
@@ -255,6 +254,7 @@
   .music-hero-copy > p:not(.hero-footnote) { min-block-size: 2lh; }
 }
 @media (min-width: 768px) and (any-pointer: coarse) {
+  .hero-result-preview .preview-playback,
   .hero-result-preview .preview-carousel-controls button,
   .hero-result-preview .preview-pager-item { min-width: 44px; min-height: 44px; }
 }
@@ -301,7 +301,7 @@
   }
   .hero-result-preview :is(.preview-name-row h2, .preview-tag) { color: white; }
   .hero-result-preview .preview-pet-label { color: white; font: var(--mp-type-caption); }
-  .hero-result-preview .preview-identity:has(.preview-pet-label):not(:has(.preview-tag)) { padding-right: calc(var(--mp-page-gutter) + 140px); }
+  .hero-result-preview .preview-identity:has(.preview-pet-label):not(:has(.preview-tag)) { padding-right: calc(var(--mp-page-gutter) + 96px); }
   .hero-result-preview .preview-topline { inset: 0; padding: var(--mp-page-gutter); align-items: flex-start; }
   .hero-result-preview .preview-chip + .preview-chip { display: none; }
   .hero-result-preview .preview-carousel-controls {
@@ -313,6 +313,15 @@
     background: rgb(20 22 25 / 65%);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 20%);
   }
+  .hero-result-preview .preview-playback {
+    position: absolute;
+    top: var(--mp-page-gutter);
+    right: var(--mp-page-gutter);
+    width: 44px;
+    height: 44px;
+    background: rgb(20 22 25 / 65%);
+    color: white;
+  }
   .hero-result-preview .preview-carousel-controls button {
     width: 44px;
     height: 44px;
@@ -321,7 +330,7 @@
     pointer-events: auto;
   }
   .hero-result-preview .preview-carousel-controls button:active { background: rgb(255 255 255 / 18%); }
-  .hero-result-preview .preview-carousel-controls svg { width: 20px; height: 20px; color: white; }
+  .hero-result-preview :is(.preview-playback, .preview-carousel-controls) svg { width: 20px; height: 20px; color: white; }
   .hero-result-preview .taste-preview-placeholder[role="status"] .taste-preview-placeholder-lines { display: none; }
   .hero-result-preview :is(.preview-empty, .taste-preview-placeholder-lines) { align-self: center; padding: var(--mp-page-gutter); }
   /* Phones get more air between sections and pets, not less: the page is one long column. */

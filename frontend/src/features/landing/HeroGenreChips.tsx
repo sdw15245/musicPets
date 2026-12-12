@@ -19,7 +19,7 @@ const equalizer = (
 export default function HeroGenreChips({ genres, moving }: HeroGenreChipsProps) {
   return <div className="hero-genre-chips" aria-hidden="true" data-moving={moving || undefined}>
     {/* Keep each position moving continuously when the carousel changes its label. */}
-    {genres.map((genre, rank) => (
+    {genres.slice(0, 2).map((genre, rank) => (
       <Badge key={rank} className="hero-genre-chip" size="large" tone="neutral" variant="weak" prefix={equalizer}>
         {genreLabel(genre)}
       </Badge>

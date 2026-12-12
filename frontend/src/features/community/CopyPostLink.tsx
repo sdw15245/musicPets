@@ -11,7 +11,7 @@ export default function CopyPostLink({ path, trackName }: { path: string; trackN
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(new URL(path, window.location.origin).href)
-      notify('positive', '글 링크를 복사했어요.')
+      notify('positive', '글 링크를 복사했어요')
     } catch {
       notify('critical', '링크를 복사하지 못했어요. 주소창의 링크를 이용해주세요.')
     }

@@ -69,8 +69,10 @@ test('share preparation reserves the final card size and keeps download disabled
   const frame = dialog.locator('.result-share-frame')
   await expect(frame.getByRole('status')).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'PNG 저장하기' })).toBeDisabled()
-  // Measure layout after the dialog's own opening scale finishes.
-  await dialog.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)))
+  // A bottom sheet can replace its opening transition when it measures the content.
+  await expect.poll(() => dialog.evaluate(element =>
+    element.getAnimations().some(animation => animation.pending || animation.playState === 'running')
+  )).toBe(false)
   const before = await frame.boundingBox()
   expect(before!.height).toBeGreaterThan(200)
   release()

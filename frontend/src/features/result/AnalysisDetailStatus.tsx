@@ -1,5 +1,4 @@
 import Button from '../../shared/components/ui/Button'
-import LoadingStatus from '../../shared/components/ui/LoadingStatus'
 import RequestErrorNotice from '../../shared/components/ui/RequestErrorNotice'
 import { ApiError, isSpotifyReauthorizationRequired } from '../../shared/api/error'
 import { useQueryClient } from '@tanstack/react-query'
@@ -22,7 +21,13 @@ export default function AnalysisDetailStatus({ id, section }: { id: string; sect
     </div>
     <p className="taste-reading-loading-text">취향 설명을 쓰고 있어요.</p>
   </div>
-  if (!isError) return <LoadingStatus>추천 아티스트를 찾고 있어요.</LoadingStatus>
+  if (!isError) return <div role="status">
+    <p className="wf-sub">추천 아티스트를 찾고 있어요.</p>
+    {[0, 1, 2].map(row => <div key={row} className="artist-placeholder" aria-hidden="true">
+      <Skeleton radius="full" width="x12" height="x12" />
+      <Skeleton radius="8" width="45%" height="lineHeight.t5" />
+    </div>)}
+  </div>
   if (isSpotifyReauthorizationRequired(error)) return <SpotifyReconnectNotice />
   if (error instanceof ApiError && error.status === 409) return <RequestErrorNotice error={error} action={() =>
     <Button onClick={() => void client.invalidateQueries({ queryKey: latestAnalysisQuery(sessionId).queryKey, exact: true })}>최신 결과 보기</Button>}>

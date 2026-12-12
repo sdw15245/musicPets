@@ -30,6 +30,13 @@ test('reply notification shows context and opens the target thread beyond page z
   // The dot is the List row's suffix, beside the link.
   const unreadColor = await page.locator('.notification-card .notification-dot-unread').evaluate(dot => getComputedStyle(dot).backgroundColor)
   await expect(page.locator('.notification-dot')).toHaveCSS('background-color', unreadColor)
+  for (const dot of ['.notification-dot', '.notification-card .notification-dot-unread']) {
+    await expect(page.locator(dot).first()).toHaveCSS('width', '6px')
+  }
+  const bell = await page.locator('.notification-icon svg').boundingBox()
+  const badge = await page.locator('.notification-dot').boundingBox()
+  expect(badge!.x + badge!.width).toBeLessThanOrEqual(bell!.x + bell!.width)
+  expect(badge!.y).toBeGreaterThanOrEqual(bell!.y)
   await notification.click()
   await expect(page).toHaveURL(/comment=101/)
   const target = page.locator('#comment-1-101')

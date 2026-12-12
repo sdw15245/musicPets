@@ -26,7 +26,7 @@
  */
 .seed-dialog__positioner, .seed-alert-dialog__positioner, .seed-bottom-sheet__positioner { --layer-index: 100; }
 /* SEED breaks dialog and sheet text anywhere (break-all), which splits Korean words such as "장 / 에" on phones. */
-:root :is(.seed-dialog__content, .seed-alert-dialog__content, .seed-bottom-sheet__content, .seed-menu-sheet__content) { word-break: keep-all; overflow-wrap: break-word; }
+:root :is(.seed-dialog__content, .seed-alert-dialog__content, .seed-bottom-sheet__content) { word-break: keep-all; overflow-wrap: break-word; }
 
 :root {
   color: var(--ink);

@@ -33,7 +33,7 @@
 .notification-comment-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .notification-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--seed-dimension-x1) var(--seed-dimension-x3); }
 .notification-post-preview { display: inline-flex; align-items: center; gap: var(--seed-dimension-x1); min-width: 0; }
-.notification-dot-unread { width: 8px; height: 8px; margin-top: var(--seed-dimension-x2); border-radius: var(--seed-radius-full); background: var(--mp-unread); }
+.notification-dot-unread { margin-top: var(--seed-dimension-x2); }
 .notification-toolbar { display: flex; justify-content: space-between; gap: var(--seed-dimension-x2); align-items: center; }
 @media (max-width: 767px) {
   .personal-main { padding-top: var(--seed-dimension-x5); }

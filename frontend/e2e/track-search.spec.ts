@@ -92,7 +92,7 @@ test('Spotify cooldown survives clearing the input and automatic searches stay p
   const input = page.getByRole('searchbox', { name: '곡 검색' })
   await input.fill('옛')
   await page.clock.runFor(500)
-  await expect(page.getByRole('alert')).toContainText('Spotify 요청이 잠시 제한됐어요')
+  await expect(page.getByRole('alert')).toContainText('Spotify 요청 제한')
   await input.fill('')
   await input.fill('다른 곡')
   await page.clock.runFor(1000)

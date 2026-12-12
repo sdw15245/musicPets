@@ -4,6 +4,26 @@ import { sampleTracks } from './community-data'
 
 test.beforeEach(async ({ page }) => { await signedInPreview(page); await mockPlayers(page) })
 
+test('mobile profile feedback leaves every navigation tab tappable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/mypage')
+  await page.getByRole('button', { name: '이름 바꾸기', exact: true }).click()
+  await page.getByRole('textbox', { name: '이름', exact: true }).fill('음악 산책')
+  await page.getByRole('button', { name: '프로필 저장' }).click()
+  const notice = page.getByText('프로필을 저장했어요')
+  await expect(notice).toBeVisible()
+  const tabs = page.locator('.mobile-tabs')
+  await expect.poll(async () => {
+    const message = await notice.boundingBox()
+    return message && message.y + message.height <= (await tabs.boundingBox())!.y
+  }, { timeout: 2000 }).toBe(true)
+  expect(await tabs.getByRole('link').evaluateAll(links => links.every(link => {
+    const { x, y, width, height } = link.getBoundingClientRect()
+    return link.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+  }))).toBe(true)
+  await expect(notice).toBeVisible()
+})
+
 test('profile save shows pending feedback, preserves errors, and dismisses success without moving focus', async ({ page }, info) => {
   let fail = true
   let release!: () => void
@@ -28,7 +48,7 @@ test('profile save shows pending feedback, preserves errors, and dismisses succe
   await expect(saving).toBeDisabled()
   await expect(saving.getByRole('progressbar')).toBeVisible()
   release()
-  const notice = page.getByText('프로필을 저장했어요.', { exact: true })
+  const notice = page.getByText('프로필을 저장했어요', { exact: true })
   await expect(notice).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
   // Hovering a snackbar intentionally pauses its timeout in SEED.

@@ -3,14 +3,14 @@ import RequestErrorNotice from '../../shared/components/ui/RequestErrorNotice'
 import { useSuccessNotice } from '../../shared/components/ui/useSuccessNotice'
 import { RadioChipGroup, RadioChip, RadioChipLabel } from '../../shared/components/ui/RadioChip'
 import Button from '../../shared/components/ui/Button'
-import { AlertDialog, FloatingActionButton, Portal, ResponsivePair } from '@seed-design/react'
+import { FloatingActionButton, Snackbar } from '@seed-design/react'
 import { useMobileViewport } from '../../shared/useMobileViewport'
 import { IconPlusLine } from '@karrotmarket/react-monochrome-icon'
 import { ResultSection } from 'seed-design/ui/result-section'
 import { SegmentedControl, SegmentedControlItem } from 'seed-design/ui/segmented-control'
 import FeedSortMenu from './FeedSortMenu'
 import { useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useCurrentAnalysisState } from '../analysis/useCurrentAnalysis'
 import { useHeaderSession } from '../auth/useHeaderSession'
 import { useProfile } from '../profile/useProfile'
@@ -23,6 +23,7 @@ import { usePosts, usePostMutations } from './usePosts'
 import { useFeedToolbar } from './useFeedToolbar'
 import { useFeedParams, type PetFilter } from './useFeedParams'
 import CommunityFrame from './CommunityFrame'
+import CommunityLoginDialog from './CommunityLoginDialog'
 
 interface ContentProps {
   profile: ReturnType<typeof useProfile>
@@ -53,7 +54,6 @@ function CommunityContent({ profile }: ContentProps) {
   const [loginOpen, setLoginOpen] = useState(false)
   const notifySuccess = useSuccessNotice()
   const navigate = useNavigate()
-  const location = useLocation()
 
   const feed = usePosts(view, canFilter ? filter : 'all', requestedPet?.slug, sort, query)
   const posts = feed.data?.pages.flatMap(page => page.items) ?? []
@@ -107,13 +107,13 @@ function CommunityContent({ profile }: ContentProps) {
       window.scrollTo({ top: 0, behavior: 'instant' })
     }
     if (composer?.post) setFilter('all')
-    notifySuccess(composer?.post ? '글을 수정했어요.' : '오늘의 한 곡을 공유했어요.')
+    notifySuccess(composer?.post ? '글을 수정했어요' : '오늘의 한 곡을 공유했어요')
   }
 
   const deletePost = async (id: string) => {
     if (remove.isPending) return
     await remove.mutateAsync(id)
-    notifySuccess('공유한 글을 삭제했어요.')
+    notifySuccess('공유한 글을 삭제했어요')
     composerTriggerRef.current?.focus()
   }
 
@@ -124,23 +124,13 @@ function CommunityContent({ profile }: ContentProps) {
             <Link to={analysis ? '/result' : '/analyze'} className="community-petlink">{analysis ? '내 취향 보기' : '내 음악 취향 분석하기'}<CommunityIcon name="arrow" /></Link>
           </section>
         </aside>} overlays={<>
-      {mobileFeed && <div className="community-compose-fab">
+      {mobileFeed && <Snackbar.AvoidOverlap><div className="community-compose-fab">
         <FloatingActionButton.Root {...composerProps} extended>
           <FloatingActionButton.Icon svg={<IconPlusLine />} /><FloatingActionButton.Label>한 곡 올리기</FloatingActionButton.Label>
         </FloatingActionButton.Root>
-      </div>}
+      </div></Snackbar.AvoidOverlap>}
       {composer && <ShareComposer key={composer.key} open={composer.open} initialPost={composer.post} authorName={profile.name} pet={getPet(profile.avatarSlug)} onClose={closeComposer} onPublish={publish} onExitComplete={() => composerTriggerRef.current?.focus()} />}
-      <AlertDialog.Root open={loginOpen} onOpenChange={setLoginOpen}>
-        <Portal><AlertDialog.Positioner><AlertDialog.Backdrop /><AlertDialog.Content>
-          <AlertDialog.Header><AlertDialog.Title>로그인하고 함께해요</AlertDialog.Title><AlertDialog.Description>로그인하면 글과 댓글을 쓰고 공감할 수 있어요.</AlertDialog.Description></AlertDialog.Header>
-          <AlertDialog.Footer>
-            <ResponsivePair gap="x2">
-              <AlertDialog.Action asChild><Button>계속 둘러보기</Button></AlertDialog.Action>
-              <Button asChild variant="brandSolid"><Link to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}>Spotify 연결하기</Link></Button>
-            </ResponsivePair>
-          </AlertDialog.Footer>
-        </AlertDialog.Content></AlertDialog.Positioner></Portal>
-      </AlertDialog.Root>
+      <CommunityLoginDialog open={loginOpen} onOpenChange={setLoginOpen} />
     </>}>
           {/* The sidebar card is hidden on phones; keep the way into analysis visible there. */}
           {/* Unless the tab was signed in, show it at once instead of late, where it pushed the feed down. */}

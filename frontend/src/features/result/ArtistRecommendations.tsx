@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react'
-import { Icon, List as SeedList } from '@seed-design/react'
-import { IconArrowUpRightLine, IconPersonLine } from '@karrotmarket/react-monochrome-icon'
+import { Icon, IdentityPlaceholder, List as SeedList } from '@seed-design/react'
+import { IconArrowUpRightLine } from '@karrotmarket/react-monochrome-icon'
 import { ListDivider } from 'seed-design/ui/list'
 import SpotifyLogo from '../../shared/components/SpotifyLogo'
 import type { RecommendedArtist } from '../analysis/schemas'
@@ -8,9 +8,11 @@ import './artist-recommendations.css'
 
 function ArtistPortrait({ artist }: { artist: RecommendedArtist }) {
   const [failed, setFailed] = useState(false)
-  return <span className="artist-portrait" aria-hidden="true">
-    {artist.imageUrl && !failed ? <img src={artist.imageUrl} alt="" loading="lazy" onError={() => setFailed(true)} /> : <IconPersonLine size={28} />}
-  </span>
+  return <div className="artist-portrait" aria-hidden="true">
+    {artist.imageUrl && !failed
+      ? <img src={artist.imageUrl} alt="" loading="lazy" onError={() => setFailed(true)} />
+      : <IdentityPlaceholder.Root identity="person"><IdentityPlaceholder.Image /></IdentityPlaceholder.Root>}
+  </div>
 }
 
 export default function ArtistRecommendations({ artists }: { artists: RecommendedArtist[] }) {

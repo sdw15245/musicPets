@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Dialog, Icon, Portal, ResponsivePair, Skeleton } from '@seed-design/react'
+import { Icon, Portal, ResponsiveDialog, ResponsivePair, Skeleton } from '@seed-design/react'
 import { IconAndroidshareLine, IconXmarkLine } from '@karrotmarket/react-monochrome-icon'
 import type { AnalysisResult } from '../analysis/schemas'
 import { analysisPeriodLabel } from '../analysis/analysisPeriod'
@@ -56,7 +56,7 @@ function SharePreview({ data }: { data: AnalysisResult }) {
   }
 
   return <>
-    <Dialog.Body ref={bodyRef} className="result-share-body">
+    <ResponsiveDialog.Body ref={bodyRef} className="result-share-body">
       {(image || !error) && <div className="result-share-frame" aria-busy={!image}>
         {!image && <div className="result-share-placeholder" role="status" aria-label="공유 이미지를 만들고 있어요.">
           <Skeleton width="full" height="full" radius="8" aria-hidden="true" />
@@ -65,8 +65,8 @@ function SharePreview({ data }: { data: AnalysisResult }) {
         {image && <img className="result-share-preview" src={image.url} alt={`${analysisPeriodLabel(data)}, ${data.character?.name} 펫과 취향 해설이 담긴 음악 취향 공유 이미지`} width={1080} height={1350} decoding="async" />}
       </div>}
       {error && <ErrorNotice action={!image && <Button size="small" onClick={() => { setError(''); setAttempt(value => value + 1) }}>이미지 다시 만들기</Button>}>{error}</ErrorNotice>}
-    </Dialog.Body>
-    <Dialog.Footer>
+    </ResponsiveDialog.Body>
+    <ResponsiveDialog.Footer>
       {/* The header's close button closes the dialog, so the footer keeps at most two actions. */}
       <ResponsivePair className="result-share-actions" gap="x2">
         <Button variant={canShare ? 'neutralWeak' : 'brandSolid'} disabled={!image || sharing} onClick={() => {
@@ -80,24 +80,24 @@ function SharePreview({ data }: { data: AnalysisResult }) {
         }}>PNG 저장하기</Button>
         {canShare && <Button variant="brandSolid" loading={sharing} disabled={sharing} onClick={() => void share()}>공유하기</Button>}
       </ResponsivePair>
-    </Dialog.Footer>
+    </ResponsiveDialog.Footer>
   </>
 }
 
 export default function ResultShareDialog({ data }: { data: AnalysisResult }) {
   const [open, setOpen] = useState(false)
   if (!data.character) return null
-  return <Dialog.Root size="medium" open={open} onOpenChange={setOpen}>
-    <Dialog.Trigger asChild>
+  return <ResponsiveDialog.Root dialogRootProps={{ size: 'medium' }} open={open} onOpenChange={setOpen}>
+    <ResponsiveDialog.Trigger asChild>
       <Button variant="brandSolid" size="medium"><Icon svg={<IconAndroidshareLine />} />결과 공유하기</Button>
-    </Dialog.Trigger>
-    <Portal><Dialog.Positioner><Dialog.Backdrop /><Dialog.Content className="result-share-dialog">
-      <Dialog.Header>
-        <Dialog.Title>음악 취향 공유 카드</Dialog.Title>
-        <Dialog.Description>나를 닮은 펫과 음악 취향을 한 장에 담았어요.</Dialog.Description>
-        <Dialog.CloseButton aria-label="공유창 닫기"><Icon svg={<IconXmarkLine />} /></Dialog.CloseButton>
-      </Dialog.Header>
+    </ResponsiveDialog.Trigger>
+    <Portal><ResponsiveDialog.Positioner><ResponsiveDialog.Backdrop /><ResponsiveDialog.Content className="result-share-dialog">
+      <ResponsiveDialog.Header>
+        <ResponsiveDialog.Title>음악 취향 공유 카드</ResponsiveDialog.Title>
+        <ResponsiveDialog.Description>나를 닮은 펫과 음악 취향을 한 장에 담았어요.</ResponsiveDialog.Description>
+        <ResponsiveDialog.CloseButton aria-label="공유창 닫기"><Icon svg={<IconXmarkLine />} /></ResponsiveDialog.CloseButton>
+      </ResponsiveDialog.Header>
       <SharePreview data={data} />
-    </Dialog.Content></Dialog.Positioner></Portal>
-  </Dialog.Root>
+    </ResponsiveDialog.Content></ResponsiveDialog.Positioner></Portal>
+  </ResponsiveDialog.Root>
 }

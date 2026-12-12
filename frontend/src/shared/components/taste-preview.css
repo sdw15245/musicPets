@@ -24,6 +24,7 @@
 .preview-topline > * { pointer-events: auto; }
 
 .preview-chip,
+.preview-topline .preview-playback,
 .preview-carousel-controls {
   border-radius: var(--seed-radius-full);
   background: rgb(255 255 255 / 78%);
@@ -48,7 +49,9 @@
   padding: var(--seed-dimension-x0_5);
 }
 .preview-carousel-controls button { color: var(--seed-color-fg-neutral); border-radius: var(--seed-radius-full); }
-.preview-carousel-controls svg { width: var(--seed-dimension-x4); height: var(--seed-dimension-x4); }
+.preview-playback { margin-left: auto; flex-shrink: 0; }
+.preview-topline:has(.preview-playback) .preview-carousel-controls { margin-left: var(--seed-dimension-x1); }
+.preview-playback svg, .preview-carousel-controls svg { width: var(--seed-dimension-x4); height: var(--seed-dimension-x4); }
 
 .preview-content { display: grid; min-width: 0; }
 .taste-preview:has(.preview-carousel-controls) .preview-content { touch-action: pan-y pinch-zoom; }

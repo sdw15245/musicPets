@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Avatar, List as SeedList } from '@seed-design/react'
+import { Avatar, List as SeedList, NotificationBadge } from '@seed-design/react'
 import { IconMusicalnoteDoubleLine } from '@karrotmarket/react-monochrome-icon'
 import { ResultSection } from 'seed-design/ui/result-section'
 import PersonalLayout from '../mypage/PersonalLayout'
@@ -45,7 +45,7 @@ export default function NotificationsPage() {
             {!item.read && <span className="sr-only">읽지 않음</span>}
           </Link>
         </SeedList.Content>
-        {!item.read && <SeedList.Suffix><span className="notification-dot-unread" aria-hidden="true" /></SeedList.Suffix>}
+        {!item.read && <SeedList.Suffix><NotificationBadge size="small" className="notification-dot-unread" aria-hidden="true" /></SeedList.Suffix>}
       </SeedList.Item>
     })}</SeedList.Root>
     {feed.hasNextPage && <Button disabled={feed.isFetchingNextPage} loading={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>알림 더 보기</Button>}

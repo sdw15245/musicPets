@@ -124,6 +124,12 @@ test.describe('touch screens', () => {
     await expect(dialog).toHaveCount(0)
     await expect(page.getByRole('button', { name: '오늘의 한 곡 올리기', exact: true })).toBeFocused()
     await expect(page.getByRole('article').first()).toContainText('산책하며 듣는 노래')
+    const notice = page.getByText('오늘의 한 곡을 공유했어요')
+    await expect(notice).toBeVisible()
+    await expect.poll(async () => {
+      const message = await notice.boundingBox()
+      return message && message.y + message.height <= (await trigger.boundingBox())!.y
+    }, { timeout: 2000 }).toBe(true)
   })
 
   test('guest floating action asks for login and can be dismissed', async ({ page }) => {

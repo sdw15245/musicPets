@@ -35,7 +35,8 @@ export default function AccountSwitch({ destination, oauthFailed }: { destinatio
   return <section className="login-copy account-switch">
     <header className="login-heading"><h1>Spotify 계정 바꾸기</h1></header>
     {oauthFailed && <Callout.Root tone="critical" role="alert"><Callout.Content>
-      <Callout.Title>Spotify 연결을 완료하지 못했어요. 다시 연결해주세요.</Callout.Title>
+      <Callout.Title>연결 오류</Callout.Title>
+      <Callout.Description>Spotify 연결을 완료하지 못했어요. 다시 연결해주세요.</Callout.Description>
     </Callout.Content></Callout.Root>}
     {me && <p className="account-switch-current">현재 연결된 계정 <strong>{me.spotifyId}</strong></p>}
     <ol className="account-switch-steps" aria-label="계정 변경 순서">
@@ -51,7 +52,8 @@ export default function AccountSwitch({ destination, oauthFailed }: { destinatio
       </div></li>
     </ol>
     {failed && <Callout.Root tone="critical" role="alert"><Callout.Content>
-      <Callout.Title>로그아웃하지 못했어요. 다시 시도해주세요.</Callout.Title>
+      <Callout.Title>로그아웃 오류</Callout.Title>
+      <Callout.Description>로그아웃하지 못했어요. 다시 시도해주세요.</Callout.Description>
     </Callout.Content></Callout.Root>}
     {!connecting && <div className="login-secondary"><Link to={signedIn ? '/mypage' : `/login${destination ? '?next=' + encodeURIComponent(destination) : ''}`}>취소</Link></div>}
   </section>

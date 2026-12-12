@@ -77,6 +77,7 @@ test('share preview and action buttons are centered in the dialog', async ({ pag
     const dialog = page.getByRole('dialog', { name: '음악 취향 공유 카드' })
     const preview = dialog.getByRole('img', { name: /음악 취향 공유 이미지/ })
     await expect(preview).toBeVisible()
+    await expect(dialog).toHaveClass(width < 768 ? /seed-bottom-sheet__content/ : /seed-dialog__content/)
     const box = (await dialog.boundingBox())!
     const image = (await preview.boundingBox())!
     const center = box.x + box.width / 2

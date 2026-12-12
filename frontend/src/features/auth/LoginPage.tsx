@@ -31,8 +31,8 @@ export default function LoginPage() {
           <header className="login-heading"><h1>나의 음악 펫을 만나보세요</h1>
             <p>Spotify 계정으로 바로 시작할 수 있어요.</p></header>
           {oauthFailed && <Callout.Root tone="critical" role="alert"><Callout.Content>
-            <Callout.Title>Spotify 연결을 완료하지 못했어요</Callout.Title>
-            <Callout.Description>로그인을 취소했거나 연결 중에 문제가 생겼어요.</Callout.Description>
+            <Callout.Title>연결 오류</Callout.Title>
+            <Callout.Description>Spotify 연결을 완료하지 못했어요. 로그인을 취소했거나 연결 중에 문제가 생겼어요.</Callout.Description>
           </Callout.Content></Callout.Root>}
           <Button className="spotify-sign-in" variant="neutralSolid" size="large" aria-label="Spotify로 계속하기" onClick={() => {
             sessionStorage.removeItem('login-account-switch')

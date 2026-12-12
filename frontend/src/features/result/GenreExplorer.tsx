@@ -1,4 +1,6 @@
 import type { CSSProperties } from 'react'
+import { Accordion } from '@seed-design/react'
+import { IconChevronDownLine } from '@karrotmarket/react-monochrome-icon'
 import { genreLabel } from '../analysis/genreLabels'
 import { Link } from 'react-router-dom'
 import { useRevealOnView } from '../../shared/useRevealOnView'
@@ -27,15 +29,55 @@ export default function GenreExplorer({ vector, trackCount, animate = false, pre
 }) {
   const { sectionRef, revealed } = useRevealOnView(animate)
   const genres = Object.entries(vector).filter(([, value]) => value > 0).sort((a, b) => b[1] - a[1]).slice(0, 5)
+  const [firstGenre, firstRatio] = genres[0] ?? []
   return <section ref={sectionRef} className="genre-explorer" data-animate={animate} data-revealed={revealed} aria-label="청취 기록의 장르 분석">
     <h2>어떤 음악을 들었을까요?</h2><p className="wf-sub">분석한 {trackCount}곡에서 발견한 장르 비중이에요.</p>
     {previous && <p className="genre-comparison-date"><Link to={`/history/${encodeURIComponent(previous.id)}`}>이전 분석 · {analysisDateShort(previous.analyzedAt)}</Link> 대비</p>}
     {differentPeriod && <p className="genre-comparison-date">이전 기록과 분석 기간이 달라 비교를 생략했어요.</p>}
-    {!genres.length ? <p>장르 정보가 충분하지 않아요.</p> : <ol className="genre-breakdown">{genres.map(([genre, ratio], index) => <li key={genre}>
-      <details><summary><span>{genreLabel(genre)}</span><span className="genre-track" aria-hidden="true"
-        style={{ '--genre-share': Math.min(ratio * 100, 100) + '%', '--genre-delay': `${index * 45}ms` } as CSSProperties}><span className="genre-fill" /></span><span className="genre-value"><strong>{(ratio * 100).toFixed(1)}%</strong>{previous && <GenreChange before={previous.genres.vector[genre]} after={ratio} />}</span></summary><p>{genreInfo[genre]?.[1] ?? '청취 기록에서 발견한 음악 장르예요.'}</p></details>
-    </li>)}</ol>}
+    {genres.length === 0 ? <p>장르 정보가 충분하지 않아요.</p> : genres.length === 1 ?
+      <details className="genre-breakdown">
+        <summary>
+          <GenreRow genre={firstGenre} ratio={firstRatio} index={0} previous={previous} />
+          <IconChevronDownLine size={16} aria-hidden="true" />
+        </summary>
+        <p>{genreDescription(firstGenre)}</p>
+      </details> :
+      <Accordion.Root multiple asChild size="medium">
+        <ol className="genre-breakdown">{genres.map(([genre, ratio], index) =>
+          <Accordion.Item asChild key={genre} value={genre}>
+            <li>
+              <Accordion.Header>
+                <Accordion.Trigger>
+                  <GenreRow genre={genre} ratio={ratio} index={index} previous={previous} />
+                  <Accordion.SuffixIcon><IconChevronDownLine size={16} aria-hidden="true" /></Accordion.SuffixIcon>
+                </Accordion.Trigger>
+              </Accordion.Header>
+              <Accordion.Content><p>{genreDescription(genre)}</p></Accordion.Content>
+            </li>
+          </Accordion.Item>)}
+        </ol>
+      </Accordion.Root>}
   </section>
+}
+
+function genreDescription(genre: string) {
+  return genreInfo[genre]?.[1] ?? '청취 기록에서 발견한 음악 장르예요.'
+}
+
+function GenreRow({ genre, ratio, index, previous }: {
+  genre: string; ratio: number; index: number; previous?: AnalysisResult
+}) {
+  return <span className="genre-row">
+    <span>{genreLabel(genre)}</span>
+    <span className="genre-track" aria-hidden="true"
+      style={{ '--genre-share': Math.min(ratio * 100, 100) + '%', '--genre-delay': `${index * 45}ms` } as CSSProperties}>
+      <span className="genre-fill" />
+    </span>
+    <span className="genre-value">
+      <strong>{(ratio * 100).toFixed(1)}%</strong>
+      {previous && <GenreChange before={previous.genres.vector[genre]} after={ratio} />}
+    </span>
+  </span>
 }
 
 function GenreChange({ before, after }: { before?: number; after: number }) {

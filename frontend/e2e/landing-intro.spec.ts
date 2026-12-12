@@ -53,12 +53,13 @@ for (const hasTouch of [true, false]) {
       for (const width of [1366, 1024, 834, 768]) {
         await page.setViewportSize({ width, height: 1024 })
         await expect(chips).toBeVisible()
-        await expect(badges).toHaveCount(3)
-        await expect(badges).toHaveText(await genres.allTextContents())
+        await expect(genres).toHaveCount(3)
+        await expect(badges).toHaveCount(2)
+        await expect(badges).toHaveText((await genres.allTextContents()).slice(0, 2))
       }
       await preview.getByRole('button', { name: '다음 펫 보기' }).click()
       await expect(preview.getByRole('heading', { name: '멜로' })).toBeVisible()
-      await expect(badges).toHaveText(await genres.allTextContents())
+      await expect(badges).toHaveText((await genres.allTextContents()).slice(0, 2))
       await page.setViewportSize({ width: 390, height: 844 })
       await expect(chips).toBeHidden()
     })

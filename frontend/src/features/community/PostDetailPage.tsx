@@ -10,6 +10,7 @@ import { useProfile } from '../profile/useProfile'
 import { usePost, usePostMutations } from './usePosts'
 import { getPet } from './model'
 import PostCard from './PostCard'
+import CommunityLoginDialog from './CommunityLoginDialog'
 import ShareComposer from './ShareComposer'
 import '../mypage/personal.css'
 
@@ -26,10 +27,12 @@ export default function PostDetailPage() {
   const query = usePost(id)
   const missing = !/^\d+$/.test(id) || (query.error instanceof ApiError && query.error.status === 404)
   const post = query.data
-  const login = () => navigate('/login?next=' + encodeURIComponent('/community/posts/' + id + '?comments=1'))
+  const [loginOpen, setLoginOpen] = useState(false)
+  const login = () => setLoginOpen(true)
   // A post's own page is where the conversation is, so its comments start open (a shared link lands on them too).
   return <div className="personal-page community-page">
     <AppHeader />
+    <CommunityLoginDialog open={loginOpen} onOpenChange={setLoginOpen} />
     <main className="personal-main">
       <Link className="personal-back" to="/community">← 커뮤니티</Link><h1>음악 이야기</h1>
       {missing ? <ResultSection size="medium" title="글을 찾을 수 없어요" description="삭제된 글일 수 있어요. 다른 음악 이야기를 둘러보세요." actions={<Button asChild><Link to="/community">커뮤니티로 가기</Link></Button>} /> :

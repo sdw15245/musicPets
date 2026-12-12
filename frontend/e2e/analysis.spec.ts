@@ -11,7 +11,7 @@ test('Spotify rate limit waits before manual retry without automatic requests', 
     } } : { json: result })
   })
   await page.goto('/analyze')
-  await expect(page.getByRole('heading', { name: 'Spotify 요청이 잠시 제한됐어요' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Spotify 요청 제한' })).toBeVisible()
   const retry = page.getByRole('button', { name: '다시 분석하기' })
   await expect(retry).toBeDisabled()
   await expect(page.getByRole('link', { name: 'Spotify 다시 연결' })).toHaveCount(0)
@@ -43,7 +43,7 @@ for (const action of ['initial-recommendations', 'recommendations'] as const) {
     if (action !== 'initial-recommendations') {
       await page.getByRole('button', { name: '아티스트 다시 찾기' }).click()
     }
-    await expect(page.getByRole('heading', { name: 'Spotify 사용량 한도에 도달했어요' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Spotify 사용량 한도' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '루바', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: '다시 분석하기' })).toBeDisabled()
     await expect(page.getByRole('button', { name: '아티스트 다시 찾기' })).toBeDisabled()
@@ -146,6 +146,8 @@ test('pet and genres appear while details wait; recommendations can arrive befor
   await expect(page.locator('.genre-track').first()).toBeVisible()
   await expect(page.getByText('취향 설명을 쓰고 있어요.')).toBeVisible()
   await expect(page.getByText('추천 아티스트를 찾고 있어요.')).toBeVisible()
+  await expect(page.locator('.result-recommendations .artist-placeholder')).toHaveCount(3)
+  await expect(page.locator('.result-recommendations').getByRole('progressbar')).toHaveCount(0)
   await expect(page.locator('.profile-card .seed-skeleton--tone_magic')).toHaveCount(3)
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 })
@@ -355,7 +357,7 @@ test('expired Spotify grant offers reconnect and waits for another analysis clic
       : { json: result })
   })
   await page.goto('/analyze')
-  await expect(page.getByRole('heading', { name: 'Spotify에 다시 연결해주세요' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Spotify 연결 끊김' })).toBeVisible()
   await expect(page.getByRole('button', { name: '다시 분석하기' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Spotify 다시 연결' }).click()
   await expect(page).toHaveURL(/\/login\?next=%2F$/)

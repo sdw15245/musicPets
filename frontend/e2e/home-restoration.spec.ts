@@ -19,6 +19,33 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/analysis/latest', route => route.fulfill({ json: result }))
 })
 
+test('header and home hints expire together during a pending session check', async ({ page }) => {
+  await page.clock.install()
+  await page.addInitScript(() => {
+    const savedAt = Date.now() - 30 * 60_000 + 5_000
+    sessionStorage.setItem('musicpets-home-view-v1', JSON.stringify({ kind: 'result', userId: '1', savedAt }))
+    sessionStorage.setItem('musicpets-header-view-v1', JSON.stringify({ member: true, savedAt }))
+  })
+  let receive!: (route: Route) => void
+  const held = new Promise<Route>(resolve => { receive = resolve })
+  await page.route('**/api/auth/refresh', route => { receive(route) }, { times: 1 })
+  const privateCalls: string[] = []
+  page.on('request', req => { if (/\/api\/(me|analysis|notifications)/.test(req.url())) privateCalls.push(req.url()) })
+  await page.goto('/')
+  const request = await held
+  const profile = page.getByRole('banner').getByRole('button', { name: '프로필' })
+  const hero = page.locator('.music-hero-actions')
+  await expect(profile).toBeDisabled()
+  await expect(hero.getByRole('link', { name: '내 취향 보기' })).toBeVisible()
+  await page.clock.fastForward(5_001)
+  await expect(profile).toHaveCount(0)
+  await expect(hero.getByRole('link', { name: '내 취향 확인하기' })).toHaveAttribute('href', '/result')
+  expect(privateCalls).toEqual([])
+  await request.fulfill({ json: { access } })
+  await expect(profile).toBeEnabled()
+  await expect(page.getByText(result.profile.comment, { exact: true })).toBeVisible()
+})
+
 test('mobile home opens the saved pet directly without an example carousel', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')

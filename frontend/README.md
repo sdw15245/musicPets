@@ -11,7 +11,8 @@ MusicPets의 로그인·음악 분석·결과 공유·추천 아티스트·커�
 - API 상태는 React Query, 브라우저 상태는 Zustand, 외부 입력 검증은 Zod(`zod/mini`: 쓰는 검증만 번들에 들어가도록 함수형 API를 쓴다. 예: `z.optional(z.string())`, `.check(z.minLength(1))`, `z.pipe(schema, z.transform(...))`)
 - HTTP 요청은 `src/shared/api/http.ts`의 fetch 클라이언트를 쓴다. 일반 API는 `client.ts`의 `api`(Bearer 토큰, 401 시 한 번 refresh 후 재시도, 세션이 바뀐 응답은 버림), 쿠키가 필요한 세션 요청은 `session.ts`만 보낸다.
 - `api`에 `schema` 옵션을 넘기면 응답을 그 스키마로 파싱한 값을 돌려주고, 넘기지 않으면(삭제·공감·읽음 처리처럼 본문이 필요 없는 요청) 아무것도 돌려주지 않는다. 모든 실패(HTTP·네트워크·스키마 불일치·세션 변경)는 `ApiError`로 바꿔 던진다. 훅에서 따로 try/catch로 `normalizeError`를 감싸지 않는다. 페이지 응답(`items`·`page`·`hasMore`)은 `pagination.ts`의 `pageSchema`와 `nextPage`를 쓴다.
-- 커뮤니티 게시물·댓글·공감은 서버 API를 사용한다.
+- 커뮤니티 게시물·댓글·공감은 서버 API를 사용한다. 피드와 글 상세는 모두 `usePostLike`로 공감 요청을 처리한다. 같은 글의 중복 요청을 막고 다른 글에는 계속 공감할 수 있다. 실패 안내는 해당 글에만 표시하며 다시 누르면 사라진다.
+- 피드 검색(`useFeedParams.ts`)은 입력한 검색어와 주소의 `q`에서 앞쪽의 공백과 `#`을 모두 제거하고 100자까지 사용한다. 제출한 검색어를 주소·조회·최근 검색어에 동일하게 적용하며, 주소가 바뀌는 사이에 입력한 다음 초안은 보존한다.
 - 피드에서 위로 28px 스크롤하면 헤더 아래에 검색·정렬이 나타나며, 검색 입력과 정렬 메뉴 사용 중에는 계속 표시된다. PC와 태블릿에서는 피드를 읽는 동안 ‘나의 음악 펫’ 카드가 왼쪽 헤더 아래 12px에 머문다. 분석을 권하는 카드는 글과 함께 스크롤된다. 휴대폰에서는 하단 글쓰기 버튼을 사용한다. 최근 결과·분석 기록·만난 펫은 같은 제목 및 탭 레이아웃을 사용한다.
 - Access 토큰은 Zustand 메모리에만 보관하고 새로고침 시 HttpOnly refresh 쿠키로 복구한다. 인증 토큰을 localStorage·sessionStorage·URL에 보관하지 않는다. 인증 수단이 아닌 CSRF 토큰만 탭의 sessionStorage에 두어, 새로고침 때 `/api/auth/csrf`를 거치지 않고 바로 refresh를 요청한다. 토큰이 거부되면(`CSRF_INVALID`) 새로 받아 한 번 다시 시도한다.
 
@@ -19,6 +20,9 @@ MusicPets의 로그인·음악 분석·결과 공유·추천 아티스트·커�
 
 - `src/features/`: landing, auth, analysis, result, community, history, notifications, profile, mypage 기능별 화면·훅·스키마. `library/`에는 이전 링크를 위한 종료 안내 화면만 남긴다.
 - `src/shared/`: API 클라이언트, 공통 UI, 캐릭터 데이터와 도감 상태.
+- `src/features/auth/viewHints.ts`: 홈과 헤더의 첫 화면을 복원할 때 쓰는 표시 정보를 탭별로 관리한다. 헤더는 회원 여부, 홈은 화면 종류와 계정 구분값을 별도로 저장한다. 각각 저장 후 30분이 지나면 세션 확인 중에도 만료된다. 로그인과 개인 데이터 조회는 서버가 확인한 세션을 따른다.
+- `src/features/analysis/analysisQuery.ts`: 최신 결과와 기록의 캐시 갱신을 관리한다. 해설·추천 요청은 전체 분석 결과를 반환한다. 현재 분석 ID와 다르거나 완료된 항목을 대기 상태로 되돌리는 응답은 무시하며, 이때 기록도 다시 요청하지 않는다.
+- `src/features/analysis/genreComparison.ts`: 결과와 취향 비교에서 장르 비중을 소수점 한 자리까지 반올림한 뒤 표시값끼리 빼서 증감(%p)을 계산한다. 결과는 비중순, 취향 비교는 변화량의 절댓값순으로 표시한다.
 - `src/seed-design/ui/`: SEED CLI(`npx @seed-design/cli@latest add <id>`)로 받은 스니펫. 다시 설치할 때는 `ui/snackbar`의 데스크톱 너비 등 로컬 변경을 먼저 비교해 보존한다. `eslint.config.js`는 이 폴더에서만 빈 인터페이스·Fast Refresh 규칙을 끈다. 호환 여부는 `npx @seed-design/cli@latest compat`으로 확인한다. `ui/select`가 개발용 경고에 쓰는 `process.env.NODE_ENV`는 Vite가 개발·빌드 모두에서 값으로 바꾸므로, 브라우저 코드에 Node 타입을 넣지 않고 `src/seed-design/snippet-env.d.ts`에서 그 타입만 선언한다.
 - `src/styles/reset.css`: 브라우저 초기화(Tailwind v4 preflight에서 가져옴)와 화면 낭독 전용 `.sr-only`. cascade layer(`base`, `utilities`) 안에 있어 SEED와 제품 스타일이 항상 이긴다.
 - `src/styles/base.css`: `reset.css`를 불러오고, 공통 레이아웃·공통 텍스트 스타일을 둔다.

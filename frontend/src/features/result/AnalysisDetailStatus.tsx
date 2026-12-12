@@ -3,7 +3,7 @@ import RequestErrorNotice from '../../shared/components/ui/RequestErrorNotice'
 import { ApiError, isSpotifyReauthorizationRequired } from '../../shared/api/error'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '../auth/useAuthStore'
-import { latestAnalysisQuery, type AnalysisDetail } from '../analysis/analysisQuery'
+import { refreshLatestAnalysis, type AnalysisDetail } from '../analysis/analysisQuery'
 import SpotifyReconnectNotice from '../auth/SpotifyReconnectNotice'
 import { useAnalysisDetail } from './useResultActions'
 import { Skeleton } from '@seed-design/react'
@@ -30,7 +30,7 @@ export default function AnalysisDetailStatus({ id, section }: { id: string; sect
   </div>
   if (isSpotifyReauthorizationRequired(error)) return <SpotifyReconnectNotice />
   if (error instanceof ApiError && error.status === 409) return <RequestErrorNotice error={error} action={() =>
-    <Button onClick={() => void client.invalidateQueries({ queryKey: latestAnalysisQuery(sessionId).queryKey, exact: true })}>최신 결과 보기</Button>}>
+    <Button onClick={() => void refreshLatestAnalysis(client, sessionId)}>최신 결과 보기</Button>}>
     분석 결과가 바뀌었어요. 최신 결과를 확인해주세요.
   </RequestErrorNotice>
   return <RequestErrorNotice error={error} retry={{ refetch }} retryLabel="다시 시도">

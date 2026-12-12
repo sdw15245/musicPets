@@ -4,6 +4,7 @@ export const queryKeys = {
     all: ['analysis'] as const,
     result: (sessionId: string) => ['analysis', sessionId] as const,
     run: (sessionId: string) => ['analysis', sessionId, 'run'] as const,
+    history: (sessionId: string) => ['analysis-history', sessionId] as const,
   },
   auth: {
     all: ['auth'] as const,

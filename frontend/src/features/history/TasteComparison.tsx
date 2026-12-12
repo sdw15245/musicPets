@@ -8,7 +8,7 @@ import { genreLabel } from '../analysis/genreLabels'
 import { resolveCharacter } from '../../shared/characters'
 import './taste-comparison.css'
 
-import { genrePercent as percent, genreDifference, genreDifferenceLabel, genreTrend } from '../analysis/genreComparison'
+import { compareGenreShares, genreDifferenceLabel, genreTrend } from '../analysis/genreComparison'
 
 const NOTABLE_CHANGE = 2
 const INITIAL_GENRES = 3
@@ -35,11 +35,10 @@ export default function TasteComparison({ records }: { records: AnalysisResult[]
   const previous = records.find(record => record.id === selected && record.id !== latest.id) ?? records[1]
   const changes = [...new Set([...Object.keys(latest.genres.vector), ...Object.keys(previous.genres.vector)])]
     .filter(genre => (latest.genres.vector[genre] ?? 0) > 0 || (previous.genres.vector[genre] ?? 0) > 0)
-    .map(genre => {
-      const before = percent(previous.genres.vector[genre]), after = percent(latest.genres.vector[genre])
-      // Match the displayed precision, so 5.2 → 5.5 is consistently +0.3%p.
-      return { genre, name: genreLabel(genre), before, after, difference: genreDifference(previous.genres.vector[genre], latest.genres.vector[genre]) }
-    })
+    .map(genre => ({
+      genre, name: genreLabel(genre),
+      ...compareGenreShares(previous.genres.vector[genre], latest.genres.vector[genre]),
+    }))
     .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference) || b.after - a.after)
     .slice(0, 5)
   const largest = changes[0]

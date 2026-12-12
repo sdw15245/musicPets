@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useAuthStore, useUserId } from '../auth/useAuthStore'
 import { useCurrentAnalysisState } from '../analysis/useCurrentAnalysis'
-import { freshView, saveLandingView, useLandingView } from './landingView'
+import { saveLandingView, useLandingView } from '../auth/viewHints'
 import { loadAnalyzePage, loadResultPage } from '../../routeModules'
 
 export function useLandingPresentation() {
@@ -9,15 +9,13 @@ export function useLandingPresentation() {
   const status = useAuthStore(state => state.status)
   const signedIn = useAuthStore(state => !!state.accessToken)
   const userId = useUserId()
-  const previous = freshView(useLandingView(state => state.view))
+  const previous = useLandingView()
   const failed = resultFailed || status === 'error'
 
   useEffect(() => {
     if (pending || failed) return
-    const savedAt = Date.now()
-    if (!signedIn) saveLandingView({ kind: 'guest', userId: null, savedAt })
-    else if (userId && analysis !== undefined) saveLandingView({ kind: analysis ? 'result' : 'empty', userId, savedAt })
-  }, [analysis, pending, failed, signedIn, userId])
+    if (userId && analysis !== undefined) saveLandingView({ kind: analysis ? 'result' : 'empty', userId })
+  }, [analysis, pending, failed, userId])
 
   // A saved result makes "내 취향 보기" the likely next step: fetch that screen once the page is idle.
   const hasResult = !!analysis

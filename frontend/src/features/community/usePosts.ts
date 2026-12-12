@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useAuthStore } from '../auth/useAuthStore'
 import type * as z from 'zod/mini'
 import { api } from '../../shared/api/client'
 import { nextPage, pageSchema } from '../../shared/api/pagination'
@@ -42,8 +42,6 @@ export function usePost(id: string) {
 
 export function usePostMutations() {
   const client = useQueryClient()
-  const pendingLikes = useRef(new Set<string>())
-  const [pendingLikeIds, setPendingLikeIds] = useState<ReadonlySet<string>>(new Set())
   const refresh = () => client.invalidateQueries({ queryKey: postKeys })
   const save = useMutation({
     mutationFn: ({ id, ...body }: PostInput & { id?: string }) => id
@@ -55,25 +53,31 @@ export function usePostMutations() {
     mutationFn: async (id: string) => { await api.delete(`/api/posts/${id}`) },
     onSuccess: refresh,
   })
+  return { save, remove }
+}
+
+// Each mounted post observes its own failure. The key also guards duplicate clicks across navigation.
+export function usePostLike(post: CommunityPost, placeholder: boolean, requireLogin: () => void) {
+  const client = useQueryClient()
+  const signedIn = useAuthStore(state => !!state.accessToken)
+  const sessionId = useAuthStore(state => state.sessionId)
+  const mutationKey = ['post-like', sessionId, post.id]
   const like = useMutation({
-    mutationFn: async ({ id, liked }: { id: string; liked: boolean }) => {
-      const url = `/api/posts/${id}/like`
-      if (liked) await api.put(url)
-      else await api.delete(url)
+    mutationKey,
+    mutationFn: (liked: boolean) => {
+      const url = `/api/posts/${post.id}/like`
+      return liked ? api.put(url) : api.delete(url)
     },
-    onSuccess: refresh,
+    onSuccess: () => client.invalidateQueries({ queryKey: postKeys }),
   })
-  const likePost = async (input: { id: string; liked: boolean }) => {
-    if (pendingLikes.current.has(input.id)) return false
-    pendingLikes.current.add(input.id)
-    setPendingLikeIds(new Set(pendingLikes.current))
-    try { await like.mutateAsync(input); return true }
-    // The mutation error is displayed by the feed; do not signal success to the card.
-    catch { return false }
-    finally {
-      pendingLikes.current.delete(input.id)
-      setPendingLikeIds(new Set(pendingLikes.current))
-    }
+  return {
+    liked: signedIn && post.liked,
+    pending: placeholder || like.isPending,
+    error: like.error,
+    toggle(onSuccess: () => void) {
+      if (!signedIn) return requireLogin()
+      if (placeholder || client.isMutating({ mutationKey })) return
+      like.mutate(!post.liked, { onSuccess })
+    },
   }
-  return { save, remove, like, pendingLikeIds, likePost }
 }

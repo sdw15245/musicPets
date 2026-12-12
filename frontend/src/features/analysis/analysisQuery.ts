@@ -20,8 +20,7 @@ export function analysisQuery(sessionId: string) {
       // 결과를 먼저 저장하고 최소 공개 대기 중에도 상세 요청은 진행한다.
       await client.cancelQueries({ queryKey: latestAnalysisQuery(sessionId).queryKey, exact: true })
       if (useAuthStore.getState().sessionId !== sessionId) throw new SessionChangedError()
-      client.setQueryData(latestAnalysisQuery(sessionId).queryKey, result)
-      void client.invalidateQueries({ queryKey: ['analysis-history', sessionId] })
+      saveLatest(client, sessionId, result)
       if (result.profilePending) void client.prefetchQuery(analysisDetailQuery(sessionId, result.id, 'profile'))
       if (result.recommendationsPending) void client.prefetchQuery(analysisDetailQuery(sessionId, result.id, 'recommendations'))
       const remaining = MIN_ANALYSIS_REVEAL_MS - (performance.now() - startedAt)
@@ -36,14 +35,34 @@ export function analysisQuery(sessionId: string) {
   })
 }
 
-// 응답 순서가 뒤바뀌어도 이미 채워진 카드를 되돌리지 않는다.
+function refreshHistory(client: QueryClient, sessionId: string) {
+  return client.invalidateQueries({ queryKey: queryKeys.analysis.history(sessionId) })
+}
+
+function saveLatest(client: QueryClient, sessionId: string, result: AnalysisResult) {
+  client.setQueryData(queryKeys.analysis.result(sessionId), result)
+  void refreshHistory(client, sessionId)
+}
+
+// 서버는 사용자 잠금 안에서 갱신한 전체 결과를 돌려준다. 완료된 항목이 다시 대기 중이면 예전 응답이다.
 export function acceptAnalysisResult(client: QueryClient, sessionId: string, result: AnalysisResult) {
-  void client.invalidateQueries({ queryKey: ['analysis-history', sessionId] })
-  client.setQueryData<AnalysisResult | null>(latestAnalysisQuery(sessionId).queryKey, previous => {
-    if (previous?.id !== result.id || (!previous.profilePending && result.profilePending)
-      || (!previous.recommendationsPending && result.recommendationsPending)) return previous
-    return result
-  })
+  const previous = client.getQueryData<AnalysisResult | null>(queryKeys.analysis.result(sessionId))
+  if (previous?.id !== result.id || (!previous.profilePending && result.profilePending)
+    || (!previous.recommendationsPending && result.recommendationsPending)) return
+  saveLatest(client, sessionId, result)
+}
+
+export function resetAnalysisRun(client: QueryClient, sessionId: string) {
+  client.removeQueries({ queryKey: queryKeys.analysis.run(sessionId), exact: true })
+}
+
+export function refreshLatestAnalysis(client: QueryClient, sessionId: string) {
+  return client.invalidateQueries({ queryKey: queryKeys.analysis.result(sessionId), exact: true })
+}
+
+export async function refreshAfterHistoryDeletion(client: QueryClient, sessionId: string) {
+  resetAnalysisRun(client, sessionId)
+  await Promise.all([refreshHistory(client, sessionId), refreshLatestAnalysis(client, sessionId)])
 }
 
 export type AnalysisDetail = 'profile' | 'recommendations'

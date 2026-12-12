@@ -13,6 +13,24 @@ const records = [
   record('older', '2026-10-01T00:00:00Z', { indie: .2, jazz: .8 }, '루바'),
 ]
 
+test('rounding at half a tenth agrees across the result and history comparison', async ({ page }) => {
+  await signedInPreview(page)
+  const pair = [
+    record('new', '2026-11-04T07:52:00Z', { pop: .0535, rock: .9465 }),
+    record('old', '2026-11-02T21:47:00Z', { pop: .053, rock: .947 }),
+  ]
+  await page.route('**/api/analysis/latest', route => route.fulfill({ json: pair[0] }))
+  await page.route('**/api/analysis/history', route => route.fulfill({ json: pair }))
+  await page.goto('/result')
+  const genres = page.getByRole('region', { name: '청취 기록의 장르 분석' })
+  await expect(genres.getByRole('button').filter({ hasText: '팝' })).toHaveText('팝5.4%+0.1%p')
+  await page.goto('/history')
+  await page.getByRole('button', { name: '취향 비교하기' }).click()
+  const pop = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: '팝', exact: true }) })
+  await expect(pop).toContainText('이전 5.3%, 최근 5.4%')
+  await expect(pop).toContainText('+0.1%p')
+})
+
 test('comparison shows dated pairs, consistent rounded differences, and switches previous records', async ({ page }, info) => {
   await signedInPreview(page)
   await page.route('**/api/analysis/history', route => route.fulfill({ json: records }))

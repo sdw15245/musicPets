@@ -1,8 +1,11 @@
 import type { AnalysisResult } from './schemas'
 
-export const genrePercent = (value = 0) => Math.round(value * 1000) / 10
-export const genreDifference = (before = 0, after = 0) =>
-  Math.round((genrePercent(after) - genrePercent(before)) * 10) / 10
+/** Subtract the displayed tenths of a percent, including genres absent from one record. */
+export function compareGenreShares(previous = 0, current = 0) {
+  const before = Math.round(previous * 1000)
+  const after = Math.round(current * 1000)
+  return { before: before / 10, after: after / 10, difference: (after - before) / 10 }
+}
 
 /** "+0.3%p" / "−3.1%p" / "변화 없음": the sign carries the direction; colour (data-trend) only reinforces it. */
 export const genreDifferenceLabel = (difference: number) =>

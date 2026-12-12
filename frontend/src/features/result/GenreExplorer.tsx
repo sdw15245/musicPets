@@ -4,7 +4,7 @@ import { IconChevronDownLine } from '@karrotmarket/react-monochrome-icon'
 import { genreLabel } from '../analysis/genreLabels'
 import { Link } from 'react-router-dom'
 import { useRevealOnView } from '../../shared/useRevealOnView'
-import { genreDifference, genreDifferenceLabel, genreTrend } from '../analysis/genreComparison'
+import { compareGenreShares, genreDifferenceLabel, genreTrend } from '../analysis/genreComparison'
 import type { AnalysisResult } from '../analysis/schemas'
 import { analysisDateShort } from '../history/historyFormat'
 
@@ -67,6 +67,7 @@ function genreDescription(genre: string) {
 function GenreRow({ genre, ratio, index, previous }: {
   genre: string; ratio: number; index: number; previous?: AnalysisResult
 }) {
+  const { after, difference } = compareGenreShares(previous?.genres.vector[genre], ratio)
   return <span className="genre-row">
     <span>{genreLabel(genre)}</span>
     <span className="genre-track" aria-hidden="true"
@@ -74,14 +75,8 @@ function GenreRow({ genre, ratio, index, previous }: {
       <span className="genre-fill" />
     </span>
     <span className="genre-value">
-      <strong>{(ratio * 100).toFixed(1)}%</strong>
-      {previous && <GenreChange before={previous.genres.vector[genre]} after={ratio} />}
+      <strong>{after.toFixed(1)}%</strong>
+      {previous && <small className="genre-change" data-trend={genreTrend(difference)}>{genreDifferenceLabel(difference)}</small>}
     </span>
   </span>
-}
-
-function GenreChange({ before, after }: { before?: number; after: number }) {
-  const delta = genreDifference(before, after)
-  // Same notation as the history comparison: a signed change, coloured by direction.
-  return <small className="genre-change" data-trend={genreTrend(delta)}>{genreDifferenceLabel(delta)}</small>
 }

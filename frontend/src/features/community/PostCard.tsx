@@ -10,24 +10,25 @@ import CopyPostLink from './CopyPostLink'
 import DeleteConfirmDialog from '../../shared/components/ui/DeleteConfirmDialog'
 import { Link } from 'react-router-dom'
 import { activityTime, exactTime } from '../../shared/dates'
+import RequestErrorNotice from '../../shared/components/ui/RequestErrorNotice'
+import { usePostLike } from './usePosts'
 
 interface PostCardProps {
   post: CommunityPost
   linkCaption?: boolean
-  liked: boolean
-  onLike: () => Promise<boolean> | void
+  placeholder: boolean
   onDelete: () => Promise<void>
   onEdit: () => void
   onRequireLogin: () => void
   deleting?: boolean
-  liking?: boolean
   initialCommentsOpen?: boolean
   focusCommentId?: string
   /** Detail page only: the feed already links each post, so it stays without a copy action. */
   copyLink?: boolean
 }
 
-function PostCard({ post, linkCaption, liked, onLike, onDelete, onEdit, onRequireLogin, deleting, liking, initialCommentsOpen = false, focusCommentId, copyLink = false }: PostCardProps) {
+function PostCard({ post, linkCaption, placeholder, onDelete, onEdit, onRequireLogin, deleting, initialCommentsOpen = false, focusCommentId, copyLink = false }: PostCardProps) {
+  const like = usePostLike(post, placeholder, onRequireLogin)
   const commentsId = useId()
   const [commentsOpen, setCommentsOpen] = useState(initialCommentsOpen)
   const [commentsOpened, setCommentsOpened] = useState(initialCommentsOpen)
@@ -79,15 +80,15 @@ function PostCard({ post, linkCaption, liked, onLike, onDelete, onEdit, onRequir
         <PostTrack track={post.track} />
       </div>
       <footer className="post-actions">
-        <ReactionButton aria-label={`공감 ${likeCount}`} pressed={liked} loading={liking} disabled={liking} onPressedChange={async () => {
-          if (await onLike()) setLikeFeedback(value => value + 1)
-        }}>
-          <span key={`icon-${likeFeedback}`} className={`post-reaction-icon${likeFeedback ? ' post-reaction-confirmed' : ''}`}><Icon svg={<CommunityIcon name={liked ? 'heartFilled' : 'heart'} />} /></span>
+        <ReactionButton aria-label={`공감 ${likeCount}`} pressed={like.liked} loading={like.pending} disabled={like.pending}
+          onPressedChange={() => like.toggle(() => setLikeFeedback(value => value + 1))}>
+          <span key={`icon-${likeFeedback}`} className={`post-reaction-icon${likeFeedback ? ' post-reaction-confirmed' : ''}`}><Icon svg={<CommunityIcon name={like.liked ? 'heartFilled' : 'heart'} />} /></span>
           <span>공감 <span key={`count-${likeFeedback}`} className={likeFeedback ? 'post-count-confirmed' : undefined}>{likeCount}</span></span>
         </ReactionButton>
         <Button variant="ghost" size="small" aria-expanded={commentsOpen} aria-controls={commentsOpened ? commentsId : undefined} onClick={() => { setCommentsOpened(true); setCommentsOpen(!commentsOpen) }}>댓글 {post.commentCount}개</Button>
         {copyLink && <CopyPostLink path={postPath} trackName={post.track.name} />}
       </footer>
+      {like.error && <RequestErrorNotice error={like.error}>공감을 반영하지 못했어요. 잠시 후 다시 눌러주세요.</RequestErrorNotice>}
       {commentsOpened && <div hidden={!commentsOpen}><PostComments id={commentsId} postId={post.id} focusCommentId={focusCommentId} onRequireLogin={onRequireLogin} /></div>}
     </article>
   )

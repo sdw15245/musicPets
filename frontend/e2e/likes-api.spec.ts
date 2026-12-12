@@ -46,6 +46,38 @@ test('likes wait for the API, preserve the count on failure, persist after reloa
   expect(calls).toBe(3)
 })
 
+test('a late like failure stays on its post until retry while another post remains liked', async ({ page }) => {
+  await signedInPreview(page)
+  await mockPlayers(page)
+  let failFirstLike!: () => void
+  const pending = new Promise<void>(resolve => { failFirstLike = resolve })
+  await page.route('**/api/posts/1/like', async route => {
+    await pending
+    await route.fulfill({ status: 500, json: {} })
+  }, { times: 1 })
+
+  await page.goto('/community')
+  const first = page.getByRole('article', { name: '초록밤의 음악 공유' })
+  const second = page.getByRole('article', { name: '리듬산책의 음악 공유' })
+  const firstLike = first.getByRole('button', { name: '공감 24', exact: true })
+  const secondLiked = second.getByRole('button', { name: '공감 33', exact: true })
+  await firstLike.click()
+  await expect(firstLike).toBeDisabled()
+  await second.getByRole('button', { name: /^공감 / }).click()
+  await expect(secondLiked).toHaveAttribute('aria-pressed', 'true')
+
+  failFirstLike()
+  await expect(first.getByRole('alert')).toContainText('공감을 반영하지 못했어요')
+  await expect(firstLike).toHaveAttribute('aria-pressed', 'false')
+  await expect(second.getByRole('alert')).toHaveCount(0)
+  await expect(secondLiked).toHaveAttribute('aria-pressed', 'true')
+
+  await firstLike.click()
+  await expect(first.getByRole('button', { name: '공감 25', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(first.getByRole('alert')).toHaveCount(0)
+  await expect(secondLiked).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('popular order is refreshed after a like and another account sees the count without owning the like', async ({ page }) => {
   await signedInPreview(page)
   await mockPlayers(page)

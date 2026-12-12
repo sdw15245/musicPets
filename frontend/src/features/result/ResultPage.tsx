@@ -6,7 +6,7 @@ import ResultLayout from './ResultLayout'
 import ResultSkeleton from './ResultSkeleton'
 import Button from '../../shared/components/ui/Button'
 import RequestErrorNotice from '../../shared/components/ui/RequestErrorNotice'
-import { analysisQuery, latestAnalysisQuery } from '../analysis/analysisQuery'
+import { latestAnalysisQuery, resetAnalysisRun } from '../analysis/analysisQuery'
 import type { AnalysisResult } from '../analysis/schemas'
 import { useAuthStore } from '../auth/useAuthStore'
 import { useMobileViewport } from '../../shared/useMobileViewport'
@@ -61,7 +61,7 @@ export default function ResultPage() {
   const navigate = useNavigate()
   const query = useQuery(latestAnalysisQuery(sessionId))
   if (query.isSuccess && query.data) return <ResultContent key={query.data.id} data={query.data} onRestart={() => {
-    client.removeQueries({ queryKey: analysisQuery(sessionId).queryKey, exact: true })
+    resetAnalysisRun(client, sessionId)
     navigate('/analyze', { replace: true })
   }} />
   return <ResultLayout>

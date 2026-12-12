@@ -169,6 +169,45 @@ test('pet and genres appear while details wait; recommendations can arrive befor
   expect(analyses).toBe(1)
 })
 
+test('a late recommendations snapshot cannot roll back a completed profile', async ({ page }) => {
+  let historyRequests = 0
+  await page.route('**/api/analysis/history', route => {
+    historyRequests++
+    return route.fulfill({ json: [result] })
+  })
+  const pendingProfile = { mainstream: null, obscurity: null, comment: '' }
+  await page.route('**/api/analysis/latest', route => route.fulfill({ json: { ...core, profile: pendingProfile } }))
+  const endpoint = '**/api/analysis/analysis-1/recommendations/initial'
+  const artistsRequested = page.waitForRequest(endpoint)
+  let releaseArtists!: () => void
+  const delayed = new Promise<void>(resolve => { releaseArtists = resolve })
+  await page.route(endpoint, async route => {
+    await delayed
+    await route.fulfill({ json: { ...result, profile: pendingProfile, profilePending: true, recommendationsPending: false } })
+  })
+  await page.route('**/api/analysis/analysis-1/profile', async route => {
+    // The server saved the artists first, but the profile response arrives first.
+    await artistsRequested
+    await route.fulfill({ json: { ...result, profilePending: false, recommendationsPending: false } })
+  })
+  await page.goto('/result')
+  const comment = page.getByText(result.profile.comment)
+  const artist = page.getByText('테스트 밴드', { exact: true })
+  await expect(comment).toBeVisible()
+  await expect(artist).toBeVisible()
+
+  const beforeLateResponse = historyRequests
+  const lateResponse = page.waitForResponse(endpoint)
+  releaseArtists()
+  await (await lateResponse).finished()
+  // Give React a render cycle to reflect any cache update from the delayed response.
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+  await expect(comment).toBeVisible()
+  await expect(artist).toBeVisible()
+  await expect(page.getByText('취향 설명을 쓰고 있어요.')).toHaveCount(0)
+  expect(historyRequests).toBe(beforeLateResponse)
+})
+
 test('a saved pet survives a comment outage and retry without rerunning analysis', async ({ page }) => {
   let analyses = 0
   await page.route('**/api/analysis', route => { analyses++; return route.fulfill({ json: core }) })

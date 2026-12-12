@@ -39,16 +39,9 @@ function CommunityContent({ profile }: ContentProps) {
   const { analysis, pending: analysisPending, failed: analysisFailed } = useCurrentAnalysisState()
   const { member } = useHeaderSession()
   const composerTriggerRef = useRef<HTMLButtonElement>(null)
-  const params = useFeedParams({ canFilter, signedIn })
-  const { requestedPet, filter, sort, query, view, setSort } = params
+  const params = useFeedParams({ canFilter, owner: signedIn ? profile.owner : null })
+  const { requestedPet, filter, sort, query, view, search, setSort } = params
   const samePetLabel = requestedPet ? `${requestedPet.name}의 음악` : '나와 같은 펫'
-  const [searchDraft, setSearchDraft] = useState({ query, value: query, pending: false })
-  // Router transitions can commit after the next keystroke. Keep that draft until
-  // our submitted query arrives; later history navigation can still reset it.
-  if (searchDraft.pending && searchDraft.query === query) {
-    setSearchDraft({ ...searchDraft, pending: false })
-  }
-  const searchInput = searchDraft.pending || searchDraft.query === query ? searchDraft.value : query
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [composer, setComposer] = useState<{ key: number, open: boolean, post?: CommunityPost } | null>(null)
   const [loginOpen, setLoginOpen] = useState(false)
@@ -58,12 +51,7 @@ function CommunityContent({ profile }: ContentProps) {
   const feed = usePosts(view, canFilter ? filter : 'all', requestedPet?.slug, sort, query)
   const posts = feed.data?.pages.flatMap(page => page.items) ?? []
   const empty = !feed.isPending && !feed.isError && posts.length === 0
-  const { save, remove, like, pendingLikeIds, likePost } = usePostMutations()
-
-  const updateSearch = (value: string) => {
-    setSearchDraft({ query: value, value, pending: true })
-    params.setQuery(value)
-  }
+  const { save, remove } = usePostMutations()
 
   const setFilter = (value: PetFilter) => {
     const start = filtersStart.current?.getBoundingClientRect().top
@@ -75,7 +63,7 @@ function CommunityContent({ profile }: ContentProps) {
   }
 
   const clearSearch = () => {
-    updateSearch('')
+    search.onSearch('')
     searchInputRef.current?.focus()
   }
 
@@ -154,10 +142,7 @@ function CommunityContent({ profile }: ContentProps) {
               <RadioChip variant="outlineWeak" value="other"><RadioChipLabel>다른 펫</RadioChipLabel></RadioChip>
             </RadioChipGroup> : (signedIn || !mobileFeed) && <p className="community-feed-filters community-filter-locked">{signedIn ? '음악 취향을 분석하면 펫별로 음악을 둘러볼 수 있어요.' : '로그인하고 분석하면 펫별로 음악을 둘러볼 수 있어요.'}</p>}
             <FeedSortMenu value={sort} onChange={setSort} />
-              <CommunitySearch owner={signedIn ? profile.owner : null} inputRef={searchInputRef} value={searchInput} onSearch={updateSearch} onValueChange={value => {
-                  setSearchDraft(current => current.pending ? { ...current, value } : { query, value, pending: false })
-                  if (!value.trim() && query) updateSearch('')
-                }} />
+            <CommunitySearch inputRef={searchInputRef} {...search} />
             {!mobileFeed && <Button {...composerProps} className="community-compose-tool" variant="brandSolid">한 곡 올리기</Button>}
 
           </div>
@@ -168,12 +153,9 @@ function CommunityContent({ profile }: ContentProps) {
           {filter !== 'all' && requestedPet && <p className="community-filterhint">{filter === 'same' ? `${requestedPet.name}와 같은 펫을 가진 사람들의 음악이에요.` : `${requestedPet.name}와 다른 펫의 음악을 만나보세요.`}</p>}
           {feed.isPending && <MusicListSkeleton label="음악을 불러오고 있어요." />}
           {feed.isError && <RequestErrorNotice error={feed.error} retry={feed}>글 목록을 불러오지 못했어요.</RequestErrorNotice>}
-          {like.isError && <RequestErrorNotice error={like.error}>공감을 반영하지 못했어요. 잠시 후 다시 눌러주세요.</RequestErrorNotice>}
           <div className="community-posts">
-            {posts.map((post) => <PostCard key={post.id} post={post} linkCaption={mobileFeed} liked={signedIn && post.liked}
+            {posts.map((post) => <PostCard key={post.id} post={post} linkCaption={mobileFeed} placeholder={feed.isPlaceholderData}
               onRequireLogin={() => setLoginOpen(true)}
-              liking={pendingLikeIds.has(post.id) || feed.isPlaceholderData}
-              onLike={() => { if (!signedIn) { setLoginOpen(true); return } return likePost({ id: post.id, liked: !post.liked }) }}
               onEdit={() => { if (post.own) setComposer(current => ({ key: (current?.key ?? 0) + 1, open: true, post })) }}
               deleting={remove.isPending && remove.variables === post.id}
               onDelete={() => deletePost(post.id)} />)}

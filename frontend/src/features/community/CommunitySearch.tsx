@@ -4,18 +4,18 @@ import { IconMagnifyingglassLine, IconXmarkLine } from '@karrotmarket/react-mono
 import { List, ListButtonItem } from 'seed-design/ui/list'
 import { SearchInput } from 'seed-design/ui/search-input'
 import Button from '../../shared/components/ui/Button'
-import { useRecentSearches } from './useRecentSearches'
+import type { useRecentSearches } from './useRecentSearches'
 import { useLowerKeyboardOnTouch } from './useLowerKeyboardOnTouch'
 
 interface CommunitySearchProps {
-  owner: string | null
+  history: ReturnType<typeof useRecentSearches> | null
   value: string
   inputRef: RefObject<HTMLInputElement | null>
   onValueChange: (value: string) => void
   onSearch: (query: string) => void
 }
 
-export default function CommunitySearch({ owner, value, inputRef, onValueChange, onSearch }: CommunitySearchProps) {
+export default function CommunitySearch({ history, value, inputRef, onValueChange, onSearch }: CommunitySearchProps) {
   const [open, setOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -29,10 +29,9 @@ export default function CommunitySearch({ owner, value, inputRef, onValueChange,
     setExpanded(false)
     triggerRef.current?.focus()
   }
-  const history = useRecentSearches(owner)
   const historyRef = useRef<HTMLDivElement>(null)
   const historyId = useId()
-  const showHistory = !!owner && open
+  const showHistory = !!history && open
 
   // Lets go of the field so a phone keyboard goes down (SEED search). The recent-search popover closes first and the
   // blur waits a task: the closing popover returns focus to the field (queued after its commit), and a blur before that
@@ -45,9 +44,7 @@ export default function CommunitySearch({ owner, value, inputRef, onValueChange,
   useLowerKeyboardOnTouch(inputRef, { keep: historyRef, release: lowerKeyboard })
 
   const search = (input: string) => {
-    const query = input.trim().replace(/^#+/, '').trim()
-    history.add(query)
-    onSearch(query)
+    onSearch(input)
     lowerKeyboard()
   }
 
@@ -69,9 +66,9 @@ export default function CommunitySearch({ owner, value, inputRef, onValueChange,
           aria-label="본문 또는 태그 검색" placeholder="글 내용·태그 검색" clearButtonLabel="입력한 검색어 지우기"
           inputProps={{
             maxLength: 100, autoComplete: 'off',
-            'aria-haspopup': owner ? 'dialog' : undefined, 'aria-expanded': owner ? showHistory : undefined, 'aria-controls': showHistory ? historyId : undefined,
-            onFocus: event => { setExpanded(true); if (owner && !historyRef.current?.contains(event.relatedTarget)) setOpen(true) },
-            onClick: () => { if (owner) setOpen(true) },
+            'aria-haspopup': history ? 'dialog' : undefined, 'aria-expanded': history ? showHistory : undefined, 'aria-controls': showHistory ? historyId : undefined,
+            onFocus: event => { setExpanded(true); if (history && !historyRef.current?.contains(event.relatedTarget)) setOpen(true) },
+            onClick: () => { if (history) setOpen(true) },
             onKeyDown: event => {
               if (event.key !== 'Escape') return
               // Escape closes the recent searches (SEED's layer listens before this) or the search itself. Preventing the
@@ -82,7 +79,7 @@ export default function CommunitySearch({ owner, value, inputRef, onValueChange,
           }} />
       </div>
     </Popover.Anchor>
-    {owner && <Popover.Positioner className="community-search-positioner">
+    {history && <Popover.Positioner className="community-search-positioner">
       <Popover.Content ref={historyRef} id={historyId} className="community-search-history" width="360px" maxWidth="calc(100vw - 32px)">
         <Popover.Header className="community-search-history-heading">
           <Popover.Title>최근 검색어</Popover.Title>
@@ -92,7 +89,6 @@ export default function CommunitySearch({ owner, value, inputRef, onValueChange,
         <Popover.Body paddingX="x1">
           {history.terms.length ? <List className="community-recent-searches">
             {history.terms.map(term => <ListButtonItem key={term} title={term} aria-label={`최근 검색어 ${term} 검색`} onClick={() => {
-              onValueChange(term)
               inputRef.current?.focus()
               search(term)
             }} suffix={<Button variant="ghost" size="small" layout="iconOnly" color="fg.neutralMuted" aria-label={`최근 검색어 ${term} 삭제`} onClick={() => { inputRef.current?.focus(); history.remove(term) }}>

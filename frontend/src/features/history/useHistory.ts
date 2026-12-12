@@ -3,7 +3,7 @@ import * as z from 'zod/mini'
 import { api } from '../../shared/api/client'
 import { queryKeys } from '../../shared/api/queryKeys'
 import { AnalysisSchema } from '../analysis/schemas'
-import { latestAnalysisQuery } from '../analysis/analysisQuery'
+import { refreshAfterHistoryDeletion } from '../analysis/analysisQuery'
 import { useAuthStore } from '../auth/useAuthStore'
 
 const HistorySchema = z.array(AnalysisSchema)
@@ -11,14 +11,14 @@ const HistorySchema = z.array(AnalysisSchema)
 export function useHistory() {
   const sessionId = useAuthStore(s => s.sessionId)
   return useQuery({
-    queryKey: ['analysis-history', sessionId],
+    queryKey: queryKeys.analysis.history(sessionId),
     queryFn: ({ signal }) => api.get('/api/analysis/history', { schema: HistorySchema, signal }),
   })
 }
 export function useHistoricalAnalysis(id: string) {
   const sessionId = useAuthStore(s => s.sessionId)
   return useQuery({
-    queryKey: ['analysis-history', sessionId, id],
+    queryKey: [...queryKeys.analysis.history(sessionId), id],
     queryFn: ({ signal }) => api.get('/api/analysis/history/' + encodeURIComponent(id), { schema: AnalysisSchema, signal }),
   })
 }
@@ -27,12 +27,6 @@ export function useDeleteHistory() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => { await api.delete('/api/analysis/history/' + encodeURIComponent(id)) },
-    onSuccess: async () => {
-      client.removeQueries({ queryKey: queryKeys.analysis.run(sessionId) })
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ['analysis-history', sessionId] }),
-        client.invalidateQueries({ queryKey: latestAnalysisQuery(sessionId).queryKey, exact: true }),
-      ])
-    },
+    onSuccess: () => refreshAfterHistoryDeletion(client, sessionId),
   })
 }

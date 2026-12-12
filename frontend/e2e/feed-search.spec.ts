@@ -2,6 +2,29 @@ import { expect, test } from './test'
 import { mockPlayers, signedInPreview } from './community-fixture'
 import { samplePosts } from './community-data'
 
+test('spaced tag prefixes keep the draft, address, recent search and back navigation in sync', async ({ page }) => {
+  await signedInPreview(page)
+  await page.goto('/community?q=rock&sort=popular&filter=same')
+  await expect(page.getByRole('button', { name: '프로필', exact: true })).toBeEnabled()
+  const input = page.getByRole('searchbox', { name: '본문 또는 태그 검색' })
+  await input.fill('# #pop')
+  const request = page.waitForRequest(req => {
+    const url = new URL(req.url())
+    return url.pathname === '/api/posts' && url.searchParams.get('q') === 'pop'
+  })
+  await input.press('Enter')
+  await request
+  await expect(page).toHaveURL(url => url.searchParams.get('q') === 'pop' &&
+    url.searchParams.get('sort') === 'popular' && url.searchParams.get('filter') === 'same')
+  await expect(input).toHaveValue('pop')
+  await page.goBack()
+  await expect(input).toHaveValue('rock')
+  await input.click()
+  await page.getByRole('button', { name: '최근 검색어 pop 검색', exact: true }).click()
+  await expect(input).toHaveValue('pop')
+  await expect(page).toHaveURL(url => url.searchParams.get('q') === 'pop')
+})
+
 test('empty popular searches can change sort or clear only the query', async ({ page }) => {
   await signedInPreview(page)
   await page.setViewportSize({ width: 320, height: 740 })

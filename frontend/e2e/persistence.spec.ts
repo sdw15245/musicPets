@@ -11,6 +11,24 @@ const result = {
 
 test.beforeEach(async ({ page }) => signedInPreview(page, null))
 
+test('a deleted history record hides its cached analysis after a 404', async ({ page }) => {
+  const now = Date.now()
+  await page.clock.setFixedTime(now)
+  await page.route('**/api/analysis/history', route => route.fulfill({ json: [result] }))
+  await page.route('**/api/analysis/history/stored-result', route => route.fulfill({ json: result }))
+  await page.goto('/history/stored-result')
+  await expect(page.getByText(result.profile.comment)).toBeVisible()
+  await page.getByRole('link', { name: '분석 기록 목록' }).click()
+  await expect(page.getByRole('link', { name: /기록 자세히 보기/ })).toBeVisible()
+
+  await page.route('**/api/analysis/history/stored-result', route => route.fulfill({ status: 404, json: {} }))
+  await page.clock.setFixedTime(now + 90_000)
+  await page.goBack()
+  await expect(page.getByText('기록을 찾을 수 없어요')).toBeVisible()
+  await expect(page.getByText(result.profile.comment)).toHaveCount(0)
+  await expect(page.getByText(/에 기록한 취향이에요/)).toHaveCount(0)
+})
+
 test('saved result survives refresh and home navigation without starting analysis', async ({ page }, testInfo) => {
   let analyses = 0
   await page.route('**/api/analysis', route => { analyses++; return route.abort() })

@@ -16,21 +16,33 @@ interface Props {
   onRestart: () => void
 }
 
-export default function RecommendationsSection({ data, retry, limit, onRestart }: Props) {
-  const reconnect = isSpotifyReauthorizationRequired(retry.error)
-  const expired = retry.error instanceof ApiError && retry.error.status === 409
+function RecommendationResults({ data, retry, limit, onRestart }: Props) {
+  if (data.recommendationsPending) return <AnalysisDetailStatus id={data.id} section="recommendations" />
+  if (data.recommendedArtists.length) return <ArtistRecommendations artists={data.recommendedArtists} />
+
+  if (retry.error instanceof ApiError && retry.error.status === 409) {
+    return <div className="reco-empty">
+      {!limit && <p className="reco-empty-title">새로 분석하면 아티스트를 다시 찾을 수 있어요.</p>}
+      <Button variant="neutralWeak" onClick={onRestart}>음악 취향 새로 분석하기</Button>
+    </div>
+  }
+
+  const message = data.recommendationsAvailable ? '아직 추천할 아티스트를 찾지 못했어요.' : '추천 아티스트를 불러오지 못했어요.'
+  return <div className="reco-empty">
+    {!limit && <p className="reco-empty-title">{message}</p>}
+    <Button variant="neutralWeak" size="medium" loading={retry.isPending}
+      disabled={retry.isPending || limit?.blocked} onClick={() => retry.mutate(data.id)}>아티스트 다시 찾기</Button>
+    {retry.isError && !limit && <ErrorNotice>잠시 후 다시 시도해주세요.</ErrorNotice>}
+  </div>
+}
+
+export default function RecommendationsSection(props: Props) {
+  const reconnect = isSpotifyReauthorizationRequired(props.retry.error)
   return <section className="test-card result-recommendations" aria-labelledby="recommended-artists-title">
     <h2 className="wf-h3" id="recommended-artists-title">이 아티스트도 들어보세요</h2>
     {reconnect ? <SpotifyReconnectNotice /> : <>
-      {limit && <RequestLimitNotice limit={limit} />}
-      {data.recommendationsPending ? <AnalysisDetailStatus id={data.id} section="recommendations" /> :
-        data.recommendedArtists.length > 0 ? <ArtistRecommendations artists={data.recommendedArtists} /> :
-        <div className="reco-empty">
-          {!limit && <p className="reco-empty-title">{expired ? '새로 분석하면 아티스트를 다시 찾을 수 있어요.' : data.recommendationsAvailable ? '아직 추천할 아티스트를 찾지 못했어요.' : '추천 아티스트를 불러오지 못했어요.'}</p>}
-          {expired ? <Button variant="neutralWeak" onClick={onRestart}>음악 취향 새로 분석하기</Button> :
-            <Button variant="neutralWeak" size="medium" loading={retry.isPending} disabled={retry.isPending || limit?.blocked} onClick={() => retry.mutate(data.id)}>아티스트 다시 찾기</Button>}
-          {retry.isError && !expired && !limit && <ErrorNotice>잠시 후 다시 시도해주세요.</ErrorNotice>}
-        </div>}
+      {props.limit && <RequestLimitNotice limit={props.limit} />}
+      <RecommendationResults {...props} />
     </>}
   </section>
 }

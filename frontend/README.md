@@ -12,6 +12,7 @@ MusicPets의 로그인·음악 분석·결과 공유·추천 아티스트·커�
 - HTTP 요청은 `src/shared/api/http.ts`의 fetch 클라이언트를 쓴다. 일반 API는 `client.ts`의 `api`(Bearer 토큰, 401 시 한 번 refresh 후 재시도, 세션이 바뀐 응답은 버림), 쿠키가 필요한 세션 요청은 `session.ts`만 보낸다.
 - `api`에 `schema` 옵션을 넘기면 응답을 그 스키마로 파싱한 값을 돌려주고, 넘기지 않으면(삭제·읽음 처리처럼 본문이 필요 없는 요청) 아무것도 돌려주지 않는다. 모든 실패(HTTP·네트워크·스키마 불일치·세션 변경)는 `ApiError`로 바꿔 던진다. 훅에서 따로 try/catch로 `normalizeError`를 감싸지 않는다. 페이지 응답(`items`·`page`·`hasMore`)은 `pagination.ts`의 `pageSchema`와 `nextPage`를 쓴다.
 - 공개 글과 댓글은 조회자에 따라 `own`과 `liked`가 달라져 캐시를 구분한다. 토큰이 없으면 게스트로 읽고, 유효하지 않은 Bearer 토큰에 대한 401은 일반 API와 같은 갱신 절차를 거친다.
+- 게시글과 분석 기록 상세를 다시 조회해 404를 받으면 캐시에 이전 응답이 남아 있어도 본문과 관련 버튼을 숨긴다. 일시적인 조회 오류에는 이전 내용을 유지한다.
 - 피드와 글 상세는 `usePostLike`로 같은 글의 공감 중복 요청을 막는다. 저장 응답의 `likes`와 `liked`를 현재 조회자의 목록·상세에 바로 반영하고 인기순만 다시 조회한다. 공감 저장 실패는 해당 글에, 인기순 조회 실패는 목록에 표시한다.
 - 알림의 `comment`는 첫 댓글 조회의 `focus`로 보낸다. 답글과 수정은 해당 대화를 다시 읽는다. 새 원댓글 등록에 성공하면 `?comments=1`로 주소를 교체하고 최신 목록에서 작성한 댓글을 표시한다.
 - 이름 저장과 새 분석 완료 시 `src/features/profile/profileCache.ts`가 내 프로필과 글·댓글 캐시를 갱신한다. 같은 펫·다른 펫 필터는 링크의 `pet`을 우선하고, 없으면 내 분석 펫을 쓴다. 비교 기준 펫은 API 요청과 캐시 키에 똑같이 들어간다.
@@ -27,6 +28,7 @@ MusicPets의 로그인·음악 분석·결과 공유·추천 아티스트·커�
 - `src/features/analysis/analysisQuery.ts`는 세션과 `/analyze` 방문 키로 새 분석 실행을 구분한다. 저장된 최신 결과는 세션별로 관리한다. 해설·추천 요청은 전체 분석 결과를 반환한다. 현재 분석 ID와 다르거나 완료된 항목을 대기 상태로 되돌리는 응답은 무시하며, 이때 기록도 다시 요청하지 않는다.
 - `src/features/analysis/analysisNotices.ts`는 최신 결과와 기록의 `notices`를 유형별로 나눈다. `POPULARITY`는 대중성 영역에, 나머지는 개요에 표시한다. 이전 서버가 `warnings`만 보낼 때는 기존 문구로 분류한다. 백엔드는 과거 저장 기록을 읽을 때 유형을 복원하며 이전 프론트용 `warnings`도 함께 보낸다.
 - `src/features/analysis/genreComparison.ts`: 결과와 취향 비교에서 장르 비중을 소수점 한 자리까지 반올림한 뒤 표시값끼리 빼서 증감(%p)을 계산한다. 결과는 비중순, 취향 비교는 변화량의 절댓값순으로 표시한다.
+- `src/features/analysis/topGenres.ts`의 `topGenres`는 비중이 양수인 장르를 내림차순으로 고르고 동률이면 입력 순서를 유지한다. 분석 기록 요약과 펫 매칭 근거는 상위 2개, 홈 미리보기와 공유 이미지는 3개, 장르 분석은 5개까지 사용한다.
 - `src/seed-design/ui/`: SEED CLI(`npx @seed-design/cli@latest add <id>`)로 받은 스니펫. 다시 설치할 때는 `ui/snackbar`의 데스크톱 너비 등 로컬 변경을 먼저 비교해 보존한다. `eslint.config.js`는 이 폴더에서만 빈 인터페이스·Fast Refresh 규칙을 끈다. 호환 여부는 `npx @seed-design/cli@latest compat`으로 확인한다. `ui/select`가 개발용 경고에 쓰는 `process.env.NODE_ENV`는 Vite가 개발·빌드 모두에서 값으로 바꾸므로, 브라우저 코드에 Node 타입을 넣지 않고 `src/seed-design/snippet-env.d.ts`에서 그 타입만 선언한다.
 - `src/styles/reset.css`: 브라우저 초기화(Tailwind v4 preflight에서 가져옴)와 화면 낭독 전용 `.sr-only`. cascade layer(`base`, `utilities`) 안에 있어 SEED와 제품 스타일이 항상 이긴다.
 - `src/styles/base.css`: `reset.css`를 불러오고, 공통 레이아웃·공통 텍스트 스타일을 둔다.

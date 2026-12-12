@@ -35,6 +35,8 @@ public class RecommendationService {
 
     public record RecommendedArtist(String name, String uri, String imageUrl, List<String> basedOn) {}
     private record ArtistSeed(String name, int count) {}
+    private record ListeningHistory(List<ArtistSeed> seeds, Set<String> knownNames, Set<String> knownIds) {}
+
     private static final class ArtistCandidate<T> {
         final T artist;
         final Map<String, Double> scoresBySeed = new LinkedHashMap<>();
@@ -51,7 +53,8 @@ public class RecommendationService {
         }
     }
 
-    public List<RecommendedArtist> recommendArtists(Long userId, List<TopTrack> tracks) {
+    // 기준 아티스트는 상위 다섯 명만 뽑지만, 이미 들은 아티스트는 모두 추천에서 제외한다.
+    private static ListeningHistory summarize(List<TopTrack> tracks) {
         Map<String, ArtistSeed> counts = new LinkedHashMap<>();
         Set<String> knownNames = new HashSet<>();
         Set<String> knownIds = new HashSet<>();
@@ -72,6 +75,12 @@ public class RecommendationService {
             }
         }
         var seeds = counts.values().stream().sorted(Comparator.comparingInt(ArtistSeed::count).reversed()).limit(5).toList();
+        return new ListeningHistory(seeds, knownNames, knownIds);
+    }
+
+    public List<RecommendedArtist> recommendArtists(Long userId, List<TopTrack> tracks) {
+        ListeningHistory history = summarize(tracks);
+        var seeds = history.seeds();
         Map<String, ArtistCandidate<String>> candidates = new LinkedHashMap<>();
         int similarCount = 0;
         int failedSeeds = 0;
@@ -90,28 +99,32 @@ public class RecommendationService {
             for (var similar : similarArtists) {
                 similarCount++;
                 String nameKey = ArtistNames.key(similar.name());
-                if (knownNames.contains(nameKey) || !Double.isFinite(similar.match()) || similar.match() <= 0) continue;
+                if (history.knownNames().contains(nameKey) || !Double.isFinite(similar.match()) || similar.match() <= 0) continue;
                 candidates.computeIfAbsent(nameKey, k -> new ArtistCandidate<>(similar.name().trim()))
                         .recordMatch(seed.name(), similar.match());
             }
         }
         if (seedFailure != null && failedSeeds == seeds.size()) throw seedFailure;
-        var result = resolveSpotifyArtists(userId, candidates.values(), knownNames, knownIds);
-        String outcome = !result.isEmpty() ? "ready" : seeds.isEmpty() ? "no_seeds"
-                : similarCount == 0 ? "no_similar_artists" : candidates.isEmpty() ? "only_known_artists" : "no_spotify_match";
+        var result = resolveSpotifyArtists(userId, candidates.values(), history);
+        String outcome;
+        if (!result.isEmpty()) outcome = "ready";
+        else if (seeds.isEmpty()) outcome = "no_seeds";
+        else if (similarCount == 0) outcome = "no_similar_artists";
+        else if (candidates.isEmpty()) outcome = "only_known_artists";
+        else outcome = "no_spotify_match";
         log.info("artist_recommendation_summary seeds={} failed_seeds={} similar_artists={} candidates={} results={} outcome={}",
                 seeds.size(), failedSeeds, similarCount, candidates.size(), result.size(), outcome);
         return result;
     }
 
     private List<RecommendedArtist> resolveSpotifyArtists(Long userId, Collection<ArtistCandidate<String>> candidates,
-                                                         Set<String> knownNames, Set<String> knownIds) {
+                                                         ListeningHistory history) {
         Map<String, ArtistCandidate<ArtistHit>> resolved = new LinkedHashMap<>();
         for (var candidate : topCandidates(candidates, 15).toList()) {
             checkInterrupted();
             var hit = spotify.searchArtist(userId, candidate.artist);
-            if (hit == null || hit.id() == null || hit.uri() == null || knownIds.contains(hit.id())
-                    || knownNames.contains(ArtistNames.key(hit.name()))) continue;
+            if (hit == null || hit.id() == null || hit.uri() == null || history.knownIds().contains(hit.id())
+                    || history.knownNames().contains(ArtistNames.key(hit.name()))) continue;
             var combined = resolved.computeIfAbsent(hit.id(), id -> new ArtistCandidate<>(hit));
             candidate.scoresBySeed.forEach(combined::recordMatch);
         }

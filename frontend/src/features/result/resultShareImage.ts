@@ -1,6 +1,7 @@
 import type { AnalysisResult } from '../analysis/schemas'
 import { analysisPeriodLabel } from '../analysis/analysisPeriod'
 import { genreLabel } from '../analysis/genreLabels'
+import { topGenres } from '../analysis/topGenres'
 import { resolveCharacter } from '../../shared/characters'
 
 /** Render only the shareable summary, without account details or private result URLs. */
@@ -102,7 +103,7 @@ export async function createResultShareImage(data: AnalysisResult): Promise<File
 
   ctx.fillStyle = color('bg-layer-default')
   ctx.fillRect(0, stageHeight, canvas.width, canvas.height - stageHeight)
-  const genres = Object.entries(data.genres.vector).filter(([, ratio]) => ratio > 0).sort((a, b) => b[1] - a[1]).slice(0, 3)
+  const genres = topGenres(data.genres.vector, 3)
   const gap = 38
   const cellWidth = (textWidth - 2 * gap) / 3
   genres.forEach(([genre, ratio], index) => {

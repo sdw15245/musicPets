@@ -5,6 +5,7 @@ import Button from './ui/Button'
 import { characters } from '../characters'
 import type { AnalysisResult } from '../../features/analysis/schemas'
 import { genreLabel } from '../../features/analysis/genreLabels'
+import { topGenres } from '../../features/analysis/topGenres'
 import { reducedMotionQuery } from '../motion'
 
 function subscribeToAutoplayEnvironment(onChange: () => void) {
@@ -50,7 +51,7 @@ export default function TastePreview({ analysis, mobile, onShow }: TastePreviewP
   // Previews read like a small result card: the pet on its own stage and its three biggest genres.
   const catalogPet = characters.find(item => item.slug === pet?.slug)
   const vector: Record<string, number> = analysis ? analysis.genres.vector : example.vector
-  const genres = Object.entries(vector).filter(([, value]) => value > 0).sort(([, a], [, b]) => b - a).slice(0, 3)
+  const genres = topGenres(vector, 3)
   const shownPet = pet?.slug ?? null
   const shownGenres = pet ? genres.map(([genre]) => genre).join(',') : ''
 

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { Accordion } from '@seed-design/react'
 import { IconChevronDownLine } from '@karrotmarket/react-monochrome-icon'
 import { genreLabel } from '../analysis/genreLabels'
+import { topGenres } from '../analysis/topGenres'
 import { Link } from 'react-router-dom'
 import { useRevealOnView } from '../../shared/useRevealOnView'
 import { compareGenreShares, genreDifferenceLabel, genreTrend } from '../analysis/genreComparison'
@@ -28,7 +29,7 @@ export default function GenreExplorer({ vector, trackCount, animate = false, pre
   vector: Record<string, number>; trackCount: number; animate?: boolean; previous?: AnalysisResult; differentPeriod?: boolean
 }) {
   const { sectionRef, revealed } = useRevealOnView(animate)
-  const genres = Object.entries(vector).filter(([, value]) => value > 0).sort((a, b) => b[1] - a[1]).slice(0, 5)
+  const genres = topGenres(vector, 5)
   const [firstGenre, firstRatio] = genres[0] ?? []
   return <section ref={sectionRef} className="genre-explorer" data-animate={animate} data-revealed={revealed} aria-label="청취 기록의 장르 분석">
     <h2>어떤 음악을 들었을까요?</h2><p className="wf-sub">분석한 {trackCount}곡에서 발견한 장르 비중이에요.</p>

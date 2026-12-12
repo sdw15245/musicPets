@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ResponsiveDialog, AlertDialog, Field, TextField, Portal, ResponsivePair, Chip, Icon } from '@seed-design/react'
 import Button from '../../shared/components/ui/Button'
 import TrackArtwork from './TrackArtwork'
@@ -6,6 +6,7 @@ import SpotifyLogo from '../../shared/components/SpotifyLogo'
 import { spotifyUrl, spotifyTrackId } from '../../shared/spotify'
 import { type CommunityTrack, type Pet } from './model'
 import TrackSearch from './TrackSearch'
+import { usePostTags } from './usePostTags'
 import { normalizeError, isSpotifyReauthorizationRequired } from '../../shared/api/error'
 import SpotifyReconnectNotice from '../auth/SpotifyReconnectNotice'
 import RequestLimitNotice from '../../shared/components/ui/RequestLimitNotice'
@@ -24,38 +25,71 @@ interface ShareComposerProps {
   onPublish: (track: CommunityTrack, caption: string, tags: string[]) => Promise<void>
 }
 
+function PostTagsField({ tags, submitting }: { tags: ReturnType<typeof usePostTags>; submitting: boolean }) {
+  const { inputRef } = tags
+  const [composing, setComposing] = useState(false)
+  const listRef = useRef<HTMLDivElement>(null)
+
+  function addTag() {
+    if (composing || submitting || !tags.add()) return
+    requestAnimationFrame(() => listRef.current?.scrollIntoView({ block: 'nearest' }))
+  }
+
+  return <Field.Root invalid={!!tags.error}>
+    <Field.Header><Field.Label>태그</Field.Label></Field.Header>
+    <div className="share-tag-entry">
+      <TextField.Root value={tags.input} onValueChange={tags.changeInput}>
+        <TextField.Input ref={inputRef} placeholder="예: 밤산책" maxLength={30} autoComplete="off" onKeyDown={event => {
+          if (event.key !== 'Enter') return
+          event.preventDefault()
+          if (event.nativeEvent.isComposing || event.keyCode === 229) return
+          addTag()
+        }} onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)} />
+      </TextField.Root>
+      <Button type="button" disabled={!tags.input.trim() || composing || submitting}
+        onClick={() => { addTag(); inputRef.current?.focus() }}>추가</Button>
+    </div>
+    <Field.Footer>
+      {tags.error ? <Field.ErrorMessage>{tags.error}</Field.ErrorMessage> : <Field.Description>선택 · {tags.values.length}/5개</Field.Description>}
+    </Field.Footer>
+    <div ref={listRef} className="share-tags" aria-label="추가한 태그">
+      {tags.values.map(value => <Chip.Button key={value} type="button" size="small" variant="outlineWeak" aria-label={`#${value} 삭제`} onClick={() => tags.remove(value)}>
+        <Chip.Label>#{value}</Chip.Label><Chip.SuffixIcon><Icon svg={<IconXmarkLine />} /></Chip.SuffixIcon>
+      </Chip.Button>)}
+    </div>
+  </Field.Root>
+}
+
 function ShareComposer({ open, initialPost, authorName, pet, onClose, onPublish, onExitComplete }: ShareComposerProps) {
   const [track, setTrack] = useState<CommunityTrack | undefined>(initialPost?.track)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
   const limit = useRequestLimit([submitError])
   const [caption, setCaption] = useState(initialPost?.caption ?? '')
-  const [tags, setTags] = useState<string[]>(initialPost?.tags ?? [])
-  const [tagInput, setTagInput] = useState('')
-  const [tagError, setTagError] = useState('')
-  const [composingTag, setComposingTag] = useState(false)
-  const tagInputRef = useRef<HTMLInputElement>(null)
-  const tagListRef = useRef<HTMLDivElement>(null)
+  const tags = usePostTags(initialPost?.tags)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
-  const dirty = initialPost ? track !== initialPost.track || caption !== initialPost.caption || tagInput.length > 0
-    || JSON.stringify(tags) !== JSON.stringify(initialPost.tags)
-    : !!(track || caption || tags.length || tagInput)
-  const addTag = () => {
-    if (composingTag || submitting) return
-    const value = tagInput.trim().replace(/^#+/, '')
-    if (!value) { setTagInput(''); setTagError(''); return }
-    if (/\s|#/.test(value)) { setTagError('태그는 공백이나 # 없이 입력해주세요.'); return }
-    if (tags.includes(value)) { setTagInput(''); setTagError(''); return }
-    if (tags.length >= 5) { setTagError('태그는 최대 5개까지 추가할 수 있어요.'); return }
-    setTags([...tags, value])
-    setTagInput('')
-    setTagError('')
-    requestAnimationFrame(() => tagListRef.current?.scrollIntoView({ block: 'nearest' }))
+  const dirty = tags.dirty || track !== initialPost?.track || caption !== (initialPost?.caption ?? '')
+  const ready = !!track && !!spotifyTrackId(track.uri) && !!caption.trim()
+  const blocked = submitting || limit?.blocked
+
+  async function publish(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (blocked || !tags.validate() || !ready) return
+    setSubmitting(true)
+    setSubmitError(null)
+    try {
+      await onPublish(track, caption.trim(), tags.values)
+    } catch (error) {
+      setSubmitError(normalizeError(error))
+    } finally {
+      setSubmitting(false)
+    }
   }
+
   const requestOpenChange = (next: boolean) => {
-    if (submitting) return
-    if (!next && dirty) setConfirmDiscard(true)
-    else if (!next) onClose()
+    if (submitting || next) return
+    if (dirty) setConfirmDiscard(true)
+    else onClose()
   }
 
   useEffect(() => {
@@ -83,16 +117,7 @@ function ShareComposer({ open, initialPost, authorName, pet, onClose, onPublish,
             <ResponsiveDialog.Description>음악을 고르고, 나누고 싶은 이야기를 남겨주세요.</ResponsiveDialog.Description>
           </ResponsiveDialog.Header>
           <ResponsiveDialog.Body className="share-dialog-body">
-            <form id="share-form" className="share-form" onSubmit={async (event) => {
-              event.preventDefault()
-              if (submitting || limit?.blocked) return
-              if (tagInput.trim()) { setTagError('입력 중인 태그를 추가하거나 지워주세요.'); tagInputRef.current?.focus(); return }
-              if (!track || !spotifyTrackId(track.uri) || !caption.trim()) return
-              setSubmitting(true); setSubmitError(null)
-              try { await onPublish(track, caption.trim(), tags) }
-              catch (error) { setSubmitError(normalizeError(error)) }
-              finally { setSubmitting(false) }
-            }}>
+            <form id="share-form" className="share-form" onSubmit={publish}>
               <section className="share-section" aria-label="음악 선택" inert={submitting}>
                 <h3>나누고 싶은 음악</h3>
                 {track ? <div className="share-selected">
@@ -111,29 +136,7 @@ function ShareComposer({ open, initialPost, authorName, pet, onClose, onPublish,
                   </TextField.Root>
                   <Field.Footer><Field.Description>곡을 고르고 이야기를 쓰면 공유할 수 있어요.</Field.Description><Field.CharacterCount current={caption.length} max={280} /></Field.Footer>
                 </Field.Root>
-                <Field.Root invalid={!!tagError}>
-                  <Field.Header><Field.Label>태그</Field.Label></Field.Header>
-                  <div className="share-tag-entry">
-                  <TextField.Root value={tagInput} onValueChange={value => { setTagInput(value); setTagError('') }}>
-                    <TextField.Input ref={tagInputRef} placeholder="예: 밤산책" maxLength={30} autoComplete="off" onKeyDown={event => {
-                      if (event.key !== 'Enter') return
-                      event.preventDefault()
-                      if (event.nativeEvent.isComposing || event.keyCode === 229) return
-                      addTag()
-                    }} onCompositionStart={() => setComposingTag(true)} onCompositionEnd={() => setComposingTag(false)} />
-                  </TextField.Root>
-                  <Button type="button" disabled={!tagInput.trim() || composingTag || submitting}
-                    onClick={() => { addTag(); tagInputRef.current?.focus() }}>추가</Button>
-                  </div>
-                  <Field.Footer>
-                    {tagError ? <Field.ErrorMessage>{tagError}</Field.ErrorMessage> : <Field.Description>선택 · {tags.length}/5개</Field.Description>}
-                  </Field.Footer>
-                  <div ref={tagListRef} className="share-tags" aria-label="추가한 태그">
-                    {tags.map(value => <Chip.Button key={value} type="button" size="small" variant="outlineWeak" aria-label={`#${value} 삭제`} onClick={() => { setTags(tags.filter(tag => tag !== value)); setTagError('') }}>
-                      <Chip.Label>#{value}</Chip.Label><Chip.SuffixIcon><Icon svg={<IconXmarkLine />} /></Chip.SuffixIcon>
-                    </Chip.Button>)}
-                  </div>
-                </Field.Root>
+                <PostTagsField tags={tags} submitting={submitting} />
               </section>
             </form>
             {limit ? <RequestLimitNotice limit={limit} /> : isSpotifyReauthorizationRequired(submitError)
@@ -149,7 +152,7 @@ function ShareComposer({ open, initialPost, authorName, pet, onClose, onPublish,
               </div>
               <ResponsivePair gap="x2" className="share-dialog-actions">
                 <ResponsiveDialog.Action asChild><Button type="button" disabled={submitting}>닫기</Button></ResponsiveDialog.Action>
-                <Button form="share-form" type="submit" variant="brandSolid" loading={submitting} disabled={!track || !spotifyTrackId(track.uri) || !caption.trim() || submitting || limit?.blocked}>{initialPost ? '수정 완료' : '공유하기'}</Button>
+                <Button form="share-form" type="submit" variant="brandSolid" loading={submitting} disabled={!ready || blocked}>{initialPost ? '수정 완료' : '공유하기'}</Button>
               </ResponsivePair>
             </div>
           </ResponsiveDialog.Footer>

@@ -26,7 +26,7 @@ export default function PostDetailPage() {
   const mutations = usePostMutations()
   const query = usePost(id)
   const missing = !/^\d+$/.test(id) || (query.error instanceof ApiError && query.error.status === 404)
-  const post = query.data
+  const post = missing ? undefined : query.data
   const [loginOpen, setLoginOpen] = useState(false)
   const login = () => setLoginOpen(true)
   // A post's own page is where the conversation is, so its comments start open (a shared link lands on them too).

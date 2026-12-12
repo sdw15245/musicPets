@@ -18,8 +18,8 @@ import ArtistRecommendations from '../result/ArtistRecommendations'
 export default function HistoryDetailPage() {
   const { id = '' } = useParams()
   const query = useHistoricalAnalysis(id)
-  const result = query.data
   const missing = query.error instanceof ApiError && query.error.status === 404
+  const result = missing ? undefined : query.data
   return <PersonalLayout taste title="지난 분석 결과" description={result ? analysisDate(result.analyzedAt) + '에 기록한 취향이에요.' : '그날의 음악 취향을 다시 만나보세요.'}>
     <Button asChild size="small" variant="ghost" className="personal-back-link"><Link to="/history"><IconChevronLeftLine size={16} aria-hidden="true" />분석 기록 목록</Link></Button>
     {query.isPending && <MusicListSkeleton label="분석 결과를 불러오고 있어요." />}

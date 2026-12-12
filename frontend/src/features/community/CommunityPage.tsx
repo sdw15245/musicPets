@@ -1,13 +1,12 @@
 import MusicListSkeleton from '../../shared/components/ui/MusicListSkeleton'
 import RequestErrorNotice from '../../shared/components/ui/RequestErrorNotice'
 import { useSuccessNotice } from '../../shared/components/ui/useSuccessNotice'
-import { RadioChipGroup, RadioChip, RadioChipLabel } from '../../shared/components/ui/RadioChip'
 import Button from '../../shared/components/ui/Button'
 import { FloatingActionButton, Snackbar } from '@seed-design/react'
 import { useMobileViewport } from '../../shared/useMobileViewport'
 import { IconPlusLine } from '@karrotmarket/react-monochrome-icon'
-import { ResultSection } from 'seed-design/ui/result-section'
-import { SegmentedControl, SegmentedControlItem } from 'seed-design/ui/segmented-control'
+import EmptyFeed from './EmptyFeed'
+import FeedPetFilter from './FeedPetFilter'
 import FeedSortMenu from './FeedSortMenu'
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -18,12 +17,31 @@ import CommunityIcon from './CommunityIcon'
 import CommunitySearch from './CommunitySearch'
 import PostCard from './PostCard'
 import ShareComposer from './ShareComposer'
-import { getPet, type CommunityTrack, type CommunityPost } from './model'
+import { getPet, type CommunityTrack, type CommunityPost, type Pet } from './model'
 import { usePosts, usePostMutations } from './usePosts'
 import { useFeedToolbar } from './useFeedToolbar'
 import { useFeedParams, type PetFilter } from './useFeedParams'
 import CommunityFrame from './CommunityFrame'
 import CommunityLoginDialog from './CommunityLoginDialog'
+
+function CommunitySidebar({ pet, hasAnalysis }: { pet?: Pet; hasAnalysis: boolean }) {
+  return <aside className="community-sidebar" data-personal-pet={pet ? '' : undefined} aria-label="음악 취향 안내">
+    <section className="community-petcard">
+      {pet ? <>
+        <div className="community-petportrait" style={{ backgroundColor: pet.color }}><img src={pet.thumbUrl} alt={pet.name} /></div>
+        <span className="community-petcontext">나의 음악 펫</span>
+        <h2>{pet.name}</h2>
+      </> : <>
+        <div className="community-unmatched"><CommunityIcon name="sparkles" /></div>
+        <h2>내 음악 펫은?</h2>
+        <p>분석을 통해 나와 닮은<br />음악 취향을 만나보세요.</p>
+      </>}
+      <Link to={hasAnalysis ? '/result' : '/analyze'} className="community-petlink">
+        {hasAnalysis ? '내 취향 보기' : '내 음악 취향 분석하기'}<CommunityIcon name="arrow" />
+      </Link>
+    </section>
+  </aside>
+}
 
 interface ContentProps {
   profile: ReturnType<typeof useProfile>
@@ -41,7 +59,8 @@ function CommunityContent({ profile }: ContentProps) {
   const composerTriggerRef = useRef<HTMLButtonElement>(null)
   const params = useFeedParams({ canFilter, owner: signedIn ? profile.owner : null })
   const { requestedPet, filter, sort, query, view, search, setSort } = params
-  const samePetLabel = requestedPet ? `${requestedPet.name}의 음악` : '나와 같은 펫'
+  // 이전에 로그인한 탭만 세션 복원을 기다린다. 그 외에는 배너가 뒤늦게 피드를 밀어내지 않게 한다.
+  const showAnalysisBanner = view === 'discover' && !pet && !analysis && !analysisFailed && (!analysisPending || member !== true)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [composer, setComposer] = useState<{ key: number, open: boolean, post?: CommunityPost } | null>(null)
   const [loginOpen, setLoginOpen] = useState(false)
@@ -83,18 +102,18 @@ function CommunityContent({ profile }: ContentProps) {
   const closeComposer = () => {
     // Keep the controlled root mounted so SEED can finish exit and restore focus.
     setComposer(current => current && { ...current, open: false })
-    // 전달받은 초안은 소비한 뒤 지워 뒤로 가기로 작성창이 다시 열리지 않게 한다.
   }
 
   const publish = async (track: CommunityTrack, caption: string, tags: string[]) => {
     if (!signedIn) { setLoginOpen(true); return }
     await save.mutateAsync({ id: composer?.post?.id, trackUri: track.uri, caption, tags })
     closeComposer()
-    if (!composer?.post) {
+    if (composer?.post) {
+      setFilter('all')
+    } else {
       navigate('/community', { replace: true, state: null })
       window.scrollTo({ top: 0, behavior: 'instant' })
     }
-    if (composer?.post) setFilter('all')
     notifySuccess(composer?.post ? '글을 수정했어요' : '오늘의 한 곡을 공유했어요')
   }
 
@@ -106,12 +125,7 @@ function CommunityContent({ profile }: ContentProps) {
   }
 
   return (
-    <CommunityFrame view={view} sidebar={
-        <aside className="community-sidebar" data-personal-pet={pet ? '' : undefined} aria-label="음악 취향 안내">
-          <section className="community-petcard">{pet ? <><div className="community-petportrait" style={{ backgroundColor: pet.color }}><img src={pet.thumbUrl} alt={pet.name} /></div><span className="community-petcontext">나의 음악 펫</span><h2>{pet.name}</h2></> : <><div className="community-unmatched"><CommunityIcon name="sparkles" /></div><h2>내 음악 펫은?</h2><p>분석을 통해 나와 닮은<br />음악 취향을 만나보세요.</p></>}
-            <Link to={analysis ? '/result' : '/analyze'} className="community-petlink">{analysis ? '내 취향 보기' : '내 음악 취향 분석하기'}<CommunityIcon name="arrow" /></Link>
-          </section>
-        </aside>} overlays={<>
+    <CommunityFrame view={view} sidebar={<CommunitySidebar pet={pet} hasAnalysis={!!analysis} />} overlays={<>
       {mobileFeed && <Snackbar.AvoidOverlap><div className="community-compose-fab">
         <FloatingActionButton.Root {...composerProps} extended>
           <FloatingActionButton.Icon svg={<IconPlusLine />} /><FloatingActionButton.Label>한 곡 올리기</FloatingActionButton.Label>
@@ -120,65 +134,36 @@ function CommunityContent({ profile }: ContentProps) {
       {composer && <ShareComposer key={composer.key} open={composer.open} initialPost={composer.post} authorName={profile.name} pet={getPet(profile.avatarSlug)} onClose={closeComposer} onPublish={publish} onExitComplete={() => composerTriggerRef.current?.focus()} />}
       <CommunityLoginDialog open={loginOpen} onOpenChange={setLoginOpen} />
     </>}>
-          {/* The sidebar card is hidden on phones; keep the way into analysis visible there. */}
-          {/* Unless the tab was signed in, show it at once instead of late, where it pushed the feed down. */}
-          {view === 'discover' && !pet && !analysis && !analysisFailed && (!analysisPending || member !== true) && <Link className="community-analyze-banner" to="/analyze">
-            <span className="community-analyze-icon" aria-hidden="true"><CommunityIcon name="sparkles" /></span>
-            <span className="community-analyze-copy"><strong>내 음악 펫은?</strong><span>청취 기록으로 나와 닮은 펫을 찾아보세요.</span></span>
-            <span className="community-analyze-action">분석하기<CommunityIcon name="arrow" /></span>
-          </Link>}
-          <div ref={filtersStart} aria-hidden="true" />
-          <div className="community-filterbar" ref={toolbarRef}>{canFilter ? mobileFeed
-            // The filter narrows the same feed in place, so phones use a SEED Segmented Control (Tabs are for moving
-            // between pages); wider screens keep chips, SEED's other filter control.
-            ? <SegmentedControl className="community-filter-segments" aria-label="취향 필터" value={filter} onValueChange={(value) => setFilter(value as PetFilter)}>
-              <SegmentedControlItem value="all" inputProps={{ 'aria-label': '전체 음악' }}>전체</SegmentedControlItem>
-              <SegmentedControlItem value="same" inputProps={{ 'aria-label': samePetLabel }}>{requestedPet?.name ?? '같은 펫'}</SegmentedControlItem>
-              <SegmentedControlItem value="other">다른 펫</SegmentedControlItem>
-            </SegmentedControl>
-            : <RadioChipGroup className="community-feed-filters" aria-label="취향 필터" value={filter} onValueChange={(value) => setFilter(value as PetFilter)}>
-              <RadioChip variant="outlineWeak" value="all"><RadioChipLabel>전체 음악</RadioChipLabel></RadioChip>
-              <RadioChip variant="outlineWeak" value="same"><RadioChipLabel>{samePetLabel}</RadioChipLabel></RadioChip>
-              <RadioChip variant="outlineWeak" value="other"><RadioChipLabel>다른 펫</RadioChipLabel></RadioChip>
-            </RadioChipGroup> : (signedIn || !mobileFeed) && <p className="community-feed-filters community-filter-locked">{signedIn ? '음악 취향을 분석하면 펫별로 음악을 둘러볼 수 있어요.' : '로그인하고 분석하면 펫별로 음악을 둘러볼 수 있어요.'}</p>}
-            <FeedSortMenu value={sort} onChange={setSort} />
-            <CommunitySearch inputRef={searchInputRef} {...search} />
-            {!mobileFeed && <Button {...composerProps} className="community-compose-tool" variant="brandSolid">한 곡 올리기</Button>}
-
-          </div>
-          {query && <div className={empty && sort === 'popular' ? 'sr-only' : 'community-search-summary'} role="status">
-            <span>‘{query}’ 검색 결과{empty && ' 0건'}</span>
-            {!empty && <Button size="small" variant="ghost" onClick={clearSearch}>검색 초기화</Button>}
-          </div>}
-          {filter !== 'all' && requestedPet && <p className="community-filterhint">{filter === 'same' ? `${requestedPet.name}와 같은 펫을 가진 사람들의 음악이에요.` : `${requestedPet.name}와 다른 펫의 음악을 만나보세요.`}</p>}
-          {feed.isPending && <MusicListSkeleton label="음악을 불러오고 있어요." />}
-          {feed.isError && <RequestErrorNotice error={feed.error} retry={feed}>글 목록을 불러오지 못했어요.</RequestErrorNotice>}
-          <div className="community-posts">
-            {posts.map((post) => <PostCard key={post.id} post={post} linkCaption={mobileFeed} placeholder={feed.isPlaceholderData}
-              onRequireLogin={() => setLoginOpen(true)}
-              onEdit={() => { if (post.own) setComposer(current => ({ key: (current?.key ?? 0) + 1, open: true, post })) }}
-              deleting={remove.isPending && remove.variables === post.id}
-              onDelete={() => deletePost(post.id)} />)}
-            {empty && query && <ResultSection
-              size="medium" className="community-empty-search" asset={<CommunityIcon name="search" />}
-              title={sort === 'popular' ? `‘${query}’에 대한 인기순 검색 결과가 없어요` : '검색 결과가 없어요'}
-              description={sort === 'popular' ? '인기순에는 최근 7일 안에 올라와 공감을 받은 글만 보여요.' : '다른 단어로 검색하거나 검색어를 지워보세요.'}
-              primaryActionProps={{ children: '검색어 지우기', variant: 'brandSolid', onClick: clearSearch }}
-              secondaryActionProps={sort === 'popular' ? { children: '최신순으로 보기', onClick: () => setSort('latest') } : undefined}
-            />}
-            {empty && !query && (sort === 'popular' ? <ResultSection
-              size="medium" asset={<CommunityIcon name="music" />}
-              title="지금 보여줄 인기글이 없어요"
-              description="최근 7일 안에 올라와 공감을 받은 글이 여기에 표시돼요."
-              actions={<Button onClick={() => setSort('latest')}>최신 글 보기</Button>} /> : <ResultSection
-              size="medium"
-              asset={<CommunityIcon name="music" />}
-              title={filter !== 'all' ? '이 취향의 공유곡이 아직 없어요' : view === 'mine' ? '아직 공유한 음악이 없어요' : '첫 번째 음악을 들려주세요'}
-              description={filter !== 'all' ? '다른 취향의 음악도 둘러보세요.' : '좋아하는 곡과 짧은 이야기를 남겨보세요.'}
-              actions={filter !== 'all' ? <Button onClick={() => setFilter('all')}>전체 음악 둘러보기</Button>
-                : !mobileFeed && <Button onClick={openComposer}>{signedIn ? '한 곡 올리기' : '로그인하고 한 곡 올리기'}</Button>} />)}
-          </div>
-          {feed.hasNextPage && <Button loading={feed.isFetchingNextPage} disabled={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>음악 더 보기</Button>}
+      {showAnalysisBanner && <Link className="community-analyze-banner" to="/analyze">
+        <span className="community-analyze-icon" aria-hidden="true"><CommunityIcon name="sparkles" /></span>
+        <span className="community-analyze-copy"><strong>내 음악 펫은?</strong><span>청취 기록으로 나와 닮은 펫을 찾아보세요.</span></span>
+        <span className="community-analyze-action">분석하기<CommunityIcon name="arrow" /></span>
+      </Link>}
+      <div ref={filtersStart} aria-hidden="true" />
+      <div className="community-filterbar" ref={toolbarRef}>
+        <FeedPetFilter mobile={mobileFeed} signedIn={signedIn} canFilter={canFilter}
+          requestedPetName={requestedPet?.name} value={filter} onChange={setFilter} />
+        <FeedSortMenu value={sort} onChange={setSort} />
+        <CommunitySearch inputRef={searchInputRef} {...search} />
+        {!mobileFeed && <Button {...composerProps} className="community-compose-tool" variant="brandSolid">한 곡 올리기</Button>}
+      </div>
+      {query && <div className={empty && sort === 'popular' ? 'sr-only' : 'community-search-summary'} role="status">
+        <span>‘{query}’ 검색 결과{empty && ' 0건'}</span>
+        {!empty && <Button size="small" variant="ghost" onClick={clearSearch}>검색 초기화</Button>}
+      </div>}
+      {filter !== 'all' && requestedPet && <p className="community-filterhint">{filter === 'same' ? `${requestedPet.name}와 같은 펫을 가진 사람들의 음악이에요.` : `${requestedPet.name}와 다른 펫의 음악을 만나보세요.`}</p>}
+      {feed.isPending && <MusicListSkeleton label="음악을 불러오고 있어요." />}
+      {feed.isError && <RequestErrorNotice error={feed.error} retry={feed}>글 목록을 불러오지 못했어요.</RequestErrorNotice>}
+      <div className="community-posts">
+        {posts.map((post) => <PostCard key={post.id} post={post} linkCaption={mobileFeed} placeholder={feed.isPlaceholderData}
+          onRequireLogin={() => setLoginOpen(true)}
+          onEdit={() => { if (post.own) setComposer(current => ({ key: (current?.key ?? 0) + 1, open: true, post })) }}
+          deleting={remove.isPending && remove.variables === post.id}
+          onDelete={() => deletePost(post.id)} />)}
+        {empty && <EmptyFeed params={params} clearSearch={clearSearch} clearFilter={() => setFilter('all')}
+          composeAction={!mobileFeed && <Button onClick={openComposer}>{signedIn ? '한 곡 올리기' : '로그인하고 한 곡 올리기'}</Button>} />}
+      </div>
+      {feed.hasNextPage && <Button loading={feed.isFetchingNextPage} disabled={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>음악 더 보기</Button>}
     </CommunityFrame>
   )
 }

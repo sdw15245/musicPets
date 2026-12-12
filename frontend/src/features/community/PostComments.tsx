@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Avatar, Field, TextField } from '@seed-design/react'
 import Button from '../../shared/components/ui/Button'
 import { useProfile } from '../profile/useProfile'
@@ -10,7 +10,8 @@ import ErrorNotice from '../../shared/components/ui/ErrorNotice'
 import RequestErrorNotice from '../../shared/components/ui/RequestErrorNotice'
 import RequestLimitNotice from '../../shared/components/ui/RequestLimitNotice'
 import { useRequestLimit } from '../../shared/api/useRequestLimit'
-import { scrollBehavior } from '../../shared/motion'
+import { useCommentFocus } from './useCommentFocus'
+import type { CommunityComment } from './schemas'
 import LoadingStatus from '../../shared/components/ui/LoadingStatus'
 import { useSuccessNotice } from '../../shared/components/ui/useSuccessNotice'
 import { Link } from 'react-router-dom'
@@ -63,50 +64,39 @@ function CommentForm({ label, submitLabel, body, onBodyChange, busy, onSubmit, o
   </form>
 }
 
+function groupComments(comments: CommunityComment[]) {
+  const roots: CommunityComment[] = []
+  const repliesByParent = new Map<string, CommunityComment[]>()
+  for (const comment of comments) {
+    if (!comment.parentId) {
+      roots.push(comment)
+      continue
+    }
+    const replies = repliesByParent.get(comment.parentId)
+    if (replies) replies.push(comment)
+    else repliesByParent.set(comment.parentId, [comment])
+  }
+  return { comments, roots, repliesByParent }
+}
+
 export default function PostComments({ id, postId, focusCommentId, onRequireLogin }: { id: string; postId: string; focusCommentId?: string; onRequireLogin: () => void }) {
   const profile = useProfile()
   const { feed, saveComment, remove, busy } = useComments(postId, focusCommentId)
-  const focusedTarget = useRef<string | null>(null)
   const [activeForm, setActiveForm] = useState<{ mode: 'edit' | 'reply'; commentId: string } | null>(null)
   // Forms may unmount when switching tasks; their drafts belong to this comment panel.
   const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const [confirmation, setConfirmation] = useState<{ id: string; revision: number } | null>(null)
-  const confirmedCommentRef = useRef<HTMLLIElement>(null)
-  const revealedRevision = useRef(0)
-  const formTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState('')
   const [deleteCause, setDeleteCause] = useState<unknown>(null)
   const notifySuccess = useSuccessNotice()
-  const comments = feed.data?.pages.flatMap(page => page.items) ?? []
-  useLayoutEffect(() => {
-    if (!focusCommentId) {
-      focusedTarget.current = null
-      return
-    }
-    if (focusedTarget.current === focusCommentId) return
-    const target = document.getElementById(`comment-${postId}-${focusCommentId}`)
-    if (!target || target.closest('[hidden]')) return
-    focusedTarget.current = focusCommentId
-    target.focus({ preventScroll: true })
-    target.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
-  }, [focusCommentId, postId, feed.data])
+  const { comments, roots, repliesByParent } = useMemo(
+    () => groupComments(feed.data?.pages.flatMap(page => page.items) ?? []), [feed.data],
+  )
+  const { formTriggerRef, confirmedCommentRef, confirmation, confirmComment } =
+    useCommentFocus(postId, focusCommentId, comments, !!activeForm || busy)
   const missingTarget = !!focusCommentId && (feed.error instanceof ApiError && feed.error.status === 404
     || feed.isSuccess && !comments.some(comment => comment.id === focusCommentId && !comment.deleted))
-  useLayoutEffect(() => {
-    if (activeForm || busy) return
-    const trigger = formTriggerRef.current
-    formTriggerRef.current = null
-    if (trigger?.isConnected && !trigger.closest('[hidden]')) trigger.focus()
-  }, [activeForm, busy])
-  useLayoutEffect(() => {
-    const element = confirmedCommentRef.current
-    if (!confirmation || !element || revealedRevision.current === confirmation.revision) return
-    revealedRevision.current = confirmation.revision
-    if (element.closest('[hidden]')) return
-    element.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() })
-  }, [confirmation, feed.data])
-  const confirmComment = (id: string) => setConfirmation(current => ({ id, revision: (current?.revision ?? 0) + 1 }))
+
   const setDraft = (key: string, body: string) => setDrafts(current => ({ ...current, [key]: body }))
   const clearDraft = (key: string) => setDrafts(current => {
     const next = { ...current }
@@ -120,6 +110,13 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
     if (parentId) setActiveForm(null)
     notifySuccess(parentId ? '답글을 등록했어요' : '댓글을 등록했어요')
   }
+  const editComment = async (id: string, body: string) => {
+    await saveComment({ id, body })
+    confirmComment(id)
+    clearDraft(`edit:${id}`)
+    setActiveForm(null)
+    notifySuccess('댓글을 수정했어요')
+  }
   const deleteComment = async (id: string) => {
     if (busy) return
     setDeleteError('')
@@ -132,7 +129,8 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
       notifySuccess('댓글을 삭제했어요')
     } catch (cause) { setDeleteCause(cause); setDeleteError(errorMessage(cause, '댓글을 삭제하지 못했어요. 잠시 후 다시 시도해주세요.')) }
   }
-  const render = (comment: typeof comments[number]): ReactNode => {
+
+  const renderComment = (comment: CommunityComment, replyTarget?: string): ReactNode => {
     const own = profile.signedIn && comment.own
     const avatarSlug = own ? profile.avatarSlug : comment.avatarSlug
     const avatar = getPet(avatarSlug)
@@ -141,8 +139,6 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
     const replyKey = `reply:${comment.id}`
     const editing = activeForm?.mode === 'edit' && activeForm.commentId === comment.id
     const replying = activeForm?.mode === 'reply' && activeForm.commentId === comment.id
-    const parent = comment.parentId ? comments.find(item => item.id === comment.parentId) : undefined
-    const replyTarget = parent && !parent.deleted ? (profile.signedIn && parent.own ? profile.name : parent.author) : null
     const authorAvatar = <Avatar.Root size="36" aria-hidden="true">
       {avatar && <Avatar.Image src={avatar.thumbUrl} alt="" />}
       <Avatar.Fallback>{name.slice(0, 1)}</Avatar.Fallback>
@@ -165,7 +161,7 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
           </div>
           {replyTarget && <p className="comment-reply-target">{replyTarget}에게 답글</p>}
           {editing ? <CommentForm label="댓글 수정" submitLabel="수정 완료" body={drafts[editKey] ?? comment.body} onBodyChange={body => setDraft(editKey, body)} busy={busy}
-            onCancel={() => setActiveForm(null)} onSubmit={async body => { await saveComment({ id: comment.id, body }); confirmComment(comment.id); clearDraft(editKey); setActiveForm(null); notifySuccess('댓글을 수정했어요') }} /> : <p className="comment-body">{comment.body}</p>}
+            onCancel={() => setActiveForm(null)} onSubmit={body => editComment(comment.id, body)} /> : <p className="comment-body">{comment.body}</p>}
           {!comment.parentId && <div className="comment-actions comment-reply-action">
             <Button size="small" variant="ghost" color="fg.neutralMuted" disabled={busy} aria-expanded={replying} aria-controls={`${id}-reply-${comment.id}`} onClick={event => {
               if (!profile.signedIn) { onRequireLogin(); return }
@@ -179,7 +175,9 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
         <div id={`${id}-reply-${comment.id}`} className="comment-reply-form" hidden={!replying || comment.deleted}>
           {replying && !comment.deleted && <CommentForm label={`${name}에게 답글`} submitLabel="답글 등록" body={drafts[replyKey] ?? ''} onBodyChange={body => setDraft(replyKey, body)} busy={busy} onCancel={() => setActiveForm(null)} onSubmit={body => submit(body, comment.id)} />}
         </div>
-        <ul className="comment-replies">{comments.filter(reply => reply.parentId === comment.id).map(render)}</ul>
+        <ul className="comment-replies">
+          {repliesByParent.get(comment.id)?.map(reply => renderComment(reply, comment.deleted ? undefined : name))}
+        </ul>
       </>}
     </li>
   }
@@ -192,7 +190,7 @@ export default function PostComments({ id, postId, focusCommentId, onRequireLogi
     {focusCommentId && <Button asChild variant="ghost" size="small"><Link to={`/community/posts/${postId}?comments=1`}>전체 댓글 보기</Link></Button>}
     {feed.isError && !missingTarget && <RequestErrorNotice error={feed.error} retry={feed} retryLabel="댓글 다시 불러오기" retrySize="small">댓글을 불러오지 못했어요.</RequestErrorNotice>}
     {!feed.isPending && !feed.isError && !comments.length && <p>첫 댓글을 남겨보세요.</p>}
-    <ul className="comment-list">{comments.filter(comment => !comment.parentId).map(render)}</ul>
+    <ul className="comment-list">{roots.map(comment => renderComment(comment))}</ul>
     {feed.hasNextPage && <Button size="small" loading={feed.isFetchingNextPage} disabled={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>댓글 더 보기</Button>}
     <div className="comment-composer">
       {profile.signedIn ? <CommentForm label="댓글 입력" submitLabel="댓글 등록" body={drafts.comment ?? ''} onBodyChange={body => setDraft('comment', body)} busy={busy} onSubmit={body => submit(body, null)} />

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { AnalysisResult } from '../analysis/schemas'
 import { analysisPeriodLabel } from '../analysis/analysisPeriod'
 import { genreLabel } from '../analysis/genreLabels'
+import { topGenres } from '../analysis/topGenres'
 import AnalysisDetailStatus from './AnalysisDetailStatus'
 import AnalysisMetricHelp from './AnalysisMetricHelp'
 import { characters } from '../../shared/characters'
@@ -33,11 +34,7 @@ function MatchScore({ value, animate }: { value: number; animate: boolean }) {
 }
 
 function leadingGenres(vector: Record<string, number>) {
-  return Object.entries(vector)
-    .filter(([, share]) => share > 0)
-    .sort(([, a], [, b]) => b - a)
-    .slice(0, 2)
-    .map(([genre]) => genre)
+  return topGenres(vector, 2).map(([genre]) => genre)
 }
 
 export default function AnalysisOverview({ data, historical = false, reveal = false, showPeriod = true, actions }: { data: AnalysisResult; historical?: boolean; reveal?: boolean; showPeriod?: boolean; actions?: ReactNode }) {

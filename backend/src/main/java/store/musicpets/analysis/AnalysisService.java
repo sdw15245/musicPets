@@ -68,6 +68,15 @@ public class AnalysisService {
     private record ProfileOutcome(AnalysisResult.Profile profile, List<AnalysisNotice> notices) {
         AnalysisResult applyTo(AnalysisResult result) { return result.withProfile(profile, notices); }
     }
+    private record RecommendationOutcome(List<RecommendedArtist> artists, boolean available, SpotifyLimitException.Limit limit) {
+        static RecommendationOutcome unavailable() {
+            return new RecommendationOutcome(List.of(), false, null);
+        }
+
+        AnalysisResult applyTo(AnalysisResult result) {
+            return result.withArtistRecommendations(artists, available, limit);
+        }
+    }
 
     public AnalysisService(SpotifyService spotify, LastfmService lastfm, UserVectorService vectors,
                            MatchService matches, TasteCommentService taste, RecommendationService recommendations,
@@ -86,26 +95,28 @@ public class AnalysisService {
     public AnalysisResult start(Long userId) {
         return runs.run(new Work(userId, "", "start"), () -> {
             String id = UUID.randomUUID().toString();
-            return timed(id, "core", () -> {
-                Matched matched = matchPet(userId, id);
-                return runs.run(new Work(userId, id, "save"), () -> {
-                    AnalysisResult result = matched.result();
-                    storage.save(userId, result);
-                    recentTracks.put(userId, id, result.analyzedAt(), matched.tracks());
-                    return result;
-                });
-            });
+            return timed(id, "core", () -> saveMatch(userId, matchPet(userId, id)));
+        });
+    }
+
+    // 상세 조회와 기록 삭제는 DB 저장과 원본 트랙 보관이 모두 끝날 때까지 기다릴 수 있어야 한다.
+    private AnalysisResult saveMatch(Long userId, Matched matched) {
+        AnalysisResult result = matched.result();
+        return runs.run(new Work(userId, result.id(), "save"), () -> {
+            storage.save(userId, result);
+            recentTracks.put(userId, result.id(), result.analyzedAt(), matched.tracks());
+            return result;
         });
     }
 
     private Matched matchPet(Long userId, String id) {
-        List<TopTrack> recentTracks = timed(id, "spotify_top_tracks",
+        List<TopTrack> shortTermTracks = timed(id, "spotify_top_tracks",
                 () -> List.copyOf(spotify.getTopTracks(userId, 20)));
-        boolean useSixMonths = recentTracks.isEmpty();
+        boolean useSixMonths = shortTermTracks.isEmpty();
         List<TopTrack> tracks = useSixMonths
                 ? timed(id, "spotify_top_tracks_fallback",
                     () -> List.copyOf(spotify.getTopTracks(userId, 20, "medium_term")))
-                : recentTracks;
+                : shortTermTracks;
         String timeRange = useSixMonths ? "medium_term" : SpotifyService.TOP_TRACK_TIME_RANGE;
         List<AnalysisNotice> notices = new ArrayList<>();
         if (useSixMonths && !tracks.isEmpty()) notices.add(AnalysisNotice.general("최근 4주 청취곡이 없어 최근 6개월 기록으로 분석했어요."));
@@ -188,12 +199,10 @@ public class AnalysisService {
     public AnalysisResult completeRecommendations(Long userId, String id) {
         return detail(new Work(userId, id, "recommendations"), current -> {
             if (!current.recommendationsPending()) return current;
-            AnalysisResult finished = seeds(userId, id)
-                    .map(tracks -> finishRecommendations(current, startRecommendations(userId, id, tracks), deadline()))
-                    .orElseGet(() -> current.withArtistRecommendations(List.of(), false, null));
-            return storage.updateCurrent(userId, id, saved -> saved.recommendationsPending()
-                    ? saved.withArtistRecommendations(finished.recommendedArtists(), finished.recommendationsAvailable(),
-                            finished.recommendationLimit()) : saved);
+            RecommendationOutcome finished = seeds(userId, id)
+                    .map(tracks -> finishRecommendations(id, startRecommendations(userId, id, tracks), deadline()))
+                    .orElseGet(RecommendationOutcome::unavailable);
+            return storage.updateCurrent(userId, id, saved -> saved.recommendationsPending() ? finished.applyTo(saved) : saved);
         });
     }
 
@@ -254,16 +263,16 @@ public class AnalysisService {
                 List.of(AnalysisNotice.general("취향 설명과 대중성 정보를 일부 가져오지 못했어요.")));
     }
 
-    private AnalysisResult finishRecommendations(AnalysisResult result, Future<List<RecommendedArtist>> task, long deadline) {
+    private RecommendationOutcome finishRecommendations(String id, Future<List<RecommendedArtist>> task, long deadline) {
         try {
-            return result.withArtistRecommendations(await(task, deadline));
+            return new RecommendationOutcome(await(task, deadline), true, null);
         } catch (SpotifyReauthorizationRequiredException e) {
             throw e;
         } catch (SpotifyLimitException e) {
-            return result.withArtistRecommendations(List.of(), false, e.limit());
+            return new RecommendationOutcome(List.of(), false, e.limit());
         } catch (RuntimeException e) {
-            logOptionalTimeout(result.id(), "recommendations", e);
-            return result.withArtistRecommendations(List.of(), false, null);
+            logOptionalTimeout(id, "recommendations", e);
+            return RecommendationOutcome.unavailable();
         }
     }
 

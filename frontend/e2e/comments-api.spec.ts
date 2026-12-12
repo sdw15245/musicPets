@@ -157,6 +157,24 @@ test('comment, reply and edit drafts survive form switches and restore focus whe
   await expect(input).toHaveValue('새 댓글 초안')
 })
 
+test('replies stay with their root in server order, including after the root is deleted', async ({ page }) => {
+  const base = { postId: '1', parentId: null, author: '음악 친구', avatarSlug: null, createdAt: '2026-10-08T00:00:00Z' }
+  const items = [
+    { ...base, id: '2', body: '새 댓글' },
+    { ...base, id: '1', body: '', deleted: true },
+    { ...base, id: '3', parentId: '1', body: '첫 답글' },
+    { ...base, id: '4', parentId: '2', body: '다른 대화' },
+    { ...base, id: '5', parentId: '1', body: '두 번째 답글' },
+  ]
+  await page.route('**/api/posts/1/comments?*', route => route.fulfill({ json: { items, page: 0, hasMore: false } }))
+  await page.goto('/community/posts/1')
+  const roots = page.locator('.comment-list > .post-comment')
+  await expect(roots.first().locator('.comment-body')).toHaveText(['새 댓글', '다른 대화'])
+  await expect(roots.last()).toContainText('삭제된 댓글이에요.')
+  await expect(roots.last().locator('.comment-body')).toHaveText(['첫 답글', '두 번째 답글'])
+  await expect(roots.last().locator('.comment-reply-target')).toHaveCount(0)
+})
+
 test('comments load only when opened, distinguish failure and empty, and paginate whole threads', async ({ page }) => {
   let reads = 0
   let mode = 'error'

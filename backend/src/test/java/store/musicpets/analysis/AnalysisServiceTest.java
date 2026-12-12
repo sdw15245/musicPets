@@ -148,6 +148,23 @@ class AnalysisServiceTest {
     }
 
     @Test
+    void recommendationsKeepTheProfileAndNoticesSavedDuringLookup() {
+        var core = service.start(7L);
+        when(lastfm.getTrackListeners("Artist", "Seed")).thenReturn(0L);
+        when(lastfm.getSimilarArtists("Artist", 10)).thenAnswer(call -> {
+            service.completeProfile(7L, core.id());
+            return List.of(new LastfmService.SimilarArtist("Other", 0.8));
+        });
+
+        var result = service.completeRecommendations(7L, core.id());
+
+        assertThat(result.profilePending()).isFalse();
+        assertThat(result.profile().comment()).isEqualTo("전자음악을 즐겨 듣네요.");
+        assertThat(result.notices()).extracting(AnalysisNotice::type).containsExactly(AnalysisNotice.Type.POPULARITY);
+        assertThat(result.recommendedArtists()).extracting(RecommendationService.RecommendedArtist::name).containsExactly("Other");
+    }
+
+    @Test
     void onePipelineFeedsEveryResultAndExplicitRequestsStartFresh() {
         AnalysisResult result = analyzeFully(7L);
         assertThat(result.genres().vector()).containsEntry("electronic", 1.0).hasSize(GenreDictionary.MAIN_GENRES.size());

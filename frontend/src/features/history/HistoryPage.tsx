@@ -14,6 +14,7 @@ import { useHistory, useDeleteHistory } from './useHistory'
 import { analysisDate } from './historyFormat'
 import { analysisPeriodLabel } from '../analysis/analysisPeriod'
 import { genreLabel } from '../analysis/genreLabels'
+import { topGenres } from '../analysis/topGenres'
 import type { AnalysisResult } from '../analysis/schemas'
 import ActionsMenu from '../../shared/components/ui/ActionsMenu'
 import { resolveCharacter } from '../../shared/characters'
@@ -25,8 +26,7 @@ const recordDate = (date: string) => new Date(date).toLocaleString('ko-KR', {
 
 /** What made this record different: its match and its two biggest genres. */
 function recordSummary(record: AnalysisResult) {
-  const genres = Object.entries(record.genres.vector).filter(([, value]) => value > 0)
-    .sort(([, a], [, b]) => b - a).slice(0, 2).map(([genre]) => genreLabel(genre))
+  const genres = topGenres(record.genres.vector, 2).map(([genre]) => genreLabel(genre))
   return [record.character && `${Math.round(record.character.score * 100)}% 매칭`, genres.join('·')].filter(Boolean).join(' · ')
 }
 

@@ -4,6 +4,24 @@ import { samplePosts } from './community-data'
 
 test.beforeEach(async ({ page }) => { await signedInPreview(page); await mockPlayers(page) })
 
+test('a deleted post hides its cached content and actions after a 404', async ({ page }) => {
+  const now = Date.now()
+  await page.clock.setFixedTime(now)
+  await page.route('**/api/posts/1', route => route.fulfill({ json: { ...samplePosts[0], id: '1', own: true } }))
+  await page.goto('/community/posts/1')
+  await expect(page.getByRole('button', { name: '내 글 삭제' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: '댓글 입력' })).toBeVisible()
+  await page.getByRole('link', { name: '← 커뮤니티' }).click()
+  await expect(page.getByRole('button', { name: '오늘의 한 곡 올리기' })).toBeVisible()
+
+  await page.route('**/api/posts/1', route => route.fulfill({ status: 404, json: {} }))
+  await page.clock.setFixedTime(now + 90_000)
+  await page.goBack()
+  await expect(page.getByText('글을 찾을 수 없어요')).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(0)
+  await expect(page.getByRole('textbox', { name: '댓글 입력' })).toHaveCount(0)
+})
+
 test('automatic search shows empty results and manual retry failures preserve the draft', async ({ page }) => {
   let calls = 0
   await page.route('**/api/tracks/search?*', route => {

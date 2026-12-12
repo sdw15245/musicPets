@@ -116,14 +116,14 @@ def measure(args, users):
             path = RESULTS / (label + '.json')
             if not path.exists():
                 raise RuntimeError(f'k6 produced no summary; see {label}.log')
-            row = read_summary(path, 2000 if args.mode == 'analysis' else 500)
-            row.update({'label': label, 'target_workflow_rps': rate, 'mode': args.mode, 'k6_exit': process.returncode})
+            row = read_summary(path, 2000 if args.mode == 'analysis' else 500, k6_exit=process.returncode)
             if label == 'warmup':
                 if process.returncode: raise RuntimeError('Warmup failed; inspect results/warmup.log')
                 continue
+            row.update({'label': label, 'target_workflow_rps': rate, 'mode': args.mode})
             rows.append(row)
             print(json.dumps(row, ensure_ascii=False), flush=True)
-            if process.returncode:
+            if not row['pass']:
                 print('Stopped increasing load after the first failed performance threshold.', flush=True)
                 break
     finally:
@@ -185,7 +185,7 @@ def main():
         smoke(users)
     elif args.action == 'measure':
         rows = measure(args, users)
-        if any(row['k6_exit'] for row in rows):
+        if any(not row['pass'] for row in rows):
             raise SystemExit(99)
     else:
         verify_limits(users)

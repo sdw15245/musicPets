@@ -37,6 +37,11 @@ final class RecentTracks {
         while (entries.size() > maxUsers) entries.remove(entries.keySet().iterator().next());
     }
 
+    synchronized void remove(Long userId, String analysisId) {
+        Entry entry = entries.get(userId);
+        if (entry != null && entry.analysisId().equals(analysisId)) entries.remove(userId);
+    }
+
     /** 해당 분석의 트랙이 아직 남아 있을 때만 돌려준다. 같은 사용자의 다른 분석 트랙은 주지 않는다. */
     synchronized Optional<List<TopTrack>> find(Long userId, String analysisId) {
         Instant now = clock.instant();

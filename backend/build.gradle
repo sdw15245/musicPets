@@ -23,6 +23,9 @@ sourceSets {
 		runtimeClasspath += output + compileClasspath
 	}
 	test {
+		// 부하 테스트의 모의 응답만 검증한다. 전용 서버와 DB 초기화는 제외한다.
+		java.srcDir 'src/loadtest/java'
+		java.exclude '**/LocalLoadTestApplication.java'
 		compileClasspath += sourceSets.migration.output
 		runtimeClasspath += sourceSets.migration.output
 	}

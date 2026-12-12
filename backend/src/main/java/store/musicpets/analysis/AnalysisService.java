@@ -37,6 +37,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -87,10 +88,12 @@ public class AnalysisService {
             String id = UUID.randomUUID().toString();
             return timed(id, "core", () -> {
                 Matched matched = matchPet(userId, id);
-                AnalysisResult result = matched.result();
-                storage.save(userId, result);
-                recentTracks.put(userId, id, result.analyzedAt(), matched.tracks());
-                return result;
+                return runs.run(new Work(userId, id, "save"), () -> {
+                    AnalysisResult result = matched.result();
+                    storage.save(userId, result);
+                    recentTracks.put(userId, id, result.analyzedAt(), matched.tracks());
+                    return result;
+                });
             });
         });
     }
@@ -165,9 +168,15 @@ public class AnalysisService {
         };
     }
 
+    public void deleteHistory(Long userId, String id) {
+        storage.deleteHistory(userId, id);
+        // DB 커밋 직후 삭제된 경우에도 같은 분석의 늦은 put이 원본을 되살리지 않게 한다.
+        runs.awaitIfRunning(new Work(userId, id, "save"));
+        recentTracks.remove(userId, id);
+    }
+
     public AnalysisResult completeProfile(Long userId, String id) {
-        return runs.run(new Work(userId, id, "profile"), () -> {
-            AnalysisResult current = latest(userId, id);
+        return detail(new Work(userId, id, "profile"), current -> {
             if (!current.profilePending()) return current;
             // 원본 트랙이 만료되어도 저장된 장르 비중만으로 AI 코멘트를 생성할 수 있다.
             var tracks = seeds(userId, id).orElse(List.of());
@@ -177,8 +186,7 @@ public class AnalysisService {
     }
 
     public AnalysisResult completeRecommendations(Long userId, String id) {
-        return runs.run(new Work(userId, id, "recommendations"), () -> {
-            AnalysisResult current = latest(userId, id);
+        return detail(new Work(userId, id, "recommendations"), current -> {
             if (!current.recommendationsPending()) return current;
             AnalysisResult finished = seeds(userId, id)
                     .map(tracks -> finishRecommendations(current, startRecommendations(userId, id, tracks), deadline()))
@@ -190,22 +198,28 @@ public class AnalysisService {
     }
 
     public AnalysisResult retryRecommendations(Long userId, String analysisId) {
-        return runs.run(new Work(userId, analysisId, "retry"), () -> {
-            var tracks = seeds(userId, analysisId).orElseThrow(AnalysisExpiredException::new);
+        return detail(new Work(userId, analysisId, "retry"), current -> {
+            var tracks = seeds(userId, current.id()).orElseThrow(AnalysisExpiredException::new);
             var artists = await(startRecommendations(userId, analysisId, tracks), deadline());
             return storage.updateCurrent(userId, analysisId, saved -> saved.withArtistRecommendations(artists));
         });
     }
 
-    private AnalysisResult latest(Long userId, String id) {
-        return storage.latest(userId).filter(result -> result.id().equals(id)).orElseThrow(AnalysisExpiredException::new);
+    // 원본 곡이 메모리에 남아 있어도 현재 분석만 외부 조회를 시작한다.
+    // 조회 중 삭제·재분석이 일어나면 updateCurrent가 사용자 잠금 안에서 다시 확인한다.
+    private AnalysisResult detail(Work work, Function<AnalysisResult, AnalysisResult> action) {
+        return runs.run(work, () -> {
+            var current = storage.latest(work.userId()).filter(result -> result.id().equals(work.analysisId()))
+                    .orElseThrow(AnalysisExpiredException::new);
+            return action.apply(current);
+        });
     }
 
     private Optional<List<TopTrack>> seeds(Long userId, String id) {
         var tracks = recentTracks.find(userId, id);
         if (tracks.isPresent()) return tracks;
         // 다른 탭이 저장 직후 latest를 읽었다면 트랙 보관까지 기다린다.
-        runs.awaitIfRunning(new Work(userId, "", "start"));
+        runs.awaitIfRunning(new Work(userId, id, "save"));
         return recentTracks.find(userId, id);
     }
 

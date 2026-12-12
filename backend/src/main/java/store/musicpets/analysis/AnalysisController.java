@@ -41,7 +41,7 @@ public class AnalysisController {
 
     @DeleteMapping("/history/{id}")
     public ResponseEntity<Void> deleteHistory(@AuthenticationPrincipal Long userId, @PathVariable String id) {
-        storage.deleteHistory(userId, id);
+        analysis.deleteHistory(userId, id);
         return ResponseEntity.noContent().build();
     }
 

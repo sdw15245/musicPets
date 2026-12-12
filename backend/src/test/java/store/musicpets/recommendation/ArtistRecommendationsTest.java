@@ -29,6 +29,29 @@ class ArtistRecommendationsTest {
         assertThat(result.getFirst().basedOn()).containsExactly("Seed A", "Seed B");
     }
 
+    @Test void oneLookupNameUsesOneSlotAndOneVoteButExcludesAllKnownSpotifyIds() {
+        var tracks = List.of(
+                new TopTrack("T1", "Seed", List.of(new ArtistRef("Seed", "id1"))),
+                new TopTrack("T2", "seed", List.of(new ArtistRef(" seed ", "id2"))),
+                new TopTrack("T3", "Other"), new TopTrack("T4", "Third"),
+                new TopTrack("T5", "Fourth"), new TopTrack("T6", "Fifth"));
+        when(lastfm.getSimilarArtists(anyString(), eq(10))).thenReturn(List.of());
+        when(lastfm.getSimilarArtists(matches("(?i)seed"), eq(10))).thenReturn(List.of(
+                new SimilarArtist("Repeat", .6), new SimilarArtist("Alias1", 1), new SimilarArtist("Alias2", 1)));
+        when(lastfm.getSimilarArtists("Other", 10)).thenReturn(List.of(new SimilarArtist("Solo", .9)));
+        when(spotify.searchArtist(7L, "Repeat")).thenReturn(hit("repeat", "Repeat"));
+        when(spotify.searchArtist(7L, "Solo")).thenReturn(hit("solo", "Solo"));
+        when(spotify.searchArtist(7L, "Alias1")).thenReturn(hit("id1", "Alias1"));
+        when(spotify.searchArtist(7L, "Alias2")).thenReturn(hit("id2", "Alias2"));
+
+        var result = service.recommendArtists(7L, tracks);
+        verify(lastfm).getSimilarArtists("Seed", 10);
+        verify(lastfm, never()).getSimilarArtists("seed", 10);
+        verify(lastfm).getSimilarArtists("Fifth", 10);
+        assertThat(result).extracting(RecommendationService.RecommendedArtist::name).containsExactly("Solo", "Repeat");
+        assertThat(result.getLast().basedOn()).containsExactly("Seed");
+    }
+
     @Test void oneSeedLookupFailureKeepsRecommendationsFromTheOtherSeeds() {
         when(lastfm.getSimilarArtists("Seed A", 10)).thenThrow(new IllegalStateException("offline"));
         when(lastfm.getSimilarArtists("Seed B", 10)).thenReturn(List.of(new SimilarArtist("Solo", .9)));

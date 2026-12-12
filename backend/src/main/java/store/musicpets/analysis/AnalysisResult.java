@@ -21,6 +21,8 @@ public record AnalysisResult(String id, Instant analyzedAt, Genres genres, Match
                              boolean profilePending, boolean recommendationsPending,
                              List<RecommendedArtist> recommendedArtists) {
     private static final String ARTISTS_UNAVAILABLE = "추천 아티스트를 불러오지 못했어요. 잠시 후 다시 시도해주세요.";
+    // 예전 추천곡 기록도 같은 실패 안내로 취급한다. 조회만으로는 원문을 변경하지 않는다.
+    private static final String LEGACY_TRACKS_UNAVAILABLE = "추천곡을 불러오지 못했어요. 추천곡만 다시 시도할 수 있어요.";
 
     public AnalysisResult {
         recommendedArtists = recommendedArtists == null ? List.of() : List.copyOf(recommendedArtists);
@@ -52,7 +54,8 @@ public record AnalysisResult(String id, Instant analyzedAt, Genres genres, Match
 
     /** 사용량 제한(limit)은 별도 화면으로 안내하므로 일반 실패일 때만 경고 문구를 붙인다. */
     AnalysisResult withArtistRecommendations(List<RecommendedArtist> artists, boolean available, SpotifyLimitException.Limit limit) {
-        var remaining = warnings.stream().filter(warning -> !warning.equals(ARTISTS_UNAVAILABLE));
+        var remaining = warnings.stream().filter(warning -> !ARTISTS_UNAVAILABLE.equals(warning)
+                && !LEGACY_TRACKS_UNAVAILABLE.equals(warning));
         if (!available && limit == null) remaining = Stream.concat(remaining, Stream.of(ARTISTS_UNAVAILABLE));
         return new AnalysisResult(id, analyzedAt, genres, character, profile, available,
                 remaining.toList(), limit, profilePending, false, artists);

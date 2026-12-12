@@ -15,6 +15,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -57,17 +58,15 @@ public class RecommendationService {
         for (TopTrack track : tracks) {
             Set<String> counted = new HashSet<>();
             for (var artist : track.artists()) {
+                if (artist.id() != null && !artist.id().isBlank()) knownIds.add(artist.id());
                 if (artist.name() == null || artist.name().isBlank()) continue;
-                String nameKey = ArtistNames.key(artist.name());
-                knownNames.add(nameKey);
-                String identity = nameKey;
-                if (artist.id() != null && !artist.id().isBlank()) {
-                    identity = artist.id();
-                    knownIds.add(identity);
-                }
-                if (counted.add(identity)) {
-                    counts.compute(identity, (key, seed) -> seed == null
-                            ? new ArtistSeed(artist.name().trim(), 1)
+                String name = artist.name().trim();
+                knownNames.add(ArtistNames.key(name));
+                // Last.fm은 이름으로만 조회한다. 같은 조회명은 곡당 한 번 세고 첫 표기를 근거로 쓴다.
+                String lookup = name.toLowerCase(Locale.ROOT);
+                if (counted.add(lookup)) {
+                    counts.compute(lookup, (key, seed) -> seed == null
+                            ? new ArtistSeed(name, 1)
                             : new ArtistSeed(seed.name(), seed.count() + 1));
                 }
             }

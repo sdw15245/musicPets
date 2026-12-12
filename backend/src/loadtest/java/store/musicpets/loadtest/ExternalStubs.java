@@ -19,7 +19,7 @@ import java.util.stream.IntStream;
 final class ExternalStubs {
     static RestClientCustomizer customizer(ObjectMapper mapper) {
         return builder -> builder.requestInterceptor((request, body, execution) -> {
-            Object payload = payload(request.getURI(), body);
+            Object payload = payload(request.getURI(), body, mapper);
             byte[] json = mapper.writeValueAsBytes(payload);
             try { Thread.sleep(5); }
             catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); throw new IllegalStateException(interrupted); }
@@ -35,7 +35,7 @@ final class ExternalStubs {
         });
     }
 
-    static Object payload(URI uri, byte[] body) {
+    private static Object payload(URI uri, byte[] body, ObjectMapper mapper) throws java.io.IOException {
         var query = UriComponentsBuilder.fromUri(uri).build().getQueryParams();
         String host = uri.getHost();
         String path = uri.getPath();
@@ -60,9 +60,10 @@ final class ExternalStubs {
                     .mapToObj(i -> Map.of("name", "New Fixture Artist " + i, "match", "0.8")).toList()));
         }
         if ("generativelanguage.googleapis.com".equals(host)) {
-            String prompt = new String(body, StandardCharsets.UTF_8);
-            String text = prompt.contains("thinkingConfig") ? "인디와 R&B를 중심으로 듣는 취향이에요. 로컬 부하 테스트용 설명입니다."
-                    : "{\"fixture-microgenre\":\"indie\"}";
+            String mime = mapper.readTree(body).path("generationConfig").path("responseMimeType").asText();
+            String text = "application/json".equals(mime)
+                    ? "{\"fixture-microgenre\":\"indie\"}"
+                    : "인디와 R&B를 중심으로 듣는 취향이에요. 로컬 부하 테스트용 설명입니다.";
             return Map.of("candidates", List.of(Map.of("content", Map.of("parts", List.of(Map.of("text", text))))));
         }
         throw new IllegalStateException("Load test blocked an unstubbed external request: " + host + path);

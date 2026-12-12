@@ -70,24 +70,37 @@ public class RequestGuard {
         if (user != null && userBucket == null) userBucket = new Bucket(limits.getUserPerMinute().get(operation), now);
         long wait = Math.max(ipBucket.waitSeconds(now), userBucket == null ? 0 : userBucket.waitSeconds(now));
         if (wait > 0) throw rejected(operation, wait);
-        if (operation.external && activeExternal >= limits.getMaxConcurrentExternal()
-                || operation.heavy() && userId != null && activeHeavyUsers.containsKey(userId)) throw rejected(operation, 2);
+        if (operation.heavy() && userId != null && activeHeavyUsers.containsKey(userId)) throw rejected(operation, 2);
         if (buckets.size() + needed > limits.getMaxBuckets()) throw rejected(operation, 60);
+        if (operation.external) reserveExternal(operation);
         // Check both budgets and concurrency before consuming either budget.
         buckets.put(ip, ipBucket);
         if (user != null) buckets.put(user, userBucket);
         ipBucket.consume(now);
         if (userBucket != null) userBucket.consume(now);
-        if (operation.external) activeExternal++;
         if (operation.heavy() && userId != null) activeHeavyUsers.put(userId, true);
         return new Permit(() -> release(operation, userId));
     }
+
+    /** WRITE 횟수는 이미 요청 진입 시 차감했다. 실제 외부 조회 동안만 공용 자리를 쓴다. */
+    public synchronized Permit acquireExternalForWrite() {
+        if (!limits.isEnabled()) return new Permit(() -> {});
+        reserveExternal(Operation.WRITE);
+        return new Permit(this::releaseExternal);
+    }
+
+    private void reserveExternal(Operation operation) {
+        if (activeExternal >= limits.getMaxConcurrentExternal()) throw rejected(operation, 2);
+        activeExternal++;
+    }
+
+    private synchronized void releaseExternal() { activeExternal--; }
 
     private RequestLimitException rejected(Operation operation, long seconds) {
         return new RequestLimitException(seconds, clock.instant(), operation);
     }
     private synchronized void release(Operation operation, Long userId) {
-        if (operation.external) activeExternal--;
+        if (operation.external) releaseExternal();
         if (operation.heavy() && userId != null) activeHeavyUsers.remove(userId);
     }
 }

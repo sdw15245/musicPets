@@ -3,6 +3,7 @@ package store.musicpets.community;
 import store.musicpets.character.PetCharacter;
 import store.musicpets.error.ApiException;
 import store.musicpets.error.ErrorCode;
+import store.musicpets.ratelimit.RequestGuard;
 import store.musicpets.spotify.SpotifyService;
 import store.musicpets.spotify.SpotifyService.TrackHit;
 import store.musicpets.spotify.TrackUri;
@@ -30,12 +31,15 @@ public class PostService {
     private final PostLikeRepository likes;
     private final UserRepository users;
     private final SpotifyService spotify;
+    private final RequestGuard guard;
     private final TransactionTemplate write;
     private final ApplicationEventPublisher events;
 
     public PostService(PostRepository posts, CommentRepository comments, PostLikeRepository likes, UserRepository users,
-                       SpotifyService spotify, PlatformTransactionManager transactions, ApplicationEventPublisher events) {
+                       SpotifyService spotify, RequestGuard guard, PlatformTransactionManager transactions,
+                       ApplicationEventPublisher events) {
         this.posts = posts; this.users = users; this.spotify = spotify;
+        this.guard = guard;
         this.comments = comments;
         this.likes = likes;
         this.write = new TransactionTemplate(transactions);
@@ -116,7 +120,7 @@ public class PostService {
     }
 
     private TrackHit fetchTrack(Long userId, TrackUri track) {
-        try {
+        try (var ignored = guard.acquireExternalForWrite()) {
             return spotify.getTrack(userId, track.id());
         } catch (RestClientResponseException e) {
             // 사용자가 고른 곡이 Spotify에 없으면 외부 장애가 아니라 잘못된 입력이다.

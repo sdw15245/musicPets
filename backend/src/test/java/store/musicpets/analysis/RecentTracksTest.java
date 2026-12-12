@@ -33,6 +33,18 @@ class RecentTracksTest {
     }
 
     @Test
+    void removalOnlyAffectsTheMatchingAnalysisAndOwner() {
+        var tracks = at(NOW);
+        tracks.put(1L, "current", NOW, TRACKS);
+        tracks.put(2L, "other", NOW, TRACKS);
+        tracks.remove(1L, "older");
+        assertThat(tracks.find(1L, "current")).contains(TRACKS);
+        tracks.remove(1L, "current");
+        assertThat(tracks.find(1L, "current")).isEmpty();
+        assertThat(tracks.find(2L, "other")).contains(TRACKS);
+    }
+
+    @Test
     void reanalysisMovesTheUserToTheNewestSlot() {
         var tracks = at(NOW);
         tracks.put(1L, "a", NOW, TRACKS);

@@ -39,6 +39,33 @@ class LastfmServiceTest {
     }
 
     @Test
+    void malformedArtistTagsAreRetriedWithoutDiscardingTheValidTrackCache() {
+        server.expect(queryParam("method", "track.gettoptags"))
+                .andRespond(withSuccess("{\"toptags\":{\"tag\":[]}}", MediaType.APPLICATION_JSON));
+        server.expect(queryParam("method", "artist.gettoptags"))
+                .andRespond(withSuccess("{\"toptags\":{\"tag\":42}}", MediaType.APPLICATION_JSON));
+        server.expect(queryParam("method", "artist.gettoptags"))
+                .andRespond(withSuccess("{\"toptags\":{\"tag\":{\"name\":\"rock\",\"count\":80}}}", MediaType.APPLICATION_JSON));
+        assertThatThrownBy(() -> service.getTrackTags("Artist", "Song")).isInstanceOf(RestClientException.class);
+        assertThat(service.getTrackTags("Artist", "Song")).containsExactly(new LastfmTag("rock", 80));
+        server.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"toptags\":null}", "{\"toptags\":{}}", "{\"toptags\":{\"tag\":null}}",
+            "{\"toptags\":{\"tag\":42}}", "{\"toptags\":{\"tag\":{}}}",
+            "{\"toptags\":{\"tag\":{\"name\":\"rock\",\"count\":\"bad\"}}}"})
+    void malformedTrackResponseDoesNotTriggerFallbackOrPoisonTheCache(String invalid) {
+        server.expect(queryParam("method", "track.gettoptags")).andRespond(withSuccess(invalid, MediaType.APPLICATION_JSON));
+        server.expect(queryParam("method", "track.gettoptags")).andRespond(withSuccess(
+                "{\"toptags\":{\"tag\":[{\"name\":\"pop\",\"count\":100},{\"name\":\"rock\",\"count\":90},{\"name\":\"indie\",\"count\":80}]}}",
+                MediaType.APPLICATION_JSON));
+        assertThatThrownBy(() -> service.getTrackTags("Artist", "Song")).isInstanceOf(RestClientException.class);
+        assertThat(service.getTrackTags("Artist", "Song")).hasSize(3);
+        server.verify();
+    }
+
+    @Test
     void repeatedTrackMetadataDoesNotMakeAnotherExternalRequest() {
         server.expect(anything()).andRespond(withSuccess(
                 "{\"toptags\":{\"tag\":[{\"name\":\"pop\",\"count\":100},{\"name\":\"indie\",\"count\":80},{\"name\":\"rock\",\"count\":50}]}}", MediaType.APPLICATION_JSON));

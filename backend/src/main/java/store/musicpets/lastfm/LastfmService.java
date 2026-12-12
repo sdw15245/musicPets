@@ -10,7 +10,6 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriBuilder;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -123,19 +122,18 @@ public class LastfmService {
 
     private List<LastfmTag> fetchTags(Consumer<UriBuilder> queryCustomizer) {
         Map<?, ?> response = request(queryCustomizer);
-        if (!(response.get("toptags") instanceof Map<?, ?> topTags)) return Collections.emptyList();
-
-        List<?> tags = items(topTags.get("tag"));
-        if (tags == null) return Collections.emptyList();
+        // 미등록과 정상 빈 배열만 빈 결과로 캐시한다. 형식 오류는 다음 요청에서 다시 조회한다.
+        if ("6".equals(String.valueOf(response.get("error")))) return List.of();
+        List<?> tags = response.get("toptags") instanceof Map<?, ?> topTags ? items(topTags.get("tag")) : null;
+        if (tags == null) throw new RestClientException("Last.fm tags: invalid response");
 
         List<LastfmTag> result = new ArrayList<>();
         for (Object tag : tags) {
             // 깨진 항목은 건너뛰지 않고 응답 오류로 본다(태그 일부만 반영된 결과를 정상처럼 캐시하지 않게).
-            if (!(tag instanceof Map<?, ?> tagData)) throw new RestClientException("Last.fm tags: invalid entry");
-            Object name = tagData.get("name");
-            if (name != null && !(name instanceof String)) throw new RestClientException("Last.fm tags: invalid entry");
-            if (name == null || ((String) name).isBlank()) continue;
-            result.add(new LastfmTag((String) name, parseCount(tagData.get("count"))));
+            if (!(tag instanceof Map<?, ?> tagData) || !(tagData.get("name") instanceof String name) || name.isBlank()) {
+                throw new RestClientException("Last.fm tags: invalid entry");
+            }
+            result.add(new LastfmTag(name, parseCount(tagData.get("count"))));
         }
         return List.copyOf(result);
     }
@@ -150,9 +148,9 @@ public class LastfmService {
     private static int parseCount(Object value) {
         if (value == null) return 0;
         try {
-            return Integer.parseInt(value.toString());
+            return Integer.parseInt(value.toString().trim());
         } catch (NumberFormatException e) {
-            return 0;
+            throw new RestClientException("Last.fm tags: invalid count");
         }
     }
 

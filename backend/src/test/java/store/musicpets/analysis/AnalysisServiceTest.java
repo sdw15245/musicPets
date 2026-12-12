@@ -211,6 +211,16 @@ class AnalysisServiceTest {
     }
 
     @Test
+    void retryChecksTheLatestResultEvenWhenTracksAreStillInMemory() {
+        var core = service.start(7L);
+        when(storage.latest(7L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.retryRecommendations(7L, core.id()))
+                .isInstanceOf(AnalysisExpiredException.class);
+        verify(lastfm, never()).getSimilarArtists(anyString(), anyInt());
+        verify(storage, never()).updateCurrent(anyLong(), anyString(), any());
+    }
+
+    @Test
     void recommendationRetryKeepsAnalysisAndEnforcesOwnership() {
         when(lastfm.getSimilarArtists("Artist", 10)).thenThrow(new IllegalStateException("offline"))
                 .thenReturn(List.of(new LastfmService.SimilarArtist("Other", 0.8)));

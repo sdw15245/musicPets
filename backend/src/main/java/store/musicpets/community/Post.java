@@ -11,8 +11,12 @@ import java.util.List;
 
 @Entity
 @DynamicUpdate
-@Table(name = "posts", indexes = @Index(name = "idx_posts_author_id", columnList = "author_id,id"))
+@Table(name = "posts", indexes = {
+        @Index(name = "idx_posts_author_id", columnList = "author_id,id"),
+        @Index(name = "idx_posts_hot", columnList = "hot_at,id")
+})
 public class Post {
+    private static final int HOT_THRESHOLD = 10;
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -40,6 +44,8 @@ public class Post {
     private Instant updatedAt;
     @Column(name = "like_count", nullable = false)
     private long likes;
+    @Column(name = "hot_at")
+    private Instant hotAt;
 
     protected Post() {}
     public Post(User author) { this.author = author; this.createdAt = Instant.now(); }
@@ -50,7 +56,12 @@ public class Post {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public long getLikes() { return likes; }
-    void addLike() { likes++; }
+    public Instant getHotAt() { return hotAt; }
+    void addLike() {
+        likes++;
+        // 공감을 취소했다가 다시 눌러도 HOT 순서와 노출 기간은 바뀌지 않는다.
+        if (hotAt == null && likes == HOT_THRESHOLD) hotAt = Instant.now();
+    }
     void removeLike() { likes--; }
     public TrackHit getTrack() { return new TrackHit(trackUri, trackName, trackArtist, trackImageUrl); }
     public void edit(TrackHit track, String caption, List<String> tags) {

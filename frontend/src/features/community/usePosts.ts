@@ -20,7 +20,7 @@ export type PostInput = { trackUri: string; caption: string; tags: string[] }
 
 type PostFeed = InfiniteData<z.infer<typeof PageSchema>, string | null>
 
-// 인기순에서 이미 본 글의 공감 수가 줄면 다음 묶음에 다시 나타날 수 있다.
+// 묶음 사이에 같은 글이 있어도 재생 중인 첫 번째 카드를 유지한다.
 export function visiblePosts(feed?: Pick<PostFeed, 'pages'>) {
   const posts = new Map<string, CommunityPost>()
   for (const page of feed?.pages ?? []) {

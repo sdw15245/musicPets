@@ -28,7 +28,7 @@ class MySqlMigrationTest {
 
     @Test void emptyDatabaseGetsAllTablesAndRestartDoesNotRepeatMigration() throws Exception {
         var flyway = Flyway.configure().dataSource(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword()).load();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(5);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(6);
         try (var connection = DriverManager.getConnection(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
              var statement = connection.createStatement();
              var rows = statement.executeQuery("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME <> 'flyway_schema_history'")) {
@@ -56,7 +56,7 @@ class MySqlMigrationTest {
             ExistingDatabaseBaseline.verifySchema(connection);
         }
         var flyway = flyway(); flyway.baseline();
-        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(4);
+        assertThat(flyway.migrate().migrationsExecuted).isEqualTo(5);
         try (var connection = connection(); var statement = connection.createStatement()) {
             try (var rows = statement.executeQuery("SELECT nickname FROM users WHERE id=1")) { rows.next(); assertThat(rows.getString(1)).isEqualTo("음악 친구"); }
             try (var rows = statement.executeQuery("SELECT result_json FROM analysis_history WHERE analysis_id='existing'")) { rows.next(); assertThat(rows.getString(1)).isEqualTo("{\"saved\":true}"); }
@@ -109,6 +109,32 @@ class MySqlMigrationTest {
             assertThat(rows.next()).isTrue();
             // 앱이 쿠키 값으로 계산하는 해시와 같아야 기존 로그인이 유지된다.
             assertThat(rows.getString(1)).isEqualTo(store.musicpets.auth.RefreshToken.hash(raw)).isNotEqualTo(raw);
+        }
+    }
+
+    @Test void hotSelectionBackfillsOnlyQualifyingPostsAndKeepsTheOriginalTimePrecision() throws Exception {
+        Flyway.configure().dataSource(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword()).target("5").load().migrate();
+        try (var connection = connection(); var statement = connection.createStatement()) {
+            statement.executeUpdate("INSERT INTO users(id,created_at,spotify_id) VALUES(1,NOW(6),'owner')");
+            for (int count : List.of(9, 10, 15)) {
+                statement.executeUpdate("INSERT INTO posts(caption,created_at,track_artist,track_image_url,track_name,track_uri,updated_at,author_id,like_count) "
+                        + "VALUES('글','2026-10-01 00:00:00.123456','artist','','song','spotify:track:test',NOW(6),1," + count + ")");
+            }
+            assertThat(flyway().migrate().migrationsExecuted).isEqualTo(1);
+            try (var rows = statement.executeQuery("SELECT hot_at,created_at FROM posts ORDER BY like_count")) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getTimestamp(1)).isNull();
+                for (int i = 0; i < 2; i++) {
+                    assertThat(rows.next()).isTrue();
+                    assertThat(rows.getTimestamp(1)).isEqualTo(rows.getTimestamp(2));
+                }
+            }
+            try (var rows = statement.executeQuery("SHOW INDEX FROM posts WHERE Key_name='idx_posts_hot'")) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getString("Column_name")).isEqualTo("hot_at");
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getString("Column_name")).isEqualTo("id");
+            }
         }
     }
 

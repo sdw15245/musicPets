@@ -49,7 +49,7 @@ public record FeedQuery(View view, PetFilter filter, String pet, Integer page, O
 
     PageRequest pageRequest() {
         Sort sort = order == Order.POPULAR
-                ? Sort.by(Sort.Direction.DESC, "likes", "createdAt", "id")
+                ? Sort.by(Sort.Direction.DESC, "hotAt", "id")
                 : Sort.by(Sort.Direction.DESC, "id");
         // 이전 웹앱이 page를 명시한 경우에만 기존 페이지 번호를 사용한다.
         return Paging.of(page == null ? 0 : page, sort);
@@ -57,7 +57,7 @@ public record FeedQuery(View view, PetFilter filter, String pet, Integer page, O
 
     /**
      * @param selectedPet filter가 ALL이 아닐 때 비교할 펫
-     * @param now         인기순의 최근 7일 기준 시각
+     * @param now         HOT 선정 후 7일의 기준 시각
      */
     Specification<Post> specification(Long viewer, String selectedPet, Instant now) {
         String pattern = "%" + term.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
@@ -66,9 +66,8 @@ public record FeedQuery(View view, PetFilter filter, String pet, Integer page, O
             var conditions = new ArrayList<Predicate>();
             if (cursor != null) conditions.add(cursor.after(root, cb));
             if (order == Order.POPULAR) {
-                // 인기순은 최근 7일 안에 공감을 받은 글만 보여준다.
-                conditions.add(cb.between(root.get("createdAt"), now.minus(7, ChronoUnit.DAYS), now));
-                conditions.add(cb.gt(root.get("likes"), 0L));
+                conditions.add(cb.greaterThan(root.get("hotAt"), now.minus(7, ChronoUnit.DAYS)));
+                conditions.add(cb.lessThanOrEqualTo(root.get("hotAt"), now));
             }
             if (view == View.MINE) conditions.add(cb.equal(root.get("author").get("id"), viewer));
             if (filter == PetFilter.SAME) conditions.add(cb.equal(root.get("author").get("analyzedPet"), selectedPet));

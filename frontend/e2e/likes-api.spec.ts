@@ -139,7 +139,7 @@ test('reacting on the popular feed keeps the song, open comments and position wi
   expect(reads).toEqual([])
 })
 
-test('popular order is refreshed after a like and another account sees the count without owning the like', async ({ page }) => {
+test('a like keeps HOT selection order and another account sees the count without owning the like', async ({ page }) => {
   await signedInPreview(page)
   await mockPlayers(page)
   await page.goto('/community')
@@ -147,7 +147,7 @@ test('popular order is refreshed after a like and another account sees the count
   await post.getByRole('button', { name: '공감 24', exact: true }).click()
   await expect(post.getByRole('button', { name: '공감 25', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: '정렬: 최신순' }).click()
-  await page.getByRole('menuitem', { name: '인기순' }).click()
+  await page.getByRole('menuitem', { name: 'HOT' }).click()
   await expect(page.locator('.post-byline strong').first()).toHaveText('리듬산책')
   await mockAuth(page, 'other-access')
   await page.reload()

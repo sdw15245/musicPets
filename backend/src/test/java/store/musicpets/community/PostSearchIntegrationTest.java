@@ -101,18 +101,21 @@ class PostSearchIntegrationTest {
         assertThat(ids).hasSize(21).doesNotHaveDuplicates();
     }
 
-    @Test void searchCombinesWithPopularityPetFiltersAndOwnPosts() throws Exception {
+    @Test void searchCombinesWithHotSelectionPetFiltersAndOwnPosts() throws Exception {
         Long popular = newPost(owner, "산책 인기곡").getId();
         Long latest = newPost(owner, "산책 최신곡").getId();
         Long different = newPost(other, "산책 다른 취향").getId();
         Long unrelated = newPost(other, "검색 대상 밖").getId();
-        likes.setLiked(owner.getId(), popular, true);
-        likes.setLiked(other.getId(), popular, true);
-        likes.setLiked(owner.getId(), different, true);
-        likes.setLiked(owner.getId(), unrelated, true);
-        likes.setLiked(other.getId(), unrelated, true);
+        for (int i = 0; i < 10; i++) {
+            var user = users.save(new User(UUID.randomUUID().toString(), "", "공감한 사람"));
+            likes.setLiked(user.getId(), different, true);
+            likes.setLiked(user.getId(), popular, true);
+            likes.setLiked(user.getId(), unrelated, true);
+        }
         entityManager.flush();
         entityManager.clear();
+        entityManager.createQuery("update Post p set p.hotAt = :time where p.id = :id")
+                .setParameter("time", java.time.Instant.now().minusSeconds(60)).setParameter("id", different).executeUpdate();
         mvc.perform(get("/api/posts").param("q", "산책").param("sort", "popular"))
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].id").value(popular.toString()))

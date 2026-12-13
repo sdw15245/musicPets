@@ -178,10 +178,11 @@ def main():
         wrapper = ['cmd', '/c', 'gradlew.bat'] if os.name == 'nt' else ['./gradlew']
         subprocess.run(wrapper + ['--no-daemon', 'loadTestJar'], cwd=ROOT / 'backend', check=True)
         start(False)
-        # Refresh only seeded posts, including when prepare reuses last week's fixture volume.
+        # Simulate HOT posts with two withdrawn likes, including on previously seeded volumes.
         command(COMPOSE + ['exec', '-T', 'mysql', 'mysql', '-umusicpets_loadtest', '-plocal-loadtest-only',
             'musicpets_loadtest', '-e', "UPDATE posts SET created_at = UTC_TIMESTAMP() - INTERVAL MOD(id, 28) DAY, "
-            "updated_at = created_at WHERE track_uri = CONCAT('spotify:track:fixture', id)"])
+            "updated_at = created_at, hot_at = IF(MOD(id, 5) = 4, created_at, NULL) "
+            "WHERE track_uri = CONCAT('spotify:track:fixture', id)"])
         smoke(users)
     elif args.action == 'measure':
         rows = measure(args, users)

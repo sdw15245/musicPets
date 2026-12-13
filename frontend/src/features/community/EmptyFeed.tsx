@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ResultSection } from 'seed-design/ui/result-section'
 import Button from '../../shared/components/ui/Button'
 import CommunityIcon from './CommunityIcon'
+import { HOT_GUIDE } from './model'
 import type { useFeedParams } from './useFeedParams'
 
 interface Props {
@@ -17,16 +18,16 @@ export default function EmptyFeed({ params, clearSearch, clearFilter, composeAct
   const showLatest = () => setSort('latest')
   if (query) return <ResultSection
     size="medium" className="community-empty-search" asset={<CommunityIcon name="search" />}
-    title={popular ? `‘${query}’에 대한 인기순 검색 결과가 없어요` : '검색 결과가 없어요'}
-    description={popular ? '인기순에는 최근 7일 안에 올라와 공감을 받은 글만 보여요.' : '다른 단어로 검색하거나 검색어를 지워보세요.'}
+    title={popular ? `‘${query}’에 대한 HOT 검색 결과가 없어요` : '검색 결과가 없어요'}
+    description={popular ? HOT_GUIDE : '다른 단어로 검색하거나 검색어를 지워보세요.'}
     primaryActionProps={{ children: '검색어 지우기', variant: 'brandSolid', onClick: clearSearch }}
     secondaryActionProps={popular ? { children: '최신순으로 보기', onClick: showLatest } : undefined}
   />
 
   if (popular) return <ResultSection
     size="medium" asset={<CommunityIcon name="music" />}
-    title="지금 보여줄 인기글이 없어요"
-    description="최근 7일 안에 올라와 공감을 받은 글이 여기에 표시돼요."
+    title="아직 HOT에 오른 글이 없어요"
+    description={HOT_GUIDE}
     actions={<Button onClick={showLatest}>최신 글 보기</Button>}
   />
 

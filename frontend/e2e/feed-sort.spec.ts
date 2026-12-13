@@ -36,9 +36,9 @@ test('sort menu requests separately paginated server order and preserves keyboar
     const params = new URL(route.request().url()).searchParams
     const sort = params.get('sort')
     const latest = [
-      { ...samplePosts[0], id: '3', author: '최신글작성자', likes: 1 },
-      { ...samplePosts[0], id: '2', author: '이전글작성자', likes: 1 },
-      { ...samplePosts[0], id: '1', author: '오래된인기글', likes: 3 },
+      { ...samplePosts[0], id: '3', author: '최신글작성자', likes: 45 },
+      { ...samplePosts[0], id: '2', author: '이전글작성자', likes: 11 },
+      { ...samplePosts[0], id: '1', author: '오래된인기글', likes: 10 },
     ]
     const rows = sort === 'popular' ? [latest[2], latest[0], latest[1]] : latest
     return route.fulfill({ json: feedPage(rows, params, 2) })
@@ -57,10 +57,11 @@ test('sort menu requests separately paginated server order and preserves keyboar
   await expect(page.getByRole('menuitem')).toHaveCount(2)
   await expect(page.getByRole('menuitem', { name: '최신순', exact: true })).toHaveAttribute('aria-current', 'true')
   await page.screenshot({ path: info.outputPath('feed-sort-desktop.png') })
-  await page.getByRole('menuitem', { name: '인기순', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'HOT', exact: true }).click()
   await expect(authors).toHaveText(['오래된인기글', '최신글작성자', '이전글작성자'])
+  await expect(page.getByText('공감 10개를 처음 받으면 7일간 HOT에 올라와요. 최근 선정된 글부터 보여드려요.')).toBeVisible()
   expect(reads).toEqual(['latest:start', 'latest:2', 'popular:start', 'popular:3'])
-  await page.getByRole('button', { name: '정렬: 인기순', exact: true }).click()
+  await page.getByRole('button', { name: '정렬: HOT', exact: true }).click()
   await page.getByRole('menuitem', { name: '최신순', exact: true }).click()
   await expect(authors).toHaveText(['최신글작성자', '이전글작성자', '오래된인기글'])
   await trigger.focus()
@@ -82,7 +83,7 @@ test('empty popular feed links back to the latest posts', async ({ page }) => {
     return route.fulfill({ json: { items: popular ? [] : [samplePosts[0]], nextCursor: null, hasMore: false } })
   })
   await page.goto('/community?sort=popular')
-  await expect(page.getByRole('button', { name: '정렬: 인기순' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '정렬: HOT' })).toBeVisible()
   await page.getByRole('button', { name: '최신 글 보기' }).click()
   await expect(page.getByRole('button', { name: '정렬: 최신순' })).toBeVisible()
   await expect(page.locator('.post-byline strong')).toHaveText('초록밤')

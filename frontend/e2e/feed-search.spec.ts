@@ -30,7 +30,7 @@ test('empty popular searches can change sort or clear only the query', async ({ 
   await page.setViewportSize({ width: 320, height: 740 })
   await page.route(/\/api\/posts\?/, route => route.fulfill({ json: { items: [], nextCursor: null, hasMore: false } }))
   await page.goto('/community?filter=same&sort=popular&q=산책')
-  const empty = page.getByRole('heading', { name: '‘산책’에 대한 인기순 검색 결과가 없어요' })
+  const empty = page.getByRole('heading', { name: '‘산책’에 대한 HOT 검색 결과가 없어요' })
   await expect(empty).toBeVisible()
   await page.getByRole('button', { name: '최신순으로 보기' }).click()
   await expect(page).toHaveURL(url => !url.searchParams.has('sort') && url.searchParams.get('q') === '산책' && url.searchParams.get('filter') === 'same')
@@ -39,7 +39,8 @@ test('empty popular searches can change sort or clear only the query', async ({ 
   await expect(empty).toBeVisible()
   await page.getByRole('button', { name: '검색어 지우기', exact: true }).click()
   await expect(page).toHaveURL(url => !url.searchParams.has('q') && url.searchParams.get('sort') === 'popular' && url.searchParams.get('filter') === 'same')
-  await expect(page.getByText('지금 보여줄 인기글이 없어요')).toBeVisible()
+  await expect(page.getByText('아직 HOT에 오른 글이 없어요')).toBeVisible()
+  await expect(page.getByText('공감 10개를 처음 받으면 7일간 HOT에 올라와요.')).toBeVisible()
 })
 
 test('submitted search, sort and pet filter survive profile navigation, back and reload', async ({ page }) => {
@@ -51,8 +52,8 @@ test('submitted search, sort and pet filter survive profile navigation, back and
   await input.press('Enter')
   await expect(page).toHaveURL(url => url.searchParams.get('q') === '산책')
   await page.getByRole('button', { name: '정렬: 최신순' }).click()
-  await page.getByRole('menuitem', { name: '인기순' }).click()
-  await expect(page.getByRole('button', { name: '정렬: 인기순' })).toBeVisible()
+  await page.getByRole('menuitem', { name: 'HOT' }).click()
+  await expect(page.getByRole('button', { name: '정렬: HOT' })).toBeVisible()
   await page.getByText('나와 같은 펫', { exact: true }).click()
   await expect(page).toHaveURL(url => url.searchParams.get('sort') === 'popular' && url.searchParams.get('filter') === 'same')
   await expect(page.getByRole('article')).toHaveCount(1)
@@ -61,7 +62,7 @@ test('submitted search, sort and pet filter survive profile navigation, back and
   await expect(page.getByRole('heading', { name: '내 프로필', exact: true })).toBeVisible()
   await page.goBack()
   await expect(input).toHaveValue('산책')
-  await expect(page.getByRole('button', { name: '정렬: 인기순' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '정렬: HOT' })).toBeVisible()
   await expect(page.getByRole('radio', { name: '나와 같은 펫', exact: true })).toBeChecked()
   await expect(page.getByRole('article')).toHaveCount(1)
   await page.reload()
@@ -169,13 +170,13 @@ test('search resets pagination and stays applied with pet filters and popularity
     const sort = params.get('sort')
     let rows = [
       { ...samplePosts[0], id: '3', author: '최근음악', caption: '차분한 밤', tags: ['밤산책'], likes: 0 },
-      { ...samplePosts[0], id: '2', author: '다른취향', avatarSlug: 'pip', caption: '산책하는 날', tags: [], likes: 1 },
-      { ...samplePosts[0], id: '1', author: '오래된음악', caption: '오래된 이야기', tags: ['산책'], likes: 3 },
+      { ...samplePosts[0], id: '2', author: '다른취향', avatarSlug: 'pip', caption: '산책하는 날', tags: [], likes: 45 },
+      { ...samplePosts[0], id: '1', author: '오래된음악', caption: '오래된 이야기', tags: ['산책'], likes: 10 },
     ]
     if (query) rows = rows.filter(post => post.caption.includes(query) || post.tags.some(tag => tag.includes(query)))
     if (filter === 'same') rows = rows.filter(post => post.avatarSlug === 'mochi')
     if (filter === 'other') rows = rows.filter(post => post.avatarSlug !== 'mochi')
-    if (sort === 'popular') rows = rows.filter(post => post.likes > 0).sort((a, b) => b.likes - a.likes)
+    if (sort === 'popular') rows = rows.filter(post => post.id !== '3').reverse()
     return route.fulfill({ json: feedPage(rows, params, 2) })
   })
   // Wait for the member session before counting feed requests.
@@ -192,7 +193,7 @@ test('search resets pagination and stays applied with pet filters and popularity
   await expect.poll(() => reads.at(-1)).toBe('산책:all:latest:2')
   await expect(authors).toHaveText(['최근음악', '다른취향', '오래된음악'])
   await page.getByRole('button', { name: '정렬: 최신순', exact: true }).click()
-  await page.getByRole('menuitem', { name: '인기순', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'HOT', exact: true }).click()
   await expect(authors).toHaveText(['오래된음악', '다른취향'])
   await page.getByText('나와 같은 펫', { exact: true }).click()
   await expect(page.getByRole('radio', { name: '나와 같은 펫', exact: true })).toBeChecked()
@@ -203,7 +204,7 @@ test('search resets pagination and stays applied with pet filters and popularity
   expect(reads).toEqual([':all:latest:start', ':all:latest:2', '산책:all:latest:start', '산책:all:latest:2', '산책:all:popular:start', '산책:same:popular:start', '산책:other:popular:start'])
   await page.setViewportSize({ width: 360, height: 900 })
   await expect(input).toBeVisible()
-  await expect(page.getByRole('button', { name: '정렬: 인기순', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '정렬: HOT', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath('post-search-mobile.png') })
 })

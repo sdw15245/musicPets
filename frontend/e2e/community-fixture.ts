@@ -22,6 +22,8 @@ export async function mockCommunity(page: Page) {
   let comments: (CommunityComment & { token: string })[] = []
   let nextCommentId = 1
   const likes = new Map<string, Set<string>>()
+  // 선정 순서는 공감 수와 독립적이다. 최근에 HOT에 오른 글부터 나열한다.
+  const hotIds = ['3', '1', '4', '5', '2']
   await page.route(/\/api\/posts\/\d+\/like$/, route => {
     const request = route.request()
     const token = request.headers().authorization ?? ''
@@ -33,6 +35,7 @@ export async function mockCommunity(page: Page) {
     if (request.method() === 'PUT') users.add(token)
     if (request.method() === 'DELETE') users.delete(token)
     likes.set(id, users)
+    if (post.likes + users.size >= 10 && !hotIds.includes(id)) hotIds.unshift(id)
     return route.fulfill({ json: { likes: post.likes + users.size, liked: users.has(token) } })
   })
   await page.route(/\/api\/posts\/\d+\/comments(?:\/\d+)?(?:\?.*)?$/, async route => {
@@ -88,7 +91,9 @@ export async function mockCommunity(page: Page) {
       if (url.searchParams.get('filter') === 'other') selected = selected.filter(post => post.avatarSlug && post.avatarSlug !== pet)
       const query = (url.searchParams.get('q') ?? '').trim().replace(/^#+/, '').trim().toLowerCase()
       if (query) selected = selected.filter(post => post.caption.toLowerCase().includes(query) || post.tags.some(tag => tag.toLowerCase().includes(query)))
-      if (url.searchParams.get('sort') === 'popular') selected.sort((a, b) => b.likes - a.likes)
+      if (url.searchParams.get('sort') === 'popular') {
+        selected = selected.filter(post => hotIds.includes(post.id)).sort((a, b) => hotIds.indexOf(a.id) - hotIds.indexOf(b.id))
+      }
       return route.fulfill({ json: feedPage(selected, url.searchParams) })
     }
     if (request.method() === 'DELETE') { rows = rows.filter(post => post.id !== id); comments = comments.filter(comment => comment.postId !== id); likes.delete(id); return route.fulfill({ status: 204 }) }

@@ -57,7 +57,7 @@ class MySqlBackupRestoreTest {
                 while (rows.next()) {
                     String column = rows.getString(1);
                     if (table.equals("users") && column.equals("avatar")) continue;
-                    if (table.equals("posts") && column.equals("like_count")) continue;
+                    if (table.equals("posts") && Set.of("like_count", "hot_at").contains(column)) continue;
                     columns.add("`" + column + "`");
                 }
             }

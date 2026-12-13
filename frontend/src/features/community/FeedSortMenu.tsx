@@ -5,7 +5,7 @@ import Button from '../../shared/components/ui/Button'
 
 const options = [
   { value: 'latest', label: '최신순' },
-  { value: 'popular', label: '인기순' },
+  { value: 'popular', label: 'HOT' },
 ] as const
 
 export type FeedSort = typeof options[number]['value']

@@ -43,7 +43,7 @@ test('the compact mobile toolbar keeps filters, sort and search reachable', asyn
     expect(controls[2]!.x + controls[2]!.width).toBeLessThanOrEqual(width)
     await page.screenshot({ path: info.outputPath(`community-${width}.png`) })
   }
-  for (const [name, top] of [['인기순', 0], ['최신순', 48]] as const) {
+  for (const [name, top] of [['HOT', 0], ['최신순', 48]] as const) {
     await page.evaluate(y => window.scrollTo({ top: y, behavior: 'instant' }), top)
     const movement = await page.evaluateHandle(() => {
       const positions: number[] = []
@@ -57,7 +57,7 @@ test('the compact mobile toolbar keeps filters, sort and search reachable', asyn
     await sort.tap()
     await page.getByRole('menuitem', { name, exact: true }).tap()
     await expect(sort).toHaveAccessibleName(`정렬: ${name}`)
-    await expect(page).toHaveURL(url => url.searchParams.get('sort') === (name === '인기순' ? 'popular' : null))
+    await expect(page).toHaveURL(url => url.searchParams.get('sort') === (name === 'HOT' ? 'popular' : null))
     await expect(page.getByRole('menu')).toBeHidden()
     await expect(sort).toBeFocused()
     expect([...new Set(await movement.evaluate(finish => finish()))]).toEqual([top])

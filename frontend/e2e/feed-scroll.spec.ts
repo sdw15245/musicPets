@@ -13,7 +13,7 @@ const rows = Array.from({ length: 30 }, (_, index) => ({
 }))
 
 test('popular feed loads near the end, retries only the failed cursor and keeps the first copy', async ({ page }) => {
-  const cursor = '11,2026-10-10T13:00:00.123456Z,11'
+  const cursor = '2026-10-10T13:00:00.123456Z,11'
   const reads: string[] = []
   await page.route(/\/api\/posts\?/, route => {
     const params = new URL(route.request().url()).searchParams

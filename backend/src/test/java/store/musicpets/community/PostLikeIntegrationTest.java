@@ -100,73 +100,81 @@ class PostLikeIntegrationTest {
                 .andExpect(jsonPath("$.items[0].liked").value(true)).andExpect(jsonPath("$.items[0].likes").value(1));
     }
 
-    @Test void popularIncludesOnlyPostsWrittenInTheLastWeekWithAtLeastOneLike() throws Exception {
-        Long expired = newPost(owner, "지난주 글").getId();
-        Long recent = newPost(owner, "이번 주 글").getId();
-        newPost(owner, "아직 공감 없는 글");
-        Instant cutoff = Instant.now().minus(7, ChronoUnit.DAYS);
-        db.update("update posts set created_at = ? where id = ?", Timestamp.from(cutoff.minusSeconds(60)), expired);
-        db.update("update posts set created_at = ? where id = ?", Timestamp.from(cutoff.plusSeconds(60)), recent);
-        service.setLiked(owner.getId(), expired, true);
-        service.setLiked(other.getId(), expired, true);
-        service.setLiked(other.getId(), recent, true);
-        mvc.perform(get("/api/posts").param("sort", "popular"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].id").value(recent.toString()));
-        service.setLiked(other.getId(), recent, false);
-        mvc.perform(get("/api/posts").param("sort", "popular"))
-                .andExpect(jsonPath("$.items").isEmpty()).andExpect(jsonPath("$.hasMore").value(false));
-        mvc.perform(get("/api/posts").param("sort", "latest")).andExpect(jsonPath("$.items.length()").value(3));
+    private void addLikes(Long postId, int count) {
+        for (int i = 0; i < count; i++) {
+            var user = users.save(new User(UUID.randomUUID().toString(), "", "공감한 사람"));
+            service.setLiked(user.getId(), postId, true);
+        }
     }
 
-    @Test void popularitySortsAllRowsBeforePaginationAndKeepsLatestFirstForTies() throws Exception {
+    @Test void tenthLikeSelectsOnceAndCancellationCannotReorderOrExtendHot() throws Exception {
+        Long id = newPost(owner, "오래된 글").getId();
+        db.update("update posts set created_at = ? where id = ?", Timestamp.from(Instant.now().minus(30, ChronoUnit.DAYS)), id);
+        addLikes(id, 9);
+        mvc.perform(get("/api/posts").param("sort", "popular")).andExpect(jsonPath("$.items").isEmpty());
+        assertThat(service.setLiked(other.getId(), id, true).likes()).isEqualTo(10);
+        Instant selected = posts.findById(id).orElseThrow().getHotAt();
+        assertThat(selected).isNotNull();
+        assertThat(service.setLiked(other.getId(), id, true).likes()).isEqualTo(10);
+        service.setLiked(other.getId(), id, false);
+        mvc.perform(get("/api/posts").param("sort", "popular")).andExpect(jsonPath("$.items[0].id").value(id.toString()))
+                .andExpect(jsonPath("$.items[0].likes").value(9));
+        service.setLiked(other.getId(), id, true);
+        assertThat(posts.findById(id).orElseThrow().getHotAt()).isEqualTo(selected);
+        db.update("update posts set hot_at = ? where id = ?", Timestamp.from(selected.minus(8, ChronoUnit.DAYS)), id);
+        service.setLiked(other.getId(), id, false);
+        service.setLiked(other.getId(), id, true);
+        mvc.perform(get("/api/posts").param("sort", "popular"))
+                .andExpect(jsonPath("$.items").isEmpty()).andExpect(jsonPath("$.hasMore").value(false));
+        mvc.perform(get("/api/posts")).andExpect(jsonPath("$.items[0].id").value(id.toString()));
+    }
+
+    @Test void hotUsesSelectionTimeRegardlessOfLikesAndSupportsPetAndOwnerFilters() throws Exception {
         owner.recordAnalysis("mochi"); users.save(owner);
         other.recordAnalysis("pip"); users.save(other);
-        Long oldest = newPost(owner, "가장 오래된 인기글").getId();
-        for (int i = 0; i < 22; i++) service.setLiked(owner.getId(), newPost(owner, "새 글 " + i).getId(), true);
-        Long newest = newPost(other, "다른 펫 인기글").getId();
-        service.setLiked(owner.getId(), oldest, true);
-        service.setLiked(other.getId(), oldest, true);
-        service.setLiked(owner.getId(), newest, true);
-        var first = mvc.perform(get("/api/posts").param("sort", "popular"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].id").value(oldest.toString()))
-                .andExpect(jsonPath("$.items[1].id").value(newest.toString()))
-                .andExpect(jsonPath("$.items[2].id").value(created.get(22).toString()))
-                .andExpect(jsonPath("$.items.length()").value(20)).andExpect(jsonPath("$.hasMore").value(true)).andReturn();
-        var cursor = mapper.readTree(first.getResponse().getContentAsString()).get("nextCursor").asText();
-        var second = mvc.perform(get("/api/posts").param("sort", "popular").param("cursor", cursor))
-                .andExpect(jsonPath("$.items.length()").value(4)).andExpect(jsonPath("$.hasMore").value(false)).andReturn();
-        var ids = new ArrayList<String>();
-        for (var response : List.of(first, second)) mapper.readTree(response.getResponse().getContentAsString()).get("items").forEach(row -> ids.add(row.get("id").asText()));
-        assertThat(ids).doesNotHaveDuplicates().hasSize(24);
-        mvc.perform(get("/api/posts").param("sort", "latest")).andExpect(jsonPath("$.items[0].id").value(newest.toString()));
+        Long recent = newPost(owner, "방금 선정").getId();
+        Long earlier = newPost(other, "먼저 선정").getId();
+        Long latest = newPost(owner, "아직 선정 전").getId();
+        var now = Instant.now();
+        db.update("update posts set hot_at = ?, like_count = 10 where id = ?", Timestamp.from(now.minusSeconds(60)), recent);
+        db.update("update posts set hot_at = ?, like_count = 45 where id = ?", Timestamp.from(now.minusSeconds(3600)), earlier);
+        mvc.perform(get("/api/posts").param("sort", "popular"))
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].id").value(recent.toString()))
+                .andExpect(jsonPath("$.items[1].id").value(earlier.toString()));
+        mvc.perform(get("/api/posts").param("sort", "latest")).andExpect(jsonPath("$.items[0].id").value(latest.toString()));
         mvc.perform(get("/api/posts").param("sort", "popular").param("filter", "same").header("Authorization", auth(owner)))
-                .andExpect(jsonPath("$.items[0].id").value(oldest.toString()));
+                .andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].id").value(recent.toString()));
         mvc.perform(get("/api/posts").param("sort", "popular").param("filter", "other").header("Authorization", auth(owner)))
-                .andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].id").value(newest.toString()));
+                .andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].id").value(earlier.toString()));
         mvc.perform(get("/api/posts").param("sort", "popular").param("view", "mine").header("Authorization", auth(other)))
-                .andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].id").value(newest.toString()));
+                .andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].id").value(earlier.toString()));
         mvc.perform(get("/api/posts").param("sort", "invalid")).andExpect(status().isBadRequest());
     }
 
-    @Test void popularCursorKeepsTheOriginalLikeCountAndBreaksTimestampTiesById() throws Exception {
+    @Test void hotCursorBreaksTimestampTiesAndIgnoresNewSelectionsAndLikeChanges() throws Exception {
         for (int i = 0; i < 22; i++) newPost(owner, "인기글 " + i);
         var time = Instant.now().minusSeconds(60).truncatedTo(ChronoUnit.SECONDS).plusNanos(123456000);
-        db.update("update posts set created_at = ?, like_count = 2 where author_id = ?", Timestamp.from(time), owner.getId());
-        db.update("update posts set like_count = 1, created_at = ? where id = ?", Timestamp.from(time.plusSeconds(1)), created.get(0));
+        db.update("update posts set hot_at = ?, like_count = 10 where author_id = ?", Timestamp.from(time), owner.getId());
+        db.update("update posts set hot_at = ? where id = ?", Timestamp.from(time.minusSeconds(1)), created.get(21));
         var first = mvc.perform(get("/api/posts").param("sort", "popular"))
-                .andExpect(jsonPath("$.items[19].id").value(created.get(2).toString())).andReturn();
+                .andExpect(jsonPath("$.items.length()").value(20)).andExpect(jsonPath("$.hasMore").value(true))
+                .andExpect(jsonPath("$.items[19].id").value(created.get(1).toString())).andReturn();
         var cursor = mapper.readTree(first.getResponse().getContentAsString()).get("nextCursor").asText();
-        db.update("update posts set like_count = 3 where id = ?", created.get(2));
+        assertThat(cursor).isEqualTo(time + "," + created.get(1));
+        db.update("update posts set like_count = 50 where id = ?", created.get(0));
+        db.update("update posts set like_count = 7 where id = ?", created.get(1));
+        addLikes(newPost(other, "다음 묶음 전에 선정").getId(), 10);
         mvc.perform(get("/api/posts").param("sort", "popular").param("cursor", cursor))
                 .andExpect(jsonPath("$.items.length()").value(2))
-                .andExpect(jsonPath("$.items[0].id").value(created.get(1).toString()))
-                .andExpect(jsonPath("$.items[1].id").value(created.get(0).toString()))
+                .andExpect(jsonPath("$.items[0].id").value(created.get(0).toString()))
+                .andExpect(jsonPath("$.items[1].id").value(created.get(21).toString()))
                 .andExpect(jsonPath("$.hasMore").value(false)).andExpect(jsonPath("$.nextCursor").isEmpty());
     }
 
     @Test void concurrentRequestsDoNotDuplicateLikesOrLoseOtherAccountsLikes() throws Exception {
         Long id = newPost(owner, "동시 요청").getId();
+        addLikes(id, 8);
         var start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(8)) {
             var futures = new ArrayList<java.util.concurrent.Future<?>>();
@@ -177,22 +185,26 @@ class PostLikeIntegrationTest {
             start.countDown();
             for (var future : futures) future.get(15, TimeUnit.SECONDS);
         }
-        assertThat(likes.countByPostId(id)).isEqualTo(2);
-        assertThat(db.queryForObject("select like_count from posts where id = ?", Long.class, id)).isEqualTo(2L);
-        assertThat(service.setLiked(owner.getId(), id, false).likes()).isEqualTo(1);
-        assertThat(service.setLiked(owner.getId(), id, false).likes()).isEqualTo(1);
+        assertThat(likes.countByPostId(id)).isEqualTo(10);
+        assertThat(posts.findById(id).orElseThrow().getHotAt()).isNotNull();
+        assertThat(db.queryForObject("select like_count from posts where id = ?", Long.class, id)).isEqualTo(10L);
+        assertThat(service.setLiked(owner.getId(), id, false).likes()).isEqualTo(9);
+        assertThat(service.setLiked(owner.getId(), id, false).likes()).isEqualTo(9);
         assertThat(db.queryForObject("select like_count from posts where id = ?", Long.class, id)).isEqualTo(likes.countByPostId(id));
     }
 
-    @Test void rollingBackALikeRestoresTheCountAndTheLikeRow() {
+    @Test void rollingBackTheTenthLikeRestoresTheCountLikeRowAndSelection() {
         Long id = newPost(owner, "롤백").getId();
+        addLikes(id, 9);
         transaction.executeWithoutResult(status -> {
-            assertThat(service.setLiked(other.getId(), id, true).likes()).isEqualTo(1);
+            assertThat(service.setLiked(other.getId(), id, true).likes()).isEqualTo(10);
             posts.flush();
+            assertThat(posts.findById(id).orElseThrow().getHotAt()).isNotNull();
             status.setRollbackOnly();
         });
-        assertThat(likes.countByPostId(id)).isZero();
-        assertThat(posts.findById(id).orElseThrow().getLikes()).isZero();
+        assertThat(likes.countByPostId(id)).isEqualTo(9);
+        assertThat(posts.findById(id).orElseThrow().getLikes()).isEqualTo(9);
+        assertThat(posts.findById(id).orElseThrow().getHotAt()).isNull();
     }
 
     @Test void deletingPostRemovesLikesAndMissingPostsRejectLikeChanges() throws Exception {

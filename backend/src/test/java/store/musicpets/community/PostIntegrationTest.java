@@ -132,10 +132,10 @@ class PostIntegrationTest {
     }
 
     @Test void rejectsInvalidOrMismatchedFeedCursors() throws Exception {
-        for (String cursor : List.of("", "abc", "0", "-1", "9223372036854775808", "3,2026-10-10T00:00:00Z,5")) {
+        for (String cursor : List.of("", "abc", "0", "-1", "9223372036854775808", "2026-10-10T00:00:00Z,5")) {
             mvc.perform(get("/api/posts").param("cursor", cursor)).andExpect(status().isBadRequest());
         }
-        for (String cursor : List.of("123", "2,bad,5", "0,2026-10-10T00:00:00Z,5", "2,2026-10-10T00:00:00Z,0")) {
+        for (String cursor : List.of("123", "bad,5", "2,2026-10-10T00:00:00Z,5", "2026-10-10T00:00:00Z,0")) {
             mvc.perform(get("/api/posts").param("sort", "popular").param("cursor", cursor)).andExpect(status().isBadRequest());
         }
         mvc.perform(get("/api/posts").param("cursor", "42").param("page", "1")).andExpect(status().isBadRequest());

@@ -17,7 +17,7 @@ import CommunityIcon from './CommunityIcon'
 import CommunitySearch from './CommunitySearch'
 import PostCard from './PostCard'
 import ShareComposer from './ShareComposer'
-import { getPet, type CommunityTrack, type CommunityPost, type Pet } from './model'
+import { getPet, HOT_GUIDE, type CommunityTrack, type CommunityPost, type Pet } from './model'
 import { usePosts, usePostMutations, visiblePosts } from './usePosts'
 import { useFeedToolbar } from './useFeedToolbar'
 import { useFeedReturn } from './useFeedReturn'
@@ -174,6 +174,7 @@ function CommunityContent({ profile }: ContentProps) {
         {!empty && <Button size="small" variant="ghost" onClick={clearSearch}>검색 초기화</Button>}
       </div>}
       {filter !== 'all' && requestedPet && <p className="community-filterhint">{filter === 'same' ? `${requestedPet.name}와 같은 펫을 가진 사람들의 음악이에요.` : `${requestedPet.name}와 다른 펫의 음악을 만나보세요.`}</p>}
+      {sort === 'popular' && posts.length > 0 && <p className="community-filterhint">{HOT_GUIDE} 최근 선정된 글부터 보여드려요.</p>}
       {feed.isPending && <MusicListSkeleton label="음악을 불러오고 있어요." />}
       {feed.isError && !feed.isFetchNextPageError && <RequestErrorNotice error={feed.error} retry={feed}>글 목록을 불러오지 못했어요.</RequestErrorNotice>}
       <div className="community-posts" {...feedReturn}>

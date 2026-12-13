@@ -9,10 +9,10 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 
 /** 마지막으로 표시한 글의 정렬값. 공감 수가 바뀌거나 그 글이 삭제돼도 다시 조회하지 않는다. */
-record FeedCursor(long id, long likes, Instant createdAt) {
+record FeedCursor(long id, Instant hotAt) {
     static String encode(FeedQuery.Order order, Post last) {
         if (order == FeedQuery.Order.LATEST) return last.getId().toString();
-        return last.getLikes() + "," + last.getCreatedAt() + "," + last.getId();
+        return last.getHotAt() + "," + last.getId();
     }
 
     static FeedCursor parse(FeedQuery.Order order, String value) {
@@ -21,12 +21,12 @@ record FeedCursor(long id, long likes, Instant createdAt) {
         String[] parts = value.split(",", -1);
         try {
             if (order == FeedQuery.Order.LATEST && parts.length == 1) {
-                return new FeedCursor(positive(parts[0]), 0, null);
+                return new FeedCursor(positive(parts[0]), null);
             }
-            if (order == FeedQuery.Order.POPULAR && parts.length == 3) {
-                Instant createdAt = Instant.parse(parts[1]);
-                if (!createdAt.toString().matches("[1-9][0-9]{3}-.*")) throw invalid();
-                return new FeedCursor(positive(parts[2]), positive(parts[0]), createdAt);
+            if (order == FeedQuery.Order.POPULAR && parts.length == 2) {
+                Instant hotAt = Instant.parse(parts[0]);
+                if (!hotAt.toString().matches("[1-9][0-9]{3}-.*")) throw invalid();
+                return new FeedCursor(positive(parts[1]), hotAt);
             }
         } catch (NumberFormatException | DateTimeParseException e) {
             throw invalid();
@@ -45,10 +45,7 @@ record FeedCursor(long id, long likes, Instant createdAt) {
 
     Predicate after(Root<Post> post, CriteriaBuilder cb) {
         Predicate lowerId = cb.lessThan(post.get("id"), id);
-        if (createdAt == null) return lowerId;
-        return cb.or(
-                cb.lessThan(post.get("likes"), likes),
-                cb.and(cb.equal(post.get("likes"), likes), cb.lessThan(post.get("createdAt"), createdAt)),
-                cb.and(cb.equal(post.get("likes"), likes), cb.equal(post.get("createdAt"), createdAt), lowerId));
+        if (hotAt == null) return lowerId;
+        return cb.or(cb.lessThan(post.get("hotAt"), hotAt), cb.and(cb.equal(post.get("hotAt"), hotAt), lowerId));
     }
 }

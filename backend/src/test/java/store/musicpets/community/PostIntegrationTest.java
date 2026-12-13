@@ -115,6 +115,32 @@ class PostIntegrationTest {
         assertThat(posts.count()).isZero();
     }
 
+    @Test void latestContinuesAfterTheLastVisibleIdEvenWhenNewPostsArriveOrTheAnchorIsDeleted() throws Exception {
+        for (int i = 0; i < 22; i++) service.create(owner.getId(), new PostService.EditPost("spotify:track:" + TRACK, "글 " + i, List.of()));
+        var first = mvc.perform(get("/api/posts")).andExpect(jsonPath("$.items.length()").value(20)).andReturn();
+        var json = mapper.readTree(first.getResponse().getContentAsString());
+        String cursor = json.get("nextCursor").asText();
+        assertThat(cursor).isEqualTo(json.at("/items/19/id").asText());
+        createPost();
+        mvc.perform(get("/api/posts").param("cursor", cursor))
+                .andExpect(jsonPath("$.items.length()").value(2)).andExpect(jsonPath("$.items[0].caption").value("글 1"))
+                .andExpect(jsonPath("$.nextCursor").isEmpty()).andExpect(jsonPath("$.hasMore").value(false));
+        service.delete(owner.getId(), Long.valueOf(cursor));
+        service.delete(owner.getId(), json.at("/items/0/id").asLong());
+        mvc.perform(get("/api/posts").param("cursor", cursor))
+                .andExpect(jsonPath("$.items.length()").value(2)).andExpect(jsonPath("$.items[0].caption").value("글 1"));
+    }
+
+    @Test void rejectsInvalidOrMismatchedFeedCursors() throws Exception {
+        for (String cursor : List.of("", "abc", "0", "-1", "9223372036854775808", "3,2026-10-10T00:00:00Z,5")) {
+            mvc.perform(get("/api/posts").param("cursor", cursor)).andExpect(status().isBadRequest());
+        }
+        for (String cursor : List.of("123", "2,bad,5", "0,2026-10-10T00:00:00Z,5", "2,2026-10-10T00:00:00Z,0")) {
+            mvc.perform(get("/api/posts").param("sort", "popular").param("cursor", cursor)).andExpect(status().isBadRequest());
+        }
+        mvc.perform(get("/api/posts").param("cursor", "42").param("page", "1")).andExpect(status().isBadRequest());
+    }
+
     @Test void trackMissingOnSpotifyIsAnInputErrorNotAnOutage() throws Exception {
         when(spotify.getTrack(anyLong(), eq(TRACK))).thenThrow(org.springframework.web.client.HttpClientErrorException.create(
                 org.springframework.http.HttpStatus.NOT_FOUND, "Not Found", null, null, null));

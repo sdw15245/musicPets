@@ -37,17 +37,30 @@ function record(response, valid) {
 function get(path, params, validate) {
   const response = http.get(BASE + path, params);
   let valid = false;
-  try { valid = validate(response.json()); } catch (_) { /* counted below */ }
+  let data;
+  try { data = response.json(); valid = validate(data); } catch (_) { /* counted below */ }
   record(response, valid);
+  return response.status === 200 && valid ? data : null;
 }
+
+// Each virtual user walks up to five consecutive batches without extra HTTP requests.
+let latestCursor = null;
+let latestDepth = 0;
+function latest(params) {
+  const path = latestCursor ? '/api/posts?cursor=' + encodeURIComponent(latestCursor) : '/api/posts';
+  const data = get(path, {...params, tags: {endpoint: 'latest'}},
+    d => d.items?.length === 20 && d.hasMore && typeof d.nextCursor === 'string' && d.nextCursor.length > 0);
+  latestDepth = data ? (latestDepth + 1) % 5 : 0;
+  latestCursor = latestDepth ? data.nextCursor : null;
+}
+
 export default function () {
   const user = users[exec.scenario.iterationInTest % users.length];
   const params = { headers: { Authorization: `Bearer ${user.token}` }, timeout: '10s' };
   const started = Date.now();
   if (mode === 'read') {
     const kind = exec.scenario.iterationInTest % 7;
-    const page = exec.scenario.iterationInTest % 5;
-    if (kind === 0) get(`/api/posts?page=${page}`, {...params, tags: {endpoint: 'latest'}}, d => d.items?.length === 20);
+    if (kind === 0) latest(params);
     if (kind === 1) get('/api/posts?sort=popular', {...params, tags: {endpoint: 'popular'}}, d => d.items?.length === 20);
     if (kind === 2) get('/api/posts?q=' + encodeURIComponent('산책'), {...params, tags: {endpoint: 'search'}}, d => d.items?.length === 20);
     if (kind === 3) get('/api/posts/' + (exec.scenario.iterationInTest % 5000 + 1), {...params, tags: {endpoint: 'detail'}}, d => !!d.track?.uri);

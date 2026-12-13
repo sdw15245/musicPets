@@ -1,5 +1,5 @@
 import { expect, test } from './test'
-import { mockPlayers, signedInPreview } from './community-fixture'
+import { feedPage, mockPlayers, signedInPreview } from './community-fixture'
 import { samplePosts } from './community-data'
 
 test('sort menu keeps focus on its trigger when Escape precedes the opening animation frame', async ({ page }, info) => {
@@ -30,19 +30,18 @@ test('sort menu requests separately paginated server order and preserves keyboar
   // Strict Mode can cancel the initial fetch on remount. Count completed pages only.
   page.on('requestfinished', request => {
     const url = new URL(request.url())
-    if (url.pathname === '/api/posts') reads.push(`${url.searchParams.get('sort')}:${url.searchParams.get('page')}`)
+    if (url.pathname === '/api/posts') reads.push(`${url.searchParams.get('sort')}:${url.searchParams.get('cursor') ?? 'start'}`)
   })
   await page.route(/\/api\/posts\?/, route => {
     const params = new URL(route.request().url()).searchParams
     const sort = params.get('sort')
-    const pageNo = Number(params.get('page'))
     const latest = [
       { ...samplePosts[0], id: '3', author: '최신글작성자', likes: 1 },
       { ...samplePosts[0], id: '2', author: '이전글작성자', likes: 1 },
       { ...samplePosts[0], id: '1', author: '오래된인기글', likes: 3 },
     ]
     const rows = sort === 'popular' ? [latest[2], latest[0], latest[1]] : latest
-    return route.fulfill({ json: { items: rows.slice(pageNo * 2, (pageNo + 1) * 2), page: pageNo, hasMore: pageNo === 0 } })
+    return route.fulfill({ json: feedPage(rows, params, 2) })
   })
   // Establish the member profile before counting sort/pagination requests.
   // Restoring a session on the feed legitimately refetches its guest cache.
@@ -52,8 +51,6 @@ test('sort menu requests separately paginated server order and preserves keyboar
   await page.keyboard.press('Escape')
   await page.getByRole('link', { name: '커뮤니티', exact: true }).first().click()
   const authors = page.locator('.post-byline strong')
-  await expect(authors).toHaveText(['최신글작성자', '이전글작성자'])
-  await page.getByRole('button', { name: '음악 더 보기' }).click()
   await expect(authors).toHaveText(['최신글작성자', '이전글작성자', '오래된인기글'])
   const trigger = page.getByRole('button', { name: '정렬: 최신순', exact: true })
   await trigger.click()
@@ -61,10 +58,8 @@ test('sort menu requests separately paginated server order and preserves keyboar
   await expect(page.getByRole('menuitem', { name: '최신순', exact: true })).toHaveAttribute('aria-current', 'true')
   await page.screenshot({ path: info.outputPath('feed-sort-desktop.png') })
   await page.getByRole('menuitem', { name: '인기순', exact: true }).click()
-  await expect(authors).toHaveText(['오래된인기글', '최신글작성자'])
-  expect(reads).toEqual(['latest:0', 'latest:1', 'popular:0'])
-  await page.getByRole('button', { name: '음악 더 보기' }).click()
   await expect(authors).toHaveText(['오래된인기글', '최신글작성자', '이전글작성자'])
+  expect(reads).toEqual(['latest:start', 'latest:2', 'popular:start', 'popular:3'])
   await page.getByRole('button', { name: '정렬: 인기순', exact: true }).click()
   await page.getByRole('menuitem', { name: '최신순', exact: true }).click()
   await expect(authors).toHaveText(['최신글작성자', '이전글작성자', '오래된인기글'])
@@ -84,7 +79,7 @@ test('empty popular feed links back to the latest posts', async ({ page }) => {
   await mockPlayers(page)
   await page.route(/\/api\/posts\?/, route => {
     const popular = new URL(route.request().url()).searchParams.get('sort') === 'popular'
-    return route.fulfill({ json: { items: popular ? [] : [samplePosts[0]], page: 0, hasMore: false } })
+    return route.fulfill({ json: { items: popular ? [] : [samplePosts[0]], nextCursor: null, hasMore: false } })
   })
   await page.goto('/community?sort=popular')
   await expect(page.getByRole('button', { name: '정렬: 인기순' })).toBeVisible()

@@ -8,7 +8,7 @@ const myPageModule = /\/(?:src\/features\/mypage\/MyPage\.tsx|assets\/MyPage-[^/
 const communityHeading = (page: Page) => page.getByRole('heading', { name: '오늘, 어떤 음악 들었어요?' })
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/posts?**', route => route.fulfill({ json: { items: [], page: 0, hasMore: false } }))
+  await page.route('**/api/posts?**', route => route.fulfill({ json: { items: [], nextCursor: null, hasMore: false } }))
 })
 
 test('the home page defers community code until navigation requests it', async ({ page }) => {

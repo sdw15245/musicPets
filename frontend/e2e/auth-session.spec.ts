@@ -8,7 +8,7 @@ const access = `header.${Buffer.from(JSON.stringify({ sub: '1' })).toString('bas
 async function profileApi(page: Page) {
   await page.route('**/api/me', route => route.fulfill({ json: profile }))
   await page.route('**/api/analysis/latest', route => route.fulfill({ status: 204 }))
-  await page.route('**/api/posts?**', route => route.fulfill({ json: { items: [], page: 0, hasMore: false } }))
+  await page.route('**/api/posts?**', route => route.fulfill({ json: { items: [], nextCursor: null, hasMore: false } }))
 }
 
 test('reload restores from HttpOnly cookie, uses memory Bearer and removes old stored credentials', async ({ page, context }) => {
@@ -119,7 +119,7 @@ test('parallel expired API requests share one refresh and retry with the new Bea
       if (route.request().headers().authorization === `Bearer ${access}`) {
         expiredCalls++
         await route.fulfill({ status: 401, json: {} })
-      } else await route.fulfill({ json: path === 'me' ? profile : { items: [], page: 0, hasMore: false } })
+      } else await route.fulfill({ json: path === 'me' ? profile : { items: [], nextCursor: null, hasMore: false } })
     })
   }
   await page.goto('/mypage')

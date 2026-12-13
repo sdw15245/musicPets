@@ -13,7 +13,7 @@ test('returning to a cached feed shows the saved public name', async ({ page }) 
   })
   await page.route('**/api/posts?*', route => route.fulfill({ json: {
     items: [{ ...samplePosts[0], id: '1', own: !!route.request().headers().authorization, author: nickname }],
-    page: 0, hasMore: false,
+    nextCursor: null, hasMore: false,
   } }))
   await page.goto('/community')
   await page.getByRole('link', { name: '이전이름 — 내 프로필' }).click()

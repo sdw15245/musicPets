@@ -15,10 +15,11 @@ public class PostController {
     public PostService.PostPage list(@AuthenticationPrincipal Long userId,
             @RequestParam(defaultValue = "all") String view, @RequestParam(defaultValue = "all") String filter,
             @RequestParam(required = false) String pet,
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "latest") String sort,
             @RequestParam(defaultValue = "") String q) {
-        return posts.list(userId, FeedQuery.parse(view, filter, pet, page, sort, q));
+        return posts.list(userId, FeedQuery.parse(view, filter, pet, page, sort, q, cursor));
     }
 
     @PutMapping("/{id}/like")

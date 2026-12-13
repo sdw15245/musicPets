@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/me', route => route.fulfill({ json: {
     id: 1, spotifyId: 'spotify-original', displayName: 'Spotify 이름', nickname: '커뮤니티 이름', email: '',
   } }))
-  await page.route('**/api/posts?**', route => route.fulfill({ json: { items: [], page: 0, hasMore: false } }))
+  await page.route('**/api/posts?**', route => route.fulfill({ json: { items: [], nextCursor: null, hasMore: false } }))
   await page.route('**/api/analysis/latest', route => route.fulfill({ status: 204 }))
   await page.route('**/oauth2/authorization/spotify?**', route => route.fulfill({ contentType: 'text/html', body: 'OAuth test' }))
 })

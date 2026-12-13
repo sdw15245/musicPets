@@ -173,7 +173,7 @@ test('guest reload keeps its copy, action, footnote and examples while auth is p
 
 
 test('the tab remembers only generic view selection and clears it on logout away from home', async ({ page }) => {
-  await page.route('**/api/posts?**', route => route.fulfill({ json: { items: [], page: 0, hasMore: false } }))
+  await page.route('**/api/posts?**', route => route.fulfill({ json: { items: [], nextCursor: null, hasMore: false } }))
   await page.goto('/')
   await expect(page.locator('.music-hero h1')).toContainText('음악으로 발견한')
   const remembered = await page.evaluate(() => JSON.parse(sessionStorage.getItem('musicpets-home-view-v1')!))

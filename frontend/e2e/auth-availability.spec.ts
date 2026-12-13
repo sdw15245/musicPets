@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
     id: 1, spotifyId: 'availability-test', displayName: '음악 친구', email: '',
   } }))
   await page.route('**/api/analysis/latest', route => route.fulfill({ status: 204 }))
-  await page.route('**/api/posts?**', route => route.fulfill({ json: { items: [], page: 0, hasMore: false } }))
+  await page.route('**/api/posts?**', route => route.fulfill({ json: { items: [], nextCursor: null, hasMore: false } }))
 })
 
 test('visitors can browse public pages without a login notice when the session service is unavailable', async ({ page }) => {

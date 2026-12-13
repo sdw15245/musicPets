@@ -111,21 +111,32 @@ test('like and unlike update both cached detail and latest feed without another 
   expect(reads).toEqual([])
 })
 
-test('successful likes remain visible if refreshing popular order fails', async ({ page }) => {
+test('reacting on the popular feed keeps the song, open comments and position without a ranking request', async ({ page }) => {
   await signedInPreview(page)
   await mockPlayers(page)
-  let saved = false
+  const reads: string[] = []
   await page.route('**/api/posts/1/like', route => {
-    saved = true
-    return route.fulfill({ json: { liked: true, likes: 31 } })
+    return route.fulfill({ json: { liked: true, likes: 40 } })
   })
-  await page.route('**/api/posts?*', route => saved ? route.fulfill({ status: 503, json: {} }) : route.fallback())
   await page.goto('/community?sort=popular')
   const post = page.getByRole('article', { name: '초록밤의 음악 공유' })
+  await post.getByRole('button', { name: 'Everything 듣기' }).click()
+  await post.getByRole('button', { name: '댓글 0개' }).click()
+  const input = post.getByRole('textbox', { name: '댓글 입력' })
+  await input.fill('듣고 있어요')
+  const player = await post.locator('iframe').elementHandle()
+  await page.route('**/api/posts?*', route => {
+    reads.push(route.request().url())
+    return route.fallback()
+  })
   await post.getByRole('button', { name: '공감 24' }).click()
-  await expect(page.getByText('글 목록을 불러오지 못했어요.')).toBeVisible()
-  await expect(post.getByRole('button', { name: '공감 31' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(post.getByRole('alert')).toHaveCount(0)
+  await expect(post.getByRole('button', { name: '공감 40' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(input).toHaveValue('듣고 있어요')
+  await post.getByRole('button', { name: '댓글 등록', exact: true }).click()
+  await expect(post.getByRole('button', { name: '댓글 1개' })).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('.post-byline strong').first()).toHaveText('리듬산책')
+  expect(await player.evaluate(frame => frame.isConnected)).toBe(true)
+  expect(reads).toEqual([])
 })
 
 test('popular order is refreshed after a like and another account sees the count without owning the like', async ({ page }) => {

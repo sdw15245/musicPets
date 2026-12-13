@@ -4,6 +4,16 @@ import type { CommunityComment, CommunityPost } from '../src/features/community/
 import { mockAuth } from './auth-fixture'
 
 const mocked = new WeakSet<Page>()
+
+export function feedPage(rows: CommunityPost[], params: URLSearchParams, size = 20) {
+  const cursor = params.get('cursor')
+  const start = cursor ? rows.findIndex(post => post.id === cursor) + 1 : 0
+  if (cursor && !start) throw new Error('Unexpected feed cursor ' + cursor)
+  const items = rows.slice(start, start + size)
+  const hasMore = rows.length > start + size
+  return { items, nextCursor: hasMore ? items.at(-1)!.id : null, hasMore }
+}
+
 export async function mockCommunity(page: Page) {
   if (mocked.has(page)) return
   mocked.add(page)
@@ -79,8 +89,7 @@ export async function mockCommunity(page: Page) {
       const query = (url.searchParams.get('q') ?? '').trim().replace(/^#+/, '').trim().toLowerCase()
       if (query) selected = selected.filter(post => post.caption.toLowerCase().includes(query) || post.tags.some(tag => tag.toLowerCase().includes(query)))
       if (url.searchParams.get('sort') === 'popular') selected.sort((a, b) => b.likes - a.likes)
-      const pageNo = Number(url.searchParams.get('page') ?? 0)
-      return route.fulfill({ json: { items: selected.slice(pageNo * 20, (pageNo + 1) * 20), page: pageNo, hasMore: selected.length > (pageNo + 1) * 20 } })
+      return route.fulfill({ json: feedPage(selected, url.searchParams) })
     }
     if (request.method() === 'DELETE') { rows = rows.filter(post => post.id !== id); comments = comments.filter(comment => comment.postId !== id); likes.delete(id); return route.fulfill({ status: 204 }) }
     const body = request.postDataJSON()

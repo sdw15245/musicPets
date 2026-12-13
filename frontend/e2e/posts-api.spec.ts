@@ -97,11 +97,14 @@ test('failed publish keeps composer, successful retry waits for API, failed dele
 })
 
 test('feed distinguishes empty, failed and paginated responses without sample fallback', async ({ page }) => {
+  await page.addInitScript(() => { Reflect.deleteProperty(window, 'IntersectionObserver') })
   let mode = 'error'
   await page.route(/\/api\/posts\?/, route => {
     if (mode === 'error') return route.fulfill({ status: 500, json: {} })
-    const pageNo = Number(new URL(route.request().url()).searchParams.get('page'))
-    return route.fulfill({ json: { items: mode === 'empty' ? [] : [{ ...samplePosts[0], id: String(pageNo + 1), caption: `페이지 ${pageNo + 1}` }], page: pageNo, hasMore: mode === 'pages' && pageNo === 0 } })
+    const cursor = new URL(route.request().url()).searchParams.get('cursor')
+    const hasMore = mode === 'pages' && !cursor
+    return route.fulfill({ json: { items: mode === 'empty' ? [] : [{ ...samplePosts[0], id: cursor ? '1' : '2' }],
+      nextCursor: hasMore ? '2' : null, hasMore } })
   })
   await page.goto('/community')
   await expect(page.getByRole('alert')).toContainText('글 목록을 불러오지 못했어요')

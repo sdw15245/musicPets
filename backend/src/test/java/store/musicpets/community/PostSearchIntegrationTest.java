@@ -92,7 +92,8 @@ class PostSearchIntegrationTest {
         for (int i = 0; i < 21; i++) newPost(other, "새 글 " + i);
         var first = mvc.perform(get("/api/posts").param("q", "산책"))
                 .andExpect(jsonPath("$.items.length()").value(20)).andExpect(jsonPath("$.hasMore").value(true)).andReturn();
-        var second = mvc.perform(get("/api/posts").param("q", "산책").param("page", "1"))
+        var cursor = mapper.readTree(first.getResponse().getContentAsString()).get("nextCursor").asText();
+        var second = mvc.perform(get("/api/posts").param("q", "산책").param("cursor", cursor))
                 .andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.hasMore").value(false)).andReturn();
         var ids = new ArrayList<String>();
         for (var response : List.of(first, second)) mapper.readTree(response.getResponse().getContentAsString()).get("items")

@@ -44,7 +44,7 @@ test('profile and music list skeletons become real content or an empty state aft
   let posts = new Promise<void>(resolve => { releasePosts = resolve })
   await page.route('**/api/posts?**', async route => {
     await posts
-    await route.fulfill({ json: { items: [], page: 0, hasMore: false } })
+    await route.fulfill({ json: { items: [], nextCursor: null, hasMore: false } })
   })
   await page.goto('/mypage')
   await expect(page.getByRole('status', { name: '프로필을 불러오고 있어요.' })).toBeVisible()

@@ -133,7 +133,8 @@ class PostLikeIntegrationTest {
                 .andExpect(jsonPath("$.items[1].id").value(newest.toString()))
                 .andExpect(jsonPath("$.items[2].id").value(created.get(22).toString()))
                 .andExpect(jsonPath("$.items.length()").value(20)).andExpect(jsonPath("$.hasMore").value(true)).andReturn();
-        var second = mvc.perform(get("/api/posts").param("sort", "popular").param("page", "1"))
+        var cursor = mapper.readTree(first.getResponse().getContentAsString()).get("nextCursor").asText();
+        var second = mvc.perform(get("/api/posts").param("sort", "popular").param("cursor", cursor))
                 .andExpect(jsonPath("$.items.length()").value(4)).andExpect(jsonPath("$.hasMore").value(false)).andReturn();
         var ids = new ArrayList<String>();
         for (var response : List.of(first, second)) mapper.readTree(response.getResponse().getContentAsString()).get("items").forEach(row -> ids.add(row.get("id").asText()));
@@ -146,6 +147,22 @@ class PostLikeIntegrationTest {
         mvc.perform(get("/api/posts").param("sort", "popular").param("view", "mine").header("Authorization", auth(other)))
                 .andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].id").value(newest.toString()));
         mvc.perform(get("/api/posts").param("sort", "invalid")).andExpect(status().isBadRequest());
+    }
+
+    @Test void popularCursorKeepsTheOriginalLikeCountAndBreaksTimestampTiesById() throws Exception {
+        for (int i = 0; i < 22; i++) newPost(owner, "인기글 " + i);
+        var time = Instant.now().minusSeconds(60).truncatedTo(ChronoUnit.SECONDS).plusNanos(123456000);
+        db.update("update posts set created_at = ?, like_count = 2 where author_id = ?", Timestamp.from(time), owner.getId());
+        db.update("update posts set like_count = 1, created_at = ? where id = ?", Timestamp.from(time.plusSeconds(1)), created.get(0));
+        var first = mvc.perform(get("/api/posts").param("sort", "popular"))
+                .andExpect(jsonPath("$.items[19].id").value(created.get(2).toString())).andReturn();
+        var cursor = mapper.readTree(first.getResponse().getContentAsString()).get("nextCursor").asText();
+        db.update("update posts set like_count = 3 where id = ?", created.get(2));
+        mvc.perform(get("/api/posts").param("sort", "popular").param("cursor", cursor))
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].id").value(created.get(1).toString()))
+                .andExpect(jsonPath("$.items[1].id").value(created.get(0).toString()))
+                .andExpect(jsonPath("$.hasMore").value(false)).andExpect(jsonPath("$.nextCursor").isEmpty());
     }
 
     @Test void concurrentRequestsDoNotDuplicateLikesOrLoseOtherAccountsLikes() throws Exception {

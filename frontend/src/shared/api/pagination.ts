@@ -1,4 +1,4 @@
-// Paged lists (posts, comments, notifications) share one response shape and one "next page" rule.
+// Comments and notifications use numbered pages. The post feed uses a cursor.
 import * as z from 'zod/mini'
 
 /** `{ items, page, hasMore }` for the given item schema. Extend it with `z.extend` for extra fields. */

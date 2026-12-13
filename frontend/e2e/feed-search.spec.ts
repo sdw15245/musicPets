@@ -1,5 +1,5 @@
 import { expect, test } from './test'
-import { mockPlayers, signedInPreview } from './community-fixture'
+import { feedPage, mockPlayers, signedInPreview } from './community-fixture'
 import { samplePosts } from './community-data'
 
 test('spaced tag prefixes keep the draft, address, recent search and back navigation in sync', async ({ page }) => {
@@ -28,7 +28,7 @@ test('spaced tag prefixes keep the draft, address, recent search and back naviga
 test('empty popular searches can change sort or clear only the query', async ({ page }) => {
   await signedInPreview(page)
   await page.setViewportSize({ width: 320, height: 740 })
-  await page.route(/\/api\/posts\?/, route => route.fulfill({ json: { items: [], page: 0, hasMore: false } }))
+  await page.route(/\/api\/posts\?/, route => route.fulfill({ json: { items: [], nextCursor: null, hasMore: false } }))
   await page.goto('/community?filter=same&sort=popular&q=산책')
   const empty = page.getByRole('heading', { name: '‘산책’에 대한 인기순 검색 결과가 없어요' })
   await expect(empty).toBeVisible()
@@ -72,7 +72,7 @@ test('submitted search, sort and pet filter survive profile navigation, back and
 
 test('empty community gives guests a login action and members a writing action', async ({ page }) => {
   await mockPlayers(page)
-  await page.route(/\/api\/posts\?/, route => route.fulfill({ json: { items: [], page: 0, hasMore: false } }))
+  await page.route(/\/api\/posts\?/, route => route.fulfill({ json: { items: [], nextCursor: null, hasMore: false } }))
   await page.goto('/community')
   await page.getByRole('button', { name: '로그인하고 한 곡 올리기', exact: true }).click()
   await expect(page.getByRole('alertdialog')).toContainText('로그인하고 함께해요')
@@ -93,7 +93,7 @@ test('empty community gives guests a login action and members a writing action',
   await expect(page.getByRole('button', { name: /한 곡 올리기/ })).toHaveCount(1)
   await page.setViewportSize({ width: 1280, height: 900 })
   await signedInPreview(page)
-  await page.route(/\/api\/posts\?/, route => route.fulfill({ json: { items: [], page: 0, hasMore: false } }))
+  await page.route(/\/api\/posts\?/, route => route.fulfill({ json: { items: [], nextCursor: null, hasMore: false } }))
   await page.goto('/community?view=mine')
   await expect(page.getByText('아직 공유한 음악이 없어요', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '한 곡 올리기', exact: true }).click()
@@ -160,14 +160,13 @@ test('search resets pagination and stays applied with pet filters and popularity
     const url = new URL(request.url())
     if (url.pathname !== '/api/posts') return
     const params = url.searchParams
-    reads.push(`${params.get('q') ?? ''}:${params.get('filter')}:${params.get('sort')}:${params.get('page')}`)
+    reads.push(`${params.get('q') ?? ''}:${params.get('filter')}:${params.get('sort')}:${params.get('cursor') ?? 'start'}`)
   })
   await page.route(/\/api\/posts\?/, route => {
     const params = new URL(route.request().url()).searchParams
     const query = params.get('q') ?? ''
     const filter = params.get('filter')
     const sort = params.get('sort')
-    const pageNo = Number(params.get('page'))
     let rows = [
       { ...samplePosts[0], id: '3', author: '최근음악', caption: '차분한 밤', tags: ['밤산책'], likes: 0 },
       { ...samplePosts[0], id: '2', author: '다른취향', avatarSlug: 'pip', caption: '산책하는 날', tags: [], likes: 1 },
@@ -177,7 +176,7 @@ test('search resets pagination and stays applied with pet filters and popularity
     if (filter === 'same') rows = rows.filter(post => post.avatarSlug === 'mochi')
     if (filter === 'other') rows = rows.filter(post => post.avatarSlug !== 'mochi')
     if (sort === 'popular') rows = rows.filter(post => post.likes > 0).sort((a, b) => b.likes - a.likes)
-    return route.fulfill({ json: { items: rows.slice(pageNo * 2, (pageNo + 1) * 2), page: pageNo, hasMore: rows.length > (pageNo + 1) * 2 } })
+    return route.fulfill({ json: feedPage(rows, params, 2) })
   })
   // Wait for the member session before counting feed requests.
   await page.goto('/')
@@ -186,15 +185,12 @@ test('search resets pagination and stays applied with pet filters and popularity
   await page.keyboard.press('Escape')
   await page.getByRole('link', { name: '커뮤니티', exact: true }).first().click()
   const authors = page.locator('.post-byline strong')
-  await expect(authors).toHaveText(['최근음악', '다른취향'])
-  await page.getByRole('button', { name: '음악 더 보기', exact: true }).click()
-  await expect(authors).toHaveCount(3)
+  await expect(authors).toHaveText(['최근음악', '다른취향', '오래된음악'])
   const input = page.getByRole('searchbox', { name: '본문 또는 태그 검색' })
   await input.fill('산책')
   await input.press('Enter')
-  await expect(authors).toHaveText(['최근음악', '다른취향'])
-  await page.getByRole('button', { name: '음악 더 보기', exact: true }).click()
-  await expect(authors).toHaveCount(3)
+  await expect.poll(() => reads.at(-1)).toBe('산책:all:latest:2')
+  await expect(authors).toHaveText(['최근음악', '다른취향', '오래된음악'])
   await page.getByRole('button', { name: '정렬: 최신순', exact: true }).click()
   await page.getByRole('menuitem', { name: '인기순', exact: true }).click()
   await expect(authors).toHaveText(['오래된음악', '다른취향'])
@@ -204,7 +200,7 @@ test('search resets pagination and stays applied with pet filters and popularity
   await page.getByText('다른 펫', { exact: true }).click()
   await expect(page.getByRole('radio', { name: '다른 펫', exact: true })).toBeChecked()
   await expect(authors).toHaveText(['다른취향'])
-  expect(reads).toEqual([':all:latest:0', ':all:latest:1', '산책:all:latest:0', '산책:all:latest:1', '산책:all:popular:0', '산책:same:popular:0', '산책:other:popular:0'])
+  expect(reads).toEqual([':all:latest:start', ':all:latest:2', '산책:all:latest:start', '산책:all:latest:2', '산책:all:popular:start', '산책:same:popular:start', '산책:other:popular:start'])
   await page.setViewportSize({ width: 360, height: 900 })
   await expect(input).toBeVisible()
   await expect(page.getByRole('button', { name: '정렬: 인기순', exact: true })).toBeVisible()

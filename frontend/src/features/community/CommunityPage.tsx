@@ -8,7 +8,7 @@ import { IconPlusLine } from '@karrotmarket/react-monochrome-icon'
 import EmptyFeed from './EmptyFeed'
 import FeedPetFilter from './FeedPetFilter'
 import FeedSortMenu from './FeedSortMenu'
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCurrentAnalysisState } from '../analysis/useCurrentAnalysis'
 import { useHeaderSession } from '../auth/useHeaderSession'
@@ -18,8 +18,9 @@ import CommunitySearch from './CommunitySearch'
 import PostCard from './PostCard'
 import ShareComposer from './ShareComposer'
 import { getPet, type CommunityTrack, type CommunityPost, type Pet } from './model'
-import { usePosts, usePostMutations } from './usePosts'
+import { usePosts, usePostMutations, visiblePosts } from './usePosts'
 import { useFeedToolbar } from './useFeedToolbar'
+import { useFeedReturn } from './useFeedReturn'
 import { useFeedParams, type PetFilter } from './useFeedParams'
 import CommunityFrame from './CommunityFrame'
 import CommunityLoginDialog from './CommunityLoginDialog'
@@ -41,6 +42,26 @@ function CommunitySidebar({ pet, hasAnalysis }: { pet?: Pet; hasAnalysis: boolea
       </Link>
     </section>
   </aside>
+}
+
+function FeedMore({ feed }: { feed: ReturnType<typeof usePosts> }) {
+  const target = useRef<HTMLDivElement>(null)
+  const { fetchNextPage, isFetching, isError, isPlaceholderData } = feed
+  useEffect(() => {
+    if (isFetching || isError || isPlaceholderData || !target.current || !('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) void fetchNextPage({ cancelRefetch: false })
+    }, { rootMargin: '0px 0px 320px' })
+    observer.observe(target.current)
+    return () => observer.disconnect()
+  }, [fetchNextPage, isFetching, isError, isPlaceholderData])
+
+  if (feed.isFetchNextPageError) return <RequestErrorNotice error={feed.error}
+    retry={{ refetch: fetchNextPage, isFetching }}>다음 음악을 불러오지 못했어요.</RequestErrorNotice>
+  return <div ref={target}>
+    <Button loading={feed.isFetchingNextPage} disabled={isFetching || isPlaceholderData}
+      onClick={() => void fetchNextPage({ cancelRefetch: false })}>음악 더 보기</Button>
+  </div>
 }
 
 interface ContentProps {
@@ -68,7 +89,8 @@ function CommunityContent({ profile }: ContentProps) {
   const navigate = useNavigate()
 
   const feed = usePosts({ view, filter, requestedPet: requestedPet?.slug, myPet: pet?.slug, sort, query })
-  const posts = feed.data?.pages.flatMap(page => page.items) ?? []
+  const posts = useMemo(() => visiblePosts(feed.data), [feed.data])
+  const feedReturn = useFeedReturn(!feed.isPlaceholderData && posts.length > 0)
   const empty = !feed.isPending && !feed.isError && posts.length === 0
   const { save, remove } = usePostMutations()
 
@@ -153,8 +175,8 @@ function CommunityContent({ profile }: ContentProps) {
       </div>}
       {filter !== 'all' && requestedPet && <p className="community-filterhint">{filter === 'same' ? `${requestedPet.name}와 같은 펫을 가진 사람들의 음악이에요.` : `${requestedPet.name}와 다른 펫의 음악을 만나보세요.`}</p>}
       {feed.isPending && <MusicListSkeleton label="음악을 불러오고 있어요." />}
-      {feed.isError && <RequestErrorNotice error={feed.error} retry={feed}>글 목록을 불러오지 못했어요.</RequestErrorNotice>}
-      <div className="community-posts">
+      {feed.isError && !feed.isFetchNextPageError && <RequestErrorNotice error={feed.error} retry={feed}>글 목록을 불러오지 못했어요.</RequestErrorNotice>}
+      <div className="community-posts" {...feedReturn}>
         {posts.map((post) => <PostCard key={post.id} post={post} linkCaption={mobileFeed} placeholder={feed.isPlaceholderData}
           onRequireLogin={() => setLoginOpen(true)}
           onEdit={() => { if (post.own) setComposer(current => ({ key: (current?.key ?? 0) + 1, open: true, post })) }}
@@ -163,7 +185,7 @@ function CommunityContent({ profile }: ContentProps) {
         {empty && <EmptyFeed params={params} clearSearch={clearSearch} clearFilter={() => setFilter('all')}
           composeAction={!mobileFeed && <Button onClick={openComposer}>{signedIn ? '한 곡 올리기' : '로그인하고 한 곡 올리기'}</Button>} />}
       </div>
-      {feed.hasNextPage && <Button loading={feed.isFetchingNextPage} disabled={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>음악 더 보기</Button>}
+      {feed.hasNextPage && <FeedMore feed={feed} />}
     </CommunityFrame>
   )
 }

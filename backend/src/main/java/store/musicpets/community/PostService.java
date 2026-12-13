@@ -1,5 +1,6 @@
 package store.musicpets.community;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import store.musicpets.character.PetCharacter;
 import store.musicpets.error.ApiException;
 import store.musicpets.error.ErrorCode;
@@ -49,7 +50,8 @@ public class PostService {
     public record EditPost(String trackUri, String caption, List<String> tags) {}
     public record PostView(String id, String author, String avatarSlug, TrackHit track,
                            String caption, List<String> tags, Instant createdAt, Instant updatedAt, boolean own, long likes, boolean liked, long commentCount) {}
-    public record PostPage(List<PostView> items, int page, boolean hasMore) {}
+    public record PostPage(List<PostView> items, String nextCursor, boolean hasMore,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) Integer page) {}
     private record Draft(TrackUri track, String caption, List<String> tags) {}
 
     @Transactional(readOnly = true)
@@ -62,8 +64,9 @@ public class PostService {
         Set<Long> likedIds = viewer == null || postIds.isEmpty() ? Set.of() : likes.findLikedPostIds(viewer, postIds);
         Map<Long, Long> commentCounts = postIds.isEmpty() ? Map.of() : comments.countForPosts(postIds).stream()
                 .collect(Collectors.toMap(CommentRepository.PostCommentCount::getPostId, CommentRepository.PostCommentCount::getCommentCount));
-        return new PostPage(result.map(post -> view(post, viewer, likedIds.contains(post.getId()), commentCounts.getOrDefault(post.getId(), 0L))).getContent(),
-                query.page(), result.hasNext());
+        String nextCursor = result.hasNext() ? FeedCursor.encode(query.order(), result.getContent().getLast()) : null;
+        var items = result.map(post -> view(post, viewer, likedIds.contains(post.getId()), commentCounts.getOrDefault(post.getId(), 0L)));
+        return new PostPage(items.getContent(), nextCursor, result.hasNext(), query.page());
     }
 
     /** 같은/다른 펫 필터의 기준. 지정하지 않으면 내 분석 펫이며, 분석 전이면 필터를 쓸 수 없다. */
